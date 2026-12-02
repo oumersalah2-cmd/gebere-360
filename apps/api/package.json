@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "tsc && node dist/server.js",
-    "build": "tsc",
+    "dev": "npm run prisma:generate && tsc && node dist/server.js",
+    "build": "npm run prisma:generate && tsc",
     "start": "node dist/server.js",
     "test": "npm run build && NODE_ENV=test node --test src/tests/*.test.cjs",
     "typecheck": "tsc --noEmit",
@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@gebere/shared": "*",
-    "@prisma/client": "^6.4.1",
+    "@prisma/client": "^6.19.3",
     "@supabase/supabase-js": "^2.49.1",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
@@ -29,10 +29,8 @@
     "@types/morgan": "^1.9.9",
     "@types/node": "^20",
     "@types/supertest": "^6.0.2",
-    "prisma": "^6.4.1",
+    "prisma": "^6.19.3",
     "supertest": "^7.0.0",
-    "tsx": "^4.19.3",
-    "typescript": "^5.7.3",
-    "vitest": "^3.0.5"
+    "typescript": "^5.7.3"
   }
 }

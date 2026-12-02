@@ -39,11 +39,27 @@ export function createApp(): Express {
       : ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://localhost:3001', 'http://127.0.0.1:3001']),
   ].filter(Boolean);
 
+  const isDevLocalOrLanOrigin = (origin: string): boolean => {
+    if (config.isProduction) return false;
+    try {
+      const { hostname } = new URL(origin);
+      return (
+        hostname === 'localhost' ||
+        hostname === '127.0.0.1' ||
+        hostname.startsWith('10.') ||
+        hostname.startsWith('192.168.') ||
+        /^172\.(1[6-9]|2\d|3[0-1])\./.test(hostname)
+      );
+    } catch {
+      return false;
+    }
+  };
+
   app.use(
     cors({
       origin: (origin, callback) => {
         // Allow requests with no origin (like mobile apps, curl, or server-to-server)
-        if (!origin || allowedOrigins.includes(origin)) {
+        if (!origin || allowedOrigins.includes(origin) || isDevLocalOrLanOrigin(origin)) {
           callback(null, true);
         } else {
           callback(new Error(`Origin ${origin} not permitted by CORS`));

@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Sprout, Mountain, ChevronRight, TrendingUp, Info, Calendar, DollarSign, Activity, ShieldCheck, X } from "lucide-react";
+import Image from "next/image";
+import { Sprout, Mountain, TrendingUp, ShieldCheck, X } from "lucide-react";
 import { CropProfile } from "@gebere/shared";
 import { apiClient } from "@/lib/api-client";
 
@@ -91,10 +92,11 @@ export default function CropsCatalogPage() {
               >
                 {/* Crop Hero Photo with Title Overlay */}
                 <div className="relative h-56 sm:h-64 w-full overflow-hidden bg-emerald-950">
-                  <img
+                  <Image
                     src={crop.imageUrl}
                     alt={`${crop.nameEnglish} / ${crop.nameAfaanOromoo}`}
-                    className="w-full h-full object-cover object-center"
+                    fill
+                    className="object-cover object-center"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
                   <div className="absolute bottom-4 left-6 right-6">
@@ -349,9 +351,11 @@ export default function CropsCatalogPage() {
             </button>
 
             <div className="flex items-center gap-4">
-              <img
+              <Image
                 src={selectedCropModal.imageUrl}
                 alt={selectedCropModal.nameEnglish}
+                width={80}
+                height={80}
                 className="w-20 h-20 rounded-2xl object-cover shadow-sm"
               />
               <div>

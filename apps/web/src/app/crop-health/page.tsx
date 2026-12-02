@@ -1,19 +1,15 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import {
   HeartPulse,
   Send,
   AlertCircle,
-  ShieldCheck,
   Search,
   ExternalLink,
   Info,
-  Sprout
 } from "lucide-react";
-import { apiClient } from "@/lib/api-client";
-import { CropHealthDiagnosisNotice } from "@gebere/shared";
 
 // Authentic, peer-reviewed agronomic descriptions without hallucinated pesticide dosages
 const agronomicDiseases = [
@@ -60,17 +56,8 @@ const agronomicDiseases = [
 ];
 
 export default function CropHealthPage() {
-  const [statusNotice, setStatusNotice] = useState<CropHealthDiagnosisNotice | null>(null);
   const [search, setSearch] = useState("");
   const [selectedCrop, setSelectedCrop] = useState("All");
-
-  useEffect(() => {
-    async function loadStatus() {
-      const notice = await apiClient.getCropHealthStatus();
-      setStatusNotice(notice);
-    }
-    loadStatus();
-  }, []);
 
   const crops = ["All", "Coffee (Arabica)", "Wheat (Durum & Bread)", "Teff", "Maize"];
 

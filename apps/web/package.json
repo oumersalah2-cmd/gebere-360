@@ -3,7 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev -p 3001",
+    "dev": "next dev --webpack -p 3001",
+    "dev:turbo": "next dev --turbopack -p 3001",
     "build": "next build",
     "start": "next start -p 3001",
     "lint": "eslint",
@@ -14,13 +15,11 @@
     "@gebere/shared": "*",
     "@supabase/ssr": "^0.12.4",
     "@supabase/supabase-js": "^2.112.2",
-    "clsx": "^2.1.1",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.30.0",
     "next": "16.2.6",
     "react": "19.2.8",
-    "react-dom": "19.2.8",
-    "tailwind-merge": "^3.6.0"
+    "react-dom": "19.2.8"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

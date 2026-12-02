@@ -1,13 +1,9 @@
 import Link from "next/link";
 import {
   Compass,
-  Calculator,
   Coins,
   ShoppingBag,
   HeartPulse,
-  ShieldCheck,
-  MapPin,
-  TrendingUp,
   ArrowRight,
   Sparkles,
 } from "lucide-react";

@@ -14,16 +14,9 @@ import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations } from "@/lib/i18n";
 import {
-  Wallet,
   Plus,
-  Filter,
-  Trash2,
-  Calendar,
-  Layers,
   CheckCircle2,
   AlertCircle,
-  TrendingDown,
-  ChevronDown,
   Sprout
 } from "lucide-react";
 
@@ -32,7 +25,7 @@ export default function FarmExpensesPage() {
   const t = platformTranslations[language];
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [farms, setFarms] = useState<Farm[]>([]);
-  const [selectedFarm, setSelectedFarm] = useState<string>("All");
+  const [selectedFarm] = useState<string>("All");
   const [selectedCategory, setSelectedCategory] = useState<string>("All");
   const [isAdding, setIsAdding] = useState(false);
 
@@ -42,7 +35,7 @@ export default function FarmExpensesPage() {
   const [category, setCategory] = useState<ExpenseCategory>("fertilizer");
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
-  const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [date] = useState(new Date().toISOString().split("T")[0]);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -95,8 +88,8 @@ export default function FarmExpensesPage() {
       setErrorMsg(null);
       setStatusMsg("Expense logged successfully!");
       setTimeout(() => setStatusMsg(null), 3000);
-    } catch (err: any) {
-      setErrorMsg(err.message || "Failed to save expense.");
+    } catch (err: unknown) {
+      setErrorMsg(err instanceof Error ? err.message : "Failed to save expense.");
       setStatusMsg(null);
     }
   };

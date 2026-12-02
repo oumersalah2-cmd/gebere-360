@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  /* Oomisha360 Exact Color Palette from Design Reference Sheet */
+  /* Gebere 360 Design System Color Palette */
   --deep-forest-green: #1B4332;
   --fresh-green: #2D6A4F;
   --fresh-green-hover: #1E4636;
@@ -40,7 +40,7 @@
   --color-border-light: var(--border-light);
   --color-ring: var(--ring);
 
-  --font-sans: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 /* Base Body Styles */

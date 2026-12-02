@@ -8,15 +8,12 @@ import {
   TrendingUp,
   BarChart3,
   Plus,
-  Calendar,
   CheckCircle2,
   AlertCircle,
   ChevronDown,
-  Sprout,
   Wheat,
-  Clock
 } from "lucide-react";
-import { Farm, FinanceSummary, VolumeUnit } from "@gebere/shared";
+import { Farm, FinanceSummary, VolumeUnit, ExpenseCategory } from "@gebere/shared";
 import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations } from "@/lib/i18n";
@@ -27,7 +24,6 @@ export default function FinanceDashboardPage() {
   // Real data state
   const [farms, setFarms] = useState<Farm[]>([]);
   const [financeData, setFinanceData] = useState<FinanceSummary | null>(null);
-  const [loadingData, setLoadingData] = useState(true);
 
   // Filters
   const [selectedCrop, setSelectedCrop] = useState("Teff");
@@ -64,7 +60,6 @@ export default function FinanceDashboardPage() {
   // Fetch farms and initial finance telemetry
   useEffect(() => {
     async function loadInitial() {
-      setLoadingData(true);
       try {
         const [farmList, fin] = await Promise.all([
           apiClient.getFarms(),
@@ -78,8 +73,6 @@ export default function FinanceDashboardPage() {
         setFinanceData(fin);
       } catch (err) {
         console.error("Failed to load financial records", err);
-      } finally {
-        setLoadingData(false);
       }
     }
     loadInitial();
@@ -128,7 +121,7 @@ export default function FinanceDashboardPage() {
       await apiClient.createExpense({
         farmId: expenseFarmId,
         season: selectedSeason,
-        category: (category.toLowerCase().replace(/ /g, "_") as any) || "other",
+        category: (category.toLowerCase().replace(/ /g, "_") as ExpenseCategory) || "other",
         description: expenseNotes || `${category} input`,
         amount: val,
         currency: "ETB",
@@ -145,8 +138,8 @@ export default function FinanceDashboardPage() {
       setAmount("");
       setExpenseNotes("");
       setTimeout(() => setFormSuccess(null), 3500);
-    } catch (err: any) {
-      setFormError(err.message || "Failed to record expense. Please try again.");
+    } catch (err: unknown) {
+      setFormError(err instanceof Error ? err.message : "Failed to record expense. Please try again.");
     } finally {
       setSubmittingExpense(false);
     }
@@ -197,8 +190,8 @@ export default function FinanceDashboardPage() {
       setHarvestBuyer("");
       setHarvestNotes("");
       setTimeout(() => setFormSuccess(null), 3500);
-    } catch (err: any) {
-      setFormError(err.message || "Failed to record harvest lot. Please try again.");
+    } catch (err: unknown) {
+      setFormError(err instanceof Error ? err.message : "Failed to record harvest lot. Please try again.");
     } finally {
       setSubmittingHarvest(false);
     }

@@ -171,7 +171,7 @@ export default function PlotMapDrawer({ onAreaCalculated }: PlotMapDrawerProps) 
             onClick={loadPresetPlot}
             className="text-xs px-3 py-1.5 rounded-xl border border-forest-light bg-forest-green/30 text-emerald-accent hover:bg-forest-green/50 transition-colors"
           >
-            Load Ada'a Sample Plot
+            Load Ada&apos;a Sample Plot
           </button>
           <button
             type="button"

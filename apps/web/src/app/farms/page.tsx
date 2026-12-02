@@ -2,13 +2,12 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import {
   MapPin,
-  Sun,
   CloudSun,
   Check,
   CheckCircle2,
-  Clock,
   Layers,
   Sprout,
   Plus,
@@ -18,7 +17,7 @@ import {
   X,
   AlertCircle
 } from "lucide-react";
-import { Farm, ZoneItem, EthiopiaRegionSummary, LandRecord } from "@gebere/shared";
+import { ZoneItem, EthiopiaRegionSummary, LandRecord } from "@gebere/shared";
 import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations } from "@/lib/i18n";
@@ -49,7 +48,6 @@ export default function MyFarmPage() {
     barley: false,
   });
 
-  const [savedFarms, setSavedFarms] = useState<Farm[]>([]);
   const [farmPlots, setFarmPlots] = useState<LandRecord[]>([]);
   const [loadingPlots, setLoadingPlots] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -66,12 +64,10 @@ export default function MyFarmPage() {
   useEffect(() => {
     async function loadInitialData() {
       try {
-        const [farmList, regList, plotList] = await Promise.all([
-          apiClient.getFarms(),
+        const [regList, plotList] = await Promise.all([
           apiClient.getRegions(),
           apiClient.getLandRecords(),
         ]);
-        setSavedFarms(farmList);
         setFarmPlots(plotList);
         if (regList && regList.length > 0) {
           setRegions(regList);
@@ -124,11 +120,11 @@ export default function MyFarmPage() {
 
     try {
       const selectedCropNames = Object.entries(crops)
-        .filter(([_, checked]) => checked)
+        .filter(([, checked]) => checked)
         .map(([name]) => name.charAt(0).toUpperCase() + name.slice(1))
         .join(", ");
 
-      const newFarm = await apiClient.createFarm({
+      await apiClient.createFarm({
         name: farmName || "My Farm",
         region: selectedRegion,
         zone: selectedZone,
@@ -139,12 +135,11 @@ export default function MyFarmPage() {
         notes: `Registered via Gebere 360 My Farm panel. Location: ${selectedRegion}, ${selectedZone}, ${selectedWoreda}.`,
       });
 
-      setSavedFarms((prev) => [newFarm, ...prev]);
       setSuccessNotice(true);
       setTimeout(() => setSuccessNotice(false), 3000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to save farm", err);
-      setSaveError(err.message || "Failed to save farm to database. Please try again.");
+      setSaveError(err instanceof Error ? err.message : "Failed to save farm to database. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -177,8 +172,8 @@ export default function MyFarmPage() {
       } else {
         alert("Could not update plot.");
       }
-    } catch (err: any) {
-      alert(err.message || "Failed to update plot.");
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to update plot.");
     } finally {
       setEditLoading(false);
     }
@@ -195,8 +190,8 @@ export default function MyFarmPage() {
       } else {
         alert("Could not delete plot.");
       }
-    } catch (err: any) {
-      alert(err.message || "Failed to delete plot.");
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to delete plot.");
     }
   };
 
@@ -520,28 +515,31 @@ export default function MyFarmPage() {
 
             <div className="grid grid-cols-3 gap-3">
               <div className="aspect-square rounded-xl overflow-hidden border border-gray-200 relative group">
-                <img
+                <Image
                   src="/images/crops/coffee.jpg"
                   alt="Coffee cherries"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                  fill
+                  className="object-cover group-hover:scale-105 transition-transform"
                 />
                 <span className="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-[9px] px-1.5 py-0.5 rounded font-medium">Coffee</span>
               </div>
 
               <div className="aspect-square rounded-xl overflow-hidden border border-gray-200 relative group">
-                <img
+                <Image
                   src="/images/crops/teff.jpg"
                   alt="Teff field"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                  fill
+                  className="object-cover group-hover:scale-105 transition-transform"
                 />
                 <span className="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-[9px] px-1.5 py-0.5 rounded font-medium">Teff</span>
               </div>
 
               <div className="aspect-square rounded-xl overflow-hidden border border-gray-200 relative group">
-                <img
+                <Image
                   src="/images/crops/wheat.jpg"
                   alt="Wheat field"
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                  fill
+                  className="object-cover group-hover:scale-105 transition-transform"
                 />
                 <span className="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-[9px] px-1.5 py-0.5 rounded font-medium">Wheat</span>
               </div>

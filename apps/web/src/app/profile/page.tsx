@@ -3,18 +3,15 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { UserProfile } from "@gebere/shared";
-import { apiClient, isDemoMode, setDemoMode, setAuthToken, clearAuthSession } from "@/lib/api-client";
+import { apiClient, setAuthToken, clearAuthSession } from "@/lib/api-client";
 import { supabase } from "@/lib/supabase/client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations, SUPPORTED_LANGUAGES } from "@/lib/i18n";
 import {
-  User,
-  ShieldCheck,
   Save,
   CheckCircle2,
   Sparkles,
   LogOut,
-  ChevronDown,
   Key
 } from "lucide-react";
 
@@ -29,7 +26,6 @@ export default function UserProfilePage() {
   const [woreda, setWoreda] = useState("");
   const [cooperativeName, setCooperativeName] = useState("");
   const [role, setRole] = useState<UserProfile["role"]>("farmer");
-  const [demoActive, setDemoActive] = useState(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const router = useRouter();
 
@@ -54,7 +50,6 @@ export default function UserProfilePage() {
         setCooperativeName(p.cooperativeName || "");
         setRole(p.role);
       }
-      setDemoActive(isDemoMode());
     }
     load();
   }, []);
@@ -83,7 +78,7 @@ export default function UserProfilePage() {
     if (newRole === "cooperative_manager") {
       setAuthToken("demo-user-coop-manager");
     } else {
-      setAuthToken("demo-user-farmer-1");
+      setAuthToken("demo-token");
     }
     setStatusMsg(`Switched persona to ${newRole === "farmer" ? "Farmer" : "Cooperative Trade Manager"}`);
     setTimeout(() => setStatusMsg(null), 3000);
@@ -162,7 +157,7 @@ export default function UserProfilePage() {
               : "bg-[#F5F0E8] text-gray-700 hover:bg-[#EAE4D9]"
               }`}
           >
-            Cooperative Union Persona (Trade Manager - Ada'a Union)
+            Cooperative Union Persona (Trade Manager - Ada&apos;a Union)
           </button>
         </div>
       </div>

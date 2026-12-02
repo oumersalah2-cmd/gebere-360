@@ -1,21 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
-import { MarketplaceListing } from "@/data/marketplace";
 import { Language } from "@/lib/i18n";
-
-export interface DiagnosticHistoryItem {
-  id: string;
-  crop: string;
-  diseaseName: string;
-  scientificName: string;
-  confidence: number;
-  region: string;
-  woreda: string;
-  timestamp: string;
-  language: string;
-  severity: "low" | "medium" | "high";
-}
 
 export interface NotificationItem {
   id: string;
@@ -30,10 +16,6 @@ export interface NotificationItem {
 interface AppContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
-  listings: MarketplaceListing[];
-  addListing: (listing: Omit<MarketplaceListing, "id">) => void;
-  diagnoses: DiagnosticHistoryItem[];
-  addDiagnosis: (diagnosis: Omit<DiagnosticHistoryItem, "id" | "timestamp">) => void;
   notifications: NotificationItem[];
   unreadNotificationsCount: number;
   addNotification: (notification: Omit<NotificationItem, "id" | "timestamp" | "read">) => void;
@@ -47,8 +29,6 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 export function AppProvider({ children }: { children: React.ReactNode }) {
   // Deterministic initial state to ensure server and client match during hydration
   const [language, setLanguageState] = useState<Language>("en");
-  const [listings, setListings] = useState<MarketplaceListing[]>([]);
-  const [diagnoses, setDiagnoses] = useState<DiagnosticHistoryItem[]>([]);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
 
   // Synchronize stored preferences after hydration on the client
@@ -142,32 +122,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   };
 
-  const addListing = (newListingData: Omit<MarketplaceListing, "id">) => {
-    const newListing: MarketplaceListing = {
-      ...newListingData,
-      id: `lst-${Date.now()}`,
-    };
-    setListings((prev) => [newListing, ...prev]);
-  };
-
-  const addDiagnosis = (newDiagData: Omit<DiagnosticHistoryItem, "id" | "timestamp">) => {
-    const newDiag: DiagnosticHistoryItem = {
-      ...newDiagData,
-      id: `diag-${Date.now()}`,
-      timestamp: new Date().toISOString(),
-    };
-    setDiagnoses((prev) => [newDiag, ...prev]);
-  };
-
   return (
     <AppContext.Provider
       value={{
         language,
         setLanguage,
-        listings,
-        addListing,
-        diagnoses,
-        addDiagnosis,
         notifications,
         unreadNotificationsCount,
         addNotification,

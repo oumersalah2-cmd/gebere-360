@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
   ShieldCheck,
@@ -10,27 +10,19 @@ import {
   AlertTriangle,
   Info,
   CheckCircle2,
-  ExternalLink,
   PhoneCall,
   MapPin,
   Sparkles,
   Package,
-  Plus,
   X,
-  FileText,
-  Clock,
   Send,
   Eye,
   Store,
-  Check,
-  Globe,
 } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
 import {
   CropProtectionProduct,
   CropProtectionListing,
-  CropProtectionCategory,
-  CROP_PROTECTION_CATEGORY_LABELS,
 } from "@gebere/shared";
 import { useApp } from "@/context/AppContext";
 import { Language, SUPPORTED_LANGUAGES, translations } from "@/lib/i18n";
@@ -317,7 +309,7 @@ export default function CropProtectionPage() {
     { id: "biological_control", label: t.categories.biological_control },
   ];
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
@@ -334,7 +326,7 @@ export default function CropProtectionPage() {
 
       setProducts(prodRes.products);
       setListings(listRes);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to load crop protection data:", err);
       setError(
         language === "om"
@@ -346,11 +338,17 @@ export default function CropProtectionPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedCrop, selectedCategory, searchQuery, selectedZone, t.allZones, language]);
 
   useEffect(() => {
-    loadData();
-  }, [selectedCrop, selectedCategory, selectedZone]);
+    let active = true;
+    Promise.resolve().then(() => {
+      if (active) void loadData();
+    });
+    return () => {
+      active = false;
+    };
+  }, [loadData]);
 
   // Handle Search Input
   const handleSearch = (e: React.FormEvent) => {
@@ -434,8 +432,8 @@ export default function CropProtectionPage() {
       } else {
         setNewListingError(res.error || "Failed to create listing.");
       }
-    } catch (err: any) {
-      setNewListingError(err?.message || "Error submitting listing.");
+    } catch (err: unknown) {
+      setNewListingError(err instanceof Error ? err.message : "Error submitting listing.");
     } finally {
       setNewListingSubmitting(false);
     }

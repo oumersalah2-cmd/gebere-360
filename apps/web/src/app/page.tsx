@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import {
   ArrowUpRight,
   BarChart3,
@@ -115,7 +116,7 @@ export default function Home() {
           <div className="relative mx-auto w-full max-w-[500px] lg:ml-auto">
             <div className="absolute -inset-5 rounded-[2rem] border border-white/15" />
             <div className="relative overflow-hidden rounded-[1.5rem] border-8 border-white/90 bg-white shadow-2xl">
-              <img src="/images/agriculture-collage.png" alt="A collage of Ethiopian crops, farmers, irrigation, and harvest" className="aspect-square w-full object-cover" />
+              <Image src="/images/agriculture-collage.png" alt="A collage of Ethiopian crops, farmers, irrigation, and harvest" width={800} height={800} className="aspect-square w-full object-cover" />
             </div>
             <div className="absolute -bottom-5 -left-5 rounded-2xl bg-white p-4 text-[#123b2b] shadow-xl sm:-left-10">
               <div className="flex items-center gap-3">

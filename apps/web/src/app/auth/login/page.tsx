@@ -20,6 +20,13 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const hasSupabaseKeys = isSupabaseConfigured();
+  const allowDevDemo = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+
+  const handleDemoLogin = () => {
+    setDemoMode(true);
+    setAuthToken("demo-token");
+    router.push("/dashboard");
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,14 +56,20 @@ export default function LoginPage() {
           return;
         }
       } catch (err: unknown) {
-        setErrorMsg(err instanceof Error ? err.message : "Failed to authenticate with Supabase Auth.");
+        const msg = err instanceof Error ? err.message : "Failed to authenticate with Supabase Auth.";
+        setErrorMsg(
+          allowDevDemo
+            ? `${msg} You can continue in Local Dev Demo Mode below.`
+            : msg
+        );
         setLoading(false);
         return;
       }
     } else {
-      // Supabase Anon Key is not yet configured in web .env.local
       setErrorMsg(
-        "Supabase Auth keys are not yet configured in NEXT_PUBLIC_SUPABASE_ANON_KEY. Use Quick Demo Sign-In below or provide your Supabase anon key."
+        allowDevDemo
+          ? "Supabase Auth keys are not configured. Use Local Dev Demo Sign-In below."
+          : "Supabase Auth is not configured for this environment."
       );
       setLoading(false);
     }
@@ -199,7 +212,7 @@ export default function LoginPage() {
             </div>
 
             {/* Submit Button */}
-            <div className="pt-2">
+            <div className="pt-2 space-y-2.5">
               <button
                 type="submit"
                 disabled={loading}
@@ -207,6 +220,16 @@ export default function LoginPage() {
               >
                 {loading ? t.auth.signingIn : t.auth.loginBtn}
               </button>
+
+              {allowDevDemo && (
+                <button
+                  type="button"
+                  onClick={handleDemoLogin}
+                  className="w-full bg-[#F9F6F0] hover:bg-[#EFECE4] border border-[#E5DFD3] text-[#1B4332] font-semibold py-2.5 rounded-xl text-xs transition-all"
+                >
+                  Continue in Local Dev Demo Mode
+                </button>
+              )}
             </div>
 
           </form>

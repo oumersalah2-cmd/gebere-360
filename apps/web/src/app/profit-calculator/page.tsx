@@ -10,13 +10,8 @@ import {
   VolumeUnit,
 } from "@gebere/shared";
 import {
-  Calculator,
-  Coins,
-  TrendingUp,
-  TrendingDown,
   Plus,
   Trash2,
-  Sparkles,
 } from "lucide-react";
 
 export default function ProfitCalculatorPage() {

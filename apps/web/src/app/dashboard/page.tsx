@@ -11,16 +11,10 @@ import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations } from "@/lib/i18n";
 import {
-  LayoutDashboard,
   Sprout,
   Calculator,
-  Wallet,
-  ShoppingBag,
   ArrowRight,
   TrendingUp,
-  MapPin,
-  Clock,
-  CheckCircle2,
 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -34,15 +28,20 @@ export default function DashboardPage() {
   useEffect(() => {
     async function load() {
       setLoading(true);
-      const [farmList, finData, plotList] = await Promise.all([
-        apiClient.getFarms(),
-        apiClient.getFinanceSummary(),
-        apiClient.getLandRecords(),
-      ]);
-      setFarms(farmList);
-      setFinance(finData);
-      setPlots(plotList);
-      setLoading(false);
+      try {
+        const [farmList, finData, plotList] = await Promise.all([
+          apiClient.getFarms(),
+          apiClient.getFinanceSummary(),
+          apiClient.getLandRecords(),
+        ]);
+        setFarms(farmList);
+        setFinance(finData);
+        setPlots(plotList);
+      } catch (err) {
+        console.error("Failed to load dashboard telemetry", err);
+      } finally {
+        setLoading(false);
+      }
     }
     load();
   }, []);
@@ -75,17 +74,17 @@ export default function DashboardPage() {
         <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-5">
           <span className="text-xs font-semibold text-gray-500 block">{t.dashboard.registeredLand}</span>
           <div className="text-2xl font-extrabold text-[#1A1A2E] mt-1">
-            {farms.reduce((acc, f) => acc + f.totalHectares, 0).toFixed(2)} Ha
+            {loading ? "..." : `${farms.reduce((acc, f) => acc + f.totalHectares, 0).toFixed(2)} Ha`}
           </div>
           <span className="text-[10px] text-gray-400 mt-1 block">
-            {farms.length} active estate holdings
+            {farms.length} active estate holdings · {plots.length} measured plots
           </span>
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-5">
           <span className="text-xs font-semibold text-gray-500 block">{t.dashboard.seasonalExpenses}</span>
           <div className="text-2xl font-extrabold text-red-600 mt-1">
-            ETB {finance ? finance.totalCost.toLocaleString() : "0"}
+            {loading ? "..." : `ETB ${(finance?.totalCost ?? 0).toLocaleString()}`}
           </div>
           <span className="text-[10px] text-gray-400 mt-1 block">
             {finance && finance.categoryBreakdown.length > 0
@@ -97,7 +96,7 @@ export default function DashboardPage() {
         <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-5">
           <span className="text-xs font-semibold text-gray-500 block">{t.dashboard.expectedRevenue}</span>
           <div className="text-2xl font-extrabold text-[#2D6A4F] mt-1">
-            ETB {finance ? finance.totalRevenue.toLocaleString() : "0"}
+            {loading ? "..." : `ETB ${(finance?.totalRevenue ?? 0).toLocaleString()}`}
           </div>
           <span className="text-[10px] text-gray-400 mt-1 block">
             {finance
@@ -109,10 +108,10 @@ export default function DashboardPage() {
         <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-5">
           <span className="text-xs font-semibold text-gray-500 block">Net Projected Profit</span>
           <div className="text-2xl font-extrabold text-[#1B4332] mt-1">
-            ETB {finance ? finance.estimatedProfit.toLocaleString() : "25,600"}
+            {loading ? "..." : `ETB ${(finance?.estimatedProfit ?? 0).toLocaleString()}`}
           </div>
           <span className="text-[10px] text-gray-400 mt-1 block">
-            ETB 5,689 / Hectare
+            ETB {(finance?.profitPerHectare ?? 0).toLocaleString()} / Hectare
           </span>
         </div>
       </div>

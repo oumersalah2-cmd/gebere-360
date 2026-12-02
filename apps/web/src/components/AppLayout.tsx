@@ -15,15 +15,10 @@ import {
   Bell,
   Search,
   User,
-  ChevronDown,
   Menu,
   X,
-  Compass,
-  DollarSign,
   Sparkles,
-  Check,
   CheckCheck,
-  Trash2,
   ShieldCheck,
   Globe,
 } from "lucide-react";
@@ -65,14 +60,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
   useEffect(() => {
     if (isAuthRoute) return;
 
-    try {
-      const stored = localStorage.getItem("gebere_user");
-      if (stored) {
-        setUserProfile(JSON.parse(stored));
-      }
-    } catch {}
-
     async function fetchFarms() {
+      try {
+        const stored = localStorage.getItem("gebere_user");
+        if (stored) {
+          setUserProfile(JSON.parse(stored));
+        }
+      } catch {}
+
       try {
         const farms = await apiClient.getFarms();
         if (farms && farms.length > 0) {
@@ -418,7 +413,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                   <div className="max-h-80 overflow-y-auto divide-y divide-gray-100">
                     {notifications.length === 0 ? (
                       <div className="p-6 text-center text-xs text-gray-400">
-                        No notifications yet. You're all caught up!
+                        No notifications yet. You&apos;re all caught up!
                       </div>
                     ) : (
                       notifications.map((n) => (

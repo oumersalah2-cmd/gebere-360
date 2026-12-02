@@ -11,53 +11,45 @@ import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations } from "@/lib/i18n";
 import {
-  ShoppingBag,
   Search,
-  Filter,
   Plus,
   MapPin,
   ShieldCheck,
   CheckCircle2,
-  Trash2,
   Send,
   X,
-  AlertCircle,
-  ChevronDown
 } from "lucide-react";
 
 export default function MarketplacePage() {
   const { language } = useApp();
   const t = platformTranslations[language];
   const [listings, setListings] = useState<MarketplaceListing[]>([]);
-  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState<string>("All");
   const [region, setRegion] = useState<string>("All");
-  const [myOnly, setMyOnly] = useState(false);
 
   // Create Listing Modal State
   const [isCreating, setIsCreating] = useState(false);
   const [newCommodity, setNewCommodity] = useState("White Teff");
   const [newVariety, setNewVariety] = useState("Magna Grade 1");
-  const [newCategory, setNewCategory] = useState<CommodityCategory>("cereals_grains");
+  const newCategory: CommodityCategory = "cereals_grains";
   const [newDescription, setNewDescription] = useState("");
   const [newVolume, setNewVolume] = useState("100");
   const [newVolumeUnit, setNewVolumeUnit] = useState<VolumeUnit>("Quintals");
   const [newPrice, setNewPrice] = useState("110");
   const [newPriceUnit, setNewPriceUnit] = useState<"kg" | "Quintal" | "Metric Ton">("kg");
   const [newRegion, setNewRegion] = useState("Oromia");
-  const [newZone, setNewZone] = useState("East Shewa");
-  const [newWoreda, setNewWoreda] = useState("Bishoftu");
+  const newZone = "East Shewa";
+  const newWoreda = "Bishoftu";
   const [newCoop, setNewCoop] = useState("Ada'a Agricultural Cooperative");
-  const [newContactPerson, setNewContactPerson] = useState("Abebe Demisse");
-  const [newPhone, setNewPhone] = useState("+251 91 123 4567");
-  const [newHarvestYear, setNewHarvestYear] = useState(2023);
+  const newContactPerson = "Abebe Demisse";
+  const newPhone = "+251 91 123 4567";
+  const newHarvestYear = 2023;
 
   // Inquiry Modal State
   const [inquiryListing, setInquiryListing] = useState<MarketplaceListing | null>(null);
   const [buyerName, setBuyerName] = useState("");
   const [buyerPhone, setBuyerPhone] = useState("");
-  const [buyerEmail, setBuyerEmail] = useState("");
+  const buyerEmail = "";
   const [buyerMessage, setBuyerMessage] = useState("");
   const [buyerOfferPrice, setBuyerOfferPrice] = useState("");
   const [inquirySuccess, setInquirySuccess] = useState(false);
@@ -65,10 +57,8 @@ export default function MarketplacePage() {
 
   useEffect(() => {
     async function load() {
-      setLoading(true);
       const data = await apiClient.getListings();
       setListings(data);
-      setLoading(false);
     }
     load();
   }, []);
@@ -114,8 +104,8 @@ export default function MarketplacePage() {
       setIsCreating(false);
       setStatusMsg("Harvest lot listed successfully on Gebere 360 Marketplace!");
       setTimeout(() => setStatusMsg(null), 3000);
-    } catch (err: any) {
-      setStatusMsg(err.message || "Failed to create listing.");
+    } catch (err: unknown) {
+      setStatusMsg(err instanceof Error ? err.message : "Failed to create listing.");
     }
   };
 
@@ -143,11 +133,6 @@ export default function MarketplacePage() {
       console.error(err);
     }
   };
-
-  const categories = [
-    { key: "All", label: "All Commodities" },
-    ...Object.entries(COMMODITY_CATEGORY_LABELS).map(([key, label]) => ({ key, label })),
-  ];
 
   const regions = [
     "All",
@@ -262,7 +247,7 @@ export default function MarketplacePage() {
                 />
                 <select
                   value={newPriceUnit}
-                  onChange={(e) => setNewPriceUnit(e.target.value as any)}
+                  onChange={(e) => setNewPriceUnit(e.target.value as "kg" | "Quintal" | "Metric Ton")}
                   className="bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-2 py-2 text-xs font-medium text-gray-900 focus:outline-none"
                 >
                   <option value="kg">per kg</option>

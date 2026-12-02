@@ -1,6 +1,6 @@
 import { createApp } from './app';
 import { config } from './config';
-import { seedCropProtectionDatabase } from './lib/db';
+import { initializeDatabase } from './lib/db';
 
 const app = createApp();
 
@@ -12,9 +12,9 @@ const server = app.listen(config.port, () => {
   console.log(`🌍 Environment: ${config.nodeEnv}`);
   console.log(`=========================================`);
 
-  // Ensure crop protection registry is seeded in PostgreSQL if empty
-  seedCropProtectionDatabase().catch((err) => {
-    console.error('[DATABASE] Background crop protection seed error:', err);
+  // Verify PostgreSQL connectivity (with dev in-memory fallback) and seed registry
+  initializeDatabase().catch((err) => {
+    console.error('[DATABASE] Initialization error:', err);
   });
 });
 

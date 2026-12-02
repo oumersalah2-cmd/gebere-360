@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import NextImage from "next/image";
 import {
   Sparkles,
   Upload,
@@ -11,7 +12,6 @@ import {
   ShieldAlert,
   ShieldCheck,
   Send,
-  Info,
   Clock,
   ExternalLink,
   ChevronRight,
@@ -21,11 +21,9 @@ import {
   Image as ImageIcon,
   Trash2,
   ScanLine,
-  FileCheck,
   Check,
-  Download,
 } from "lucide-react";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, DiagnosisHistoryItem } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { EthiopiaRegionSummary, ZoneItem, DiagnosisResult, CropProtectionGuidanceResult } from "@gebere/shared";
 import { translations } from "@/lib/i18n";
@@ -110,7 +108,7 @@ export default function GebereVisionAIPage() {
   const [diagnosisResult, setDiagnosisResult] = useState<DiagnosisResult | null>(null);
   const [cropProtectionGuidance, setCropProtectionGuidance] = useState<CropProtectionGuidanceResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [history, setHistory] = useState<any[]>([]);
+  const [history, setHistory] = useState<DiagnosisHistoryItem[]>([]);
 
   // Escalation Modal
   const [showEscalateModal, setShowEscalateModal] = useState(false);
@@ -332,9 +330,9 @@ export default function GebereVisionAIPage() {
       } else {
         setErrorMessage("AI diagnostic service returned an empty response. Please verify the API connection.");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Diagnosis error", err);
-      setErrorMessage(err?.message || "Failed to complete AI diagnosis. Please check network connection.");
+      setErrorMessage(err instanceof Error ? err.message : "Failed to complete AI diagnosis. Please check network connection.");
     } finally {
       clearTimeout(t1);
       clearTimeout(t2);
@@ -664,9 +662,11 @@ export default function GebereVisionAIPage() {
                         : "border-[#E5DFD3] hover:bg-gray-50 bg-white"
                     }`}
                   >
-                    <img
+                    <NextImage
                       src={s.imageUrl}
                       alt={s.label}
+                      width={48}
+                      height={48}
                       className="w-12 h-12 rounded-xl object-cover flex-shrink-0"
                     />
                     <div className="min-w-0">
@@ -988,7 +988,7 @@ export default function GebereVisionAIPage() {
                 AI Diagnostic Scan Ready
               </h3>
               <p className="text-xs text-gray-500 leading-relaxed max-w-xs mx-auto">
-                Select your crop, region, and upload a leaf photograph on the left panel, then press "Run AI Disease Analysis".
+                Select your crop, region, and upload a leaf photograph on the left panel, then press &quot;Run AI Disease Analysis&quot;.
               </p>
               <div className="pt-4 border-t border-gray-100 flex items-center justify-center gap-4 text-[11px] text-gray-400">
                 <span>⚡ Instant Analysis</span>

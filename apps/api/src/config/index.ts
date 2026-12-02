@@ -34,6 +34,7 @@ export const config = {
       '',
     serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
   },
-  telegramBotApiKey: process.env.TELEGRAM_BOT_API_KEY || '',
+  telegramBotApiKey:
+    process.env.TELEGRAM_BOT_API_KEY || (process.env.NODE_ENV === 'test' ? 'test-bot-api-key' : ''),
   isProduction: process.env.NODE_ENV === 'production',
 };

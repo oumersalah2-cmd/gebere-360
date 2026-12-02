@@ -29,16 +29,56 @@ import {
   AgriculturalAnswerResult,
 } from '@gebere/shared';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
+
+export interface DiagnosisHistoryItem {
+  id: string;
+  userId?: string | null;
+  crop: string;
+  symptoms?: string | null;
+  diseaseIdentified?: string | null;
+  diseaseName?: string;
+  confidence?: number | null;
+  confidenceScore?: number;
+  status?: string;
+  region?: string | null;
+  imageUrl?: string | null;
+  source?: string | null;
+  createdAt?: string;
+}
+
+export interface CreateCropProtectionListingInput {
+  productId: string;
+  supplierName: string;
+  storeName: string;
+  licenseNumber?: string;
+  packageSize: string;
+  priceAmount: number;
+  currency?: string;
+  region: string;
+  zone?: string;
+  woreda?: string;
+  contactPhone: string;
+  contactEmail?: string;
+  inStock?: boolean;
+  stockQuantity?: number;
+  notes?: string;
+}
+
+export type UpdateCropProtectionListingInput = Partial<CreateCropProtectionListingInput> & {
+  status?: 'active' | 'paused' | 'sold_out' | 'archived';
+};
 
 // Session state storage helper (persists demo token or Supabase JWT)
 export const getAuthToken = (): string | null => {
   if (typeof window === 'undefined') return null;
   const token = localStorage.getItem('gebere_auth_token');
   if (token) return token;
-  // Only fall back to demo token if demo mode is explicitly enabled
-  if (localStorage.getItem('gebere_demo_mode') === 'true') {
-    return 'demo-user-farmer-1';
+  if (
+    localStorage.getItem('gebere_demo_mode') === 'true' ||
+    (process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_DEMO_MODE === 'true')
+  ) {
+    return 'demo-token';
   }
   return null;
 };
@@ -60,7 +100,9 @@ export const clearAuthSession = () => {
 
 export const isDemoMode = (): boolean => {
   if (typeof window === 'undefined') return false;
-  return localStorage.getItem('gebere_demo_mode') === 'true';
+  if (localStorage.getItem('gebere_demo_mode') === 'true') return true;
+  if (localStorage.getItem('gebere_auth_token')) return false;
+  return process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 };
 
 export const setDemoMode = (enabled: boolean) => {
@@ -68,10 +110,16 @@ export const setDemoMode = (enabled: boolean) => {
   localStorage.setItem('gebere_demo_mode', enabled ? 'true' : 'false');
 };
 
-async function apiRequest<T>(
-  endpoint: string,
-  options: RequestInit = {}
-): Promise<{ success: boolean; data?: T; error?: { message: string; code: string } }> {
+interface ApiEnvelope<T> {
+  success: boolean;
+  data?: T;
+  message?: string;
+  total?: number;
+  unreadCount?: number;
+  error?: { message: string; code: string };
+}
+
+async function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<ApiEnvelope<T>> {
   const token = getAuthToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -88,7 +136,18 @@ async function apiRequest<T>(
       headers,
     });
 
-    const json = await res.json();
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      return {
+        success: false,
+        error: {
+          code: `HTTP_${res.status}`,
+          message: res.statusText || `Unexpected response status ${res.status}`,
+        },
+      };
+    }
+
+    const json = (await res.json()) as ApiEnvelope<T>;
     return json;
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : 'Network request failed';
@@ -97,7 +156,7 @@ async function apiRequest<T>(
       success: false,
       error: {
         code: 'NETWORK_ERROR',
-        message: 'Could not reach the Node.js API server. Operating in offline/demo fallback mode.',
+        message: 'Could not reach the Node.js API server.',
       },
     };
   }
@@ -407,8 +466,8 @@ export const apiClient = {
     return null;
   },
 
-  async getDiagnosisHistory(): Promise<any[]> {
-    const res = await apiRequest<any[]>('/crop-health/history');
+  async getDiagnosisHistory(): Promise<DiagnosisHistoryItem[]> {
+    const res = await apiRequest<DiagnosisHistoryItem[]>('/crop-health/history');
     if (res.success && res.data) return res.data;
     return [];
   },
@@ -426,7 +485,7 @@ export const apiClient = {
     });
     return {
       success: res.success,
-      message: (res as any).message || (res.success ? 'Request submitted successfully.' : 'Failed to submit request.'),
+      message: res.message || (res.success ? 'Request submitted successfully.' : 'Failed to submit request.'),
     };
   },
 
@@ -447,7 +506,7 @@ export const apiClient = {
     const query = params.toString() ? `?${params.toString()}` : '';
     const res = await apiRequest<CropProtectionProduct[]>(`/crop-protection/products${query}`);
     if (res.success && res.data) {
-      return { products: res.data, total: (res as any).total ?? res.data.length };
+      return { products: res.data, total: res.total ?? res.data.length };
     }
     return { products: [], total: 0 };
   },
@@ -490,7 +549,9 @@ export const apiClient = {
     return [];
   },
 
-  async createCropProtectionListing(input: any): Promise<{ success: boolean; data?: CropProtectionListing; error?: string }> {
+  async createCropProtectionListing(
+    input: CreateCropProtectionListingInput
+  ): Promise<{ success: boolean; data?: CropProtectionListing; error?: string }> {
     const res = await apiRequest<CropProtectionListing>('/crop-protection/listings', {
       method: 'POST',
       body: JSON.stringify(input),
@@ -501,7 +562,10 @@ export const apiClient = {
     return { success: false, error: res.error?.message || 'Failed to create listing' };
   },
 
-  async updateCropProtectionListing(id: string, input: any): Promise<{ success: boolean; data?: CropProtectionListing; error?: string }> {
+  async updateCropProtectionListing(
+    id: string,
+    input: UpdateCropProtectionListingInput
+  ): Promise<{ success: boolean; data?: CropProtectionListing; error?: string }> {
     const res = await apiRequest<CropProtectionListing>(`/crop-protection/listings/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(input),
@@ -523,12 +587,12 @@ export const apiClient = {
     listingId: string,
     input: CropProtectionInquiryInput
   ): Promise<{ success: boolean; message?: string; error?: string }> {
-    const res = await apiRequest<any>(`/crop-protection/listings/${listingId}/inquiries`, {
+    const res = await apiRequest<{ id: string }>(`/crop-protection/listings/${listingId}/inquiries`, {
       method: 'POST',
       body: JSON.stringify(input),
     });
     if (res.success) {
-      return { success: true, message: (res as any).message || 'Inquiry transmitted.' };
+      return { success: true, message: res.message || 'Inquiry transmitted.' };
     }
     return { success: false, error: res.error?.message || 'Failed to submit inquiry' };
   },
@@ -624,7 +688,7 @@ export const apiClient = {
     const res = await apiRequest<NotificationItem[]>('/notifications');
     return {
       items: res.success && res.data ? res.data : [],
-      unreadCount: (res as any).unreadCount ?? 0,
+      unreadCount: res.unreadCount ?? 0,
     };
   },
 
@@ -651,7 +715,7 @@ export const apiClient = {
     });
     return {
       success: res.success,
-      message: (res as any).message || 'Reset link requested.',
+      message: res.message || 'Reset link requested.',
       error: res.error?.message,
     };
   },

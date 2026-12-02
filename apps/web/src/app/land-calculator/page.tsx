@@ -5,10 +5,8 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   Compass,
-  MapPin,
   Save,
   CheckCircle2,
-  Info,
   ChevronDown,
   Layers,
   Sprout,
@@ -20,10 +18,9 @@ import {
 } from "lucide-react";
 import {
   calculateRectangularArea,
-  RECTANGULAR_DISCLAIMER,
-  MAP_ESTIMATE_DISCLAIMER,
   LandAreaResult,
   MeasurementUnit,
+  PolygonCoordinates,
   Farm,
   LandRecord
 } from "@gebere/shared";
@@ -67,7 +64,10 @@ export default function LandCalculatorPage() {
     disclaimer: "Rectangular estimates only — not legally certified.",
   });
 
-  const [mapResult, setMapResult] = useState<any>(null);
+  const [mapResult, setMapResult] = useState<{
+    result: LandAreaResult;
+    coordinates: PolygonCoordinates[];
+  } | null>(null);
   
   // Plot save form state
   const [plotName, setPlotName] = useState<string>("Bishoftu South Plot");
@@ -98,11 +98,11 @@ export default function LandCalculatorPage() {
           apiClient.getLandRecords(),
         ]);
         setFarms(farmList);
-        if (farmList.length > 0 && !selectedFarmId) {
-          setSelectedFarmId(farmList[0].id);
+        if (farmList.length > 0) {
+          setSelectedFarmId((prev) => prev || farmList[0].id);
         }
         setSavedPlots(plotList);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error("Failed to load farms or plots:", err);
       } finally {
         setLoadingPlots(false);
@@ -130,8 +130,8 @@ export default function LandCalculatorPage() {
       });
       setCalculationResult(res);
       setSaveError(null);
-    } catch (err: any) {
-      alert(err.message || "Calculation failed");
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Calculation failed");
     }
   };
 
@@ -139,14 +139,6 @@ export default function LandCalculatorPage() {
     const areaSqM = activeTab === "rectangular"
       ? calculationResult?.squareMeters
       : mapResult?.result?.squareMeters;
-
-    const areaHa = activeTab === "rectangular"
-      ? calculationResult?.hectares
-      : mapResult?.result?.hectares;
-
-    const areaAc = activeTab === "rectangular"
-      ? calculationResult?.acres
-      : mapResult?.result?.acres;
 
     if (!areaSqM) {
       setSaveError("Please calculate area dimensions first.");
@@ -177,9 +169,9 @@ export default function LandCalculatorPage() {
       } else {
         setSaveError("Backend could not save the plot record. Please check inputs.");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Failed to save plot:", err);
-      setSaveError(err.message || "Failed to save plot to database.");
+      setSaveError(err instanceof Error ? err.message : "Failed to save plot to database.");
     } finally {
       setSaveLoading(false);
     }
@@ -196,8 +188,8 @@ export default function LandCalculatorPage() {
       } else {
         alert("Could not delete plot. Please try again.");
       }
-    } catch (err: any) {
-      alert(err.message || "Failed to delete plot.");
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to delete plot.");
     }
   };
 
@@ -226,8 +218,8 @@ export default function LandCalculatorPage() {
       } else {
         alert("Could not update plot.");
       }
-    } catch (err: any) {
-      alert(err.message || "Failed to update plot.");
+    } catch (err: unknown) {
+      alert(err instanceof Error ? err.message : "Failed to update plot.");
     } finally {
       setEditLoading(false);
     }
@@ -507,7 +499,7 @@ export default function LandCalculatorPage() {
           </div>
 
           <PlotMapDrawer
-            onAreaCalculated={(res: any, coords: any) => {
+            onAreaCalculated={(res, coords) => {
               setMapResult({ result: res, coordinates: coords });
             }}
           />

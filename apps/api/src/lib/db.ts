@@ -75,6 +75,35 @@ export async function testDbConnection(): Promise<{ connected: boolean; error?: 
   }
 }
 
+export async function initializeDatabase(): Promise<void> {
+  if (!isUsingPrisma || !prisma) {
+    return;
+  }
+
+  const result = await testDbConnection();
+  if (result.connected) {
+    await seedCropProtectionDatabase();
+    return;
+  }
+
+  dbConnectionError = result.error || 'Database unreachable';
+  if (!config.isProduction) {
+    console.warn(
+      `[DATABASE] PostgreSQL unreachable (${dbConnectionError}); falling back to seeded in-memory store for ${config.nodeEnv}.`
+    );
+    try {
+      await prisma.$disconnect();
+    } catch {
+      // Ignore disconnect errors for an unreachable pool
+    }
+    prisma = null;
+    isUsingPrisma = false;
+    return;
+  }
+
+  console.error('[DATABASE ERROR] PostgreSQL unreachable in production:', dbConnectionError);
+}
+
 export async function ensureUserProfile(user: { id: string; email?: string; role?: string; fullName?: string }): Promise<void> {
   if (isUsingPrisma && prisma) {
     const existing = await prisma.userProfile.findUnique({ where: { id: user.id } });
