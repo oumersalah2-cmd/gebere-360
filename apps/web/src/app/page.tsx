@@ -83,13 +83,13 @@ export default function Home() {
     <main className="space-y-24 pb-10">
       <section className="relative overflow-hidden rounded-[2rem] bg-[#123b2b] text-white shadow-[0_24px_70px_rgba(18,59,43,0.2)]">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_10%,rgba(176,216,105,0.22),transparent_34%),linear-gradient(115deg,rgba(18,59,43,0.98)_0%,rgba(18,59,43,0.86)_45%,rgba(18,59,43,0.3)_100%)]" />
-        <div className="relative grid min-h-[620px] items-end gap-12 p-7 sm:p-12 lg:grid-cols-[1.05fr_.95fr] lg:items-center lg:p-16">
+        <div className="relative grid min-h-[620px] items-end gap-12 p-7 sm:p-12 xl:grid-cols-[minmax(0,1.05fr)_minmax(0,.95fr)] xl:items-center xl:p-12">
           <div className="max-w-2xl">
             <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-[#d9f99d] backdrop-blur-sm">
               <Sprout className="h-4 w-4" />
               {t.home.badge}
             </div>
-            <h1 className="max-w-xl text-5xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-7xl">
+            <h1 className="max-w-xl break-words text-4xl font-semibold leading-[1.08] tracking-[-0.06em] sm:text-6xl">
               {t.home.heroTitle}
             </h1>
             <p className="mt-7 max-w-lg text-base leading-7 text-[#d6e7dc] sm:text-lg">
@@ -118,7 +118,7 @@ export default function Home() {
             <div className="relative overflow-hidden rounded-[1.5rem] border-8 border-white/90 bg-white shadow-2xl">
               <Image src="/images/agriculture-collage.png" alt="A collage of Ethiopian crops, farmers, irrigation, and harvest" width={800} height={800} className="aspect-square w-full object-cover" />
             </div>
-            <div className="absolute -bottom-5 -left-5 rounded-2xl bg-white p-4 text-[#123b2b] shadow-xl sm:-left-10">
+            <div className="relative mt-3 sm:absolute sm:mt-0 sm:-bottom-5 sm:left-0 rounded-2xl bg-white p-4 text-[#123b2b] shadow-xl">
               <div className="flex items-center gap-3">
                 <div className="rounded-xl bg-[#e8f4d0] p-2.5"><Tractor className="h-5 w-5" /></div>
                 <div>

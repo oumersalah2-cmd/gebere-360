@@ -13,7 +13,6 @@ import {
   Settings,
   HelpCircle,
   Bell,
-  Search,
   User,
   Menu,
   X,
@@ -162,10 +161,10 @@ export default function AppLayout({ children }: AppLayoutProps) {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F5F0E8] flex flex-col md:flex-row font-sans text-[#1A1A2E]">
+    <div className="min-h-screen bg-[#F5F0E8] flex flex-col lg:flex-row font-sans text-[#1A1A2E]">
       
       {/* Mobile Top Header */}
-      <div className="md:hidden bg-[#1B4332] text-white px-4 py-3 flex items-center justify-between sticky top-0 z-50 shadow-md">
+      <div className="lg:hidden h-16 shrink-0 bg-[#1B4332] text-white px-4 py-3 flex items-center justify-between sticky top-0 z-50 shadow-md">
         <Link href="/" className="flex items-center gap-2">
           <div className="h-8 w-8 rounded-full bg-[#2D6A4F] flex items-center justify-center text-white font-bold">
             <Sprout className="h-5 w-5" />
@@ -187,6 +186,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
           </select>
 
           <button
+            aria-label="Navigation menu"
+            aria-expanded={sidebarOpen}
+            aria-controls="app-navigation"
             onClick={() => setSidebarOpen(!sidebarOpen)}
             className="p-1.5 rounded-lg bg-white/10 text-white"
           >
@@ -196,10 +198,13 @@ export default function AppLayout({ children }: AppLayoutProps) {
       </div>
 
       {/* Left Sidebar (Deep Forest Green #1B4332) */}
-      <aside
+      {sidebarOpen && (
+        <button aria-label="Close navigation" onClick={() => setSidebarOpen(false)} className="fixed inset-x-0 top-16 bottom-0 z-30 bg-black/35 lg:hidden" />
+      )}
+      <aside id="app-navigation"
         className={`${
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
-        } md:translate-x-0 fixed md:sticky top-0 left-0 h-screen w-64 bg-[#1B4332] text-white p-5 flex flex-col justify-between z-40 transition-transform duration-200 ease-in-out shadow-xl flex-shrink-0`}
+          sidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full"
+        } lg:visible lg:translate-x-0 fixed lg:sticky top-16 lg:top-0 left-0 h-[calc(100dvh-4rem)] lg:h-dvh w-64 max-w-full overflow-y-auto gap-5 bg-[#1B4332] text-white p-5 flex flex-col justify-between z-40 transition-transform duration-200 ease-in-out shadow-xl flex-shrink-0`}
       >
         <div className="space-y-8">
           {/* Brand Logo & Name */}
@@ -280,17 +285,17 @@ export default function AppLayout({ children }: AppLayoutProps) {
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         
         {/* Top Header Bar on Warm Cream Background */}
-        <header className="bg-transparent px-6 sm:px-8 pt-6 pb-2 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <header className="relative bg-transparent px-4 sm:px-8 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
           
           {/* Quick Filter Controls */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             {/* Crop Filter */}
-            <div className="flex items-center bg-white border border-[#D8D2C4] rounded-xl px-3 py-1.5 text-xs shadow-sm">
+            <div className="flex min-w-0 max-w-full items-center bg-white border border-[#D8D2C4] rounded-xl px-3 py-1.5 text-xs shadow-sm">
               <span className="text-gray-500 mr-2 font-medium">Crop:</span>
               <select
                 value={selectedCrop}
                 onChange={(e) => setSelectedCrop(e.target.value)}
-                className="bg-transparent font-semibold text-[#1A1A2E] focus:outline-none cursor-pointer pr-1"
+                className="min-w-0 max-w-48 bg-transparent font-semibold text-[#1A1A2E] focus:outline-none cursor-pointer pr-1"
               >
                 <option value="Teff">Teff</option>
                 <option value="Maize">Maize</option>
@@ -301,13 +306,13 @@ export default function AppLayout({ children }: AppLayoutProps) {
             </div>
 
             {/* Farm Filter (Dynamically Loaded from Real API/DB) */}
-            <div className="flex items-center bg-white border border-[#D8D2C4] rounded-xl px-3 py-1.5 text-xs shadow-sm">
+            <div className="flex min-w-0 max-w-full items-center bg-white border border-[#D8D2C4] rounded-xl px-3 py-1.5 text-xs shadow-sm">
               <span className="text-gray-500 mr-2 font-medium">Farm:</span>
               {farmsList.length > 0 ? (
                 <select
                   value={selectedFarm}
                   onChange={(e) => setSelectedFarm(e.target.value)}
-                  className="bg-transparent font-semibold text-[#1A1A2E] focus:outline-none cursor-pointer pr-1"
+                  className="min-w-0 max-w-48 bg-transparent font-semibold text-[#1A1A2E] focus:outline-none cursor-pointer pr-1"
                 >
                   {farmsList.map((f) => (
                     <option key={f.id} value={f.name}>
@@ -323,12 +328,12 @@ export default function AppLayout({ children }: AppLayoutProps) {
             </div>
 
             {/* Season Filter */}
-            <div className="flex items-center bg-white border border-[#D8D2C4] rounded-xl px-3 py-1.5 text-xs shadow-sm">
+            <div className="flex min-w-0 max-w-full items-center bg-white border border-[#D8D2C4] rounded-xl px-3 py-1.5 text-xs shadow-sm">
               <span className="text-gray-500 mr-2 font-medium">Season:</span>
               <select
                 value={selectedSeason}
                 onChange={(e) => setSelectedSeason(e.target.value)}
-                className="bg-transparent font-semibold text-[#1A1A2E] focus:outline-none cursor-pointer pr-1"
+                className="min-w-0 max-w-48 bg-transparent font-semibold text-[#1A1A2E] focus:outline-none cursor-pointer pr-1"
               >
                 <option value="Meher 2024">Meher 2024</option>
                 <option value="Belg 2024">Belg 2024</option>
@@ -337,11 +342,11 @@ export default function AppLayout({ children }: AppLayoutProps) {
             </div>
           </div>
 
-          {/* Right Header Controls: Search, Language Switcher, Notifications, Profile */}
-          <div className="flex items-center gap-3 self-end md:self-auto">
+          {/* Right Header Controls: Language Switcher, Notifications, Profile */}
+          <div className="ml-auto flex items-center gap-2">
             
             {/* Desktop Language Switcher (Afaan Oromoo / አማርኛ / English) */}
-            <div className="flex items-center bg-white border border-[#D8D2C4] rounded-xl px-2.5 py-1 text-xs shadow-sm">
+            <div className="hidden lg:flex items-center bg-white border border-[#D8D2C4] rounded-xl px-2.5 py-1 text-xs shadow-sm">
               <Globe className="h-3.5 w-3.5 text-gray-500 mr-1.5" />
               <select
                 value={language}
@@ -355,18 +360,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
               </select>
             </div>
 
-            {/* Search Input */}
-            <div className="relative hidden sm:block">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input
-                type="text"
-                placeholder="Search..."
-                className="bg-white border border-[#D8D2C4] rounded-xl pl-9 pr-4 py-1.5 text-xs text-[#1A1A2E] placeholder-gray-400 focus:outline-none focus:border-[#2D6A4F] w-48 shadow-sm"
-              />
-            </div>
-
             {/* Notifications Bell with Dynamic Signal Indicator */}
-            <div className="relative" ref={notifRef}>
+            <div className="sm:relative" ref={notifRef}>
               <button
                 type="button"
                 onClick={() => setShowNotifications(!showNotifications)}
@@ -385,7 +380,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
               {/* Real Interactive Notification Dropdown */}
               {showNotifications && (
-                <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-[#D8D2C4] z-50 overflow-hidden animate-fade-in">
+                <div className="absolute inset-x-4 top-full sm:inset-x-auto sm:right-0 sm:mt-2 sm:w-80 bg-white rounded-2xl shadow-2xl border border-[#D8D2C4] z-50 overflow-hidden animate-fade-in">
                   <div className="p-3.5 bg-[#FAF7F2] border-b border-[#E5DFD3] flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Bell className="h-4 w-4 text-[#2D6A4F]" />
@@ -513,7 +508,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
         </header>
 
         {/* Page Content Body on Warm Cream Canvas */}
-        <main className="flex-1 p-6 sm:p-8 overflow-y-auto">
+        <main className="min-w-0 flex-1 p-4 sm:p-8">
           {children}
         </main>
 
