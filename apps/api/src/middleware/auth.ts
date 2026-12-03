@@ -1,8 +1,18 @@
 import { Request, Response, NextFunction } from 'express';
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type User } from '@supabase/supabase-js';
 import { config } from '../config';
 import { UnauthorizedError, ForbiddenError } from './errorHandler';
 import type { UserRole } from '@gebere/shared';
+
+export function verifiedRole(user: User): UserRole {
+  const assigned = user.app_metadata?.role;
+  if (assigned === 'admin' || assigned === 'farmer' || assigned === 'buyer' ||
+      assigned === 'cooperative_manager' || assigned === 'agronomist') return assigned;
+  // Only roles available through public registration can be self-selected.
+  const selected = user.user_metadata?.role;
+  if (selected === 'buyer' || selected === 'cooperative_manager' || selected === 'agronomist') return selected;
+  return 'farmer';
+}
 
 export interface AuthenticatedUser {
   id: string;
@@ -95,7 +105,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
         req.user = {
           id: data.user.id,
           email: data.user.email || 'unknown@geberevision.et',
-          role: (data.user.user_metadata?.role as AuthenticatedUser['role']) || 'farmer',
+          role: verifiedRole(data.user),
         };
         return next();
       } catch (err: any) {
@@ -148,7 +158,7 @@ export async function optionalAuth(req: Request, res: Response, next: NextFuncti
           req.user = {
             id: data.user.id,
             email: data.user.email || '',
-            role: (data.user.user_metadata?.role as AuthenticatedUser['role']) || 'farmer',
+            role: verifiedRole(data.user),
           };
         }
       } catch {

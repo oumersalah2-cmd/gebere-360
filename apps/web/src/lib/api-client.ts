@@ -73,10 +73,12 @@ export type UpdateCropProtectionListingInput = Partial<CreateCropProtectionListi
 export const getAuthToken = (): string | null => {
   if (typeof window === 'undefined') return null;
   const token = localStorage.getItem('gebere_auth_token');
-  if (token) return token;
+  if (token && (process.env.NODE_ENV !== 'production' ||
+      (token !== 'demo-token' && !token.startsWith('demo-user-')))) return token;
+  if (process.env.NODE_ENV === 'production') return null;
   if (
     localStorage.getItem('gebere_demo_mode') === 'true' ||
-    (process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_DEMO_MODE === 'true')
+    process.env.NEXT_PUBLIC_DEMO_MODE === 'true'
   ) {
     return 'demo-token';
   }
@@ -99,10 +101,10 @@ export const clearAuthSession = () => {
 };
 
 export const isDemoMode = (): boolean => {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined' || process.env.NODE_ENV === 'production') return false;
   if (localStorage.getItem('gebere_demo_mode') === 'true') return true;
   if (localStorage.getItem('gebere_auth_token')) return false;
-  return process.env.NODE_ENV !== 'production' && process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
+  return process.env.NEXT_PUBLIC_DEMO_MODE === 'true';
 };
 
 export const setDemoMode = (enabled: boolean) => {

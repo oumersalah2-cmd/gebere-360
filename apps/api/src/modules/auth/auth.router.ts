@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { requireAuth, isSupabaseAuthConfigured, supabaseAdmin } from '../../middleware/auth';
+import { requireAuth, verifiedRole, isSupabaseAuthConfigured, supabaseAdmin } from '../../middleware/auth';
 import { validateBody } from '../../middleware/validate';
 import { config } from '../../config';
 import { prisma, isUsingPrisma, inMemoryStore, ensureUserProfile } from '../../lib/db';
@@ -123,7 +123,7 @@ authRouter.post(
         await ensureUserProfile({
           id: data.user.id,
           email: data.user.email,
-          role: data.user.user_metadata?.role,
+          role: verifiedRole(data.user),
           fullName: data.user.user_metadata?.fullName,
         });
       }
@@ -137,7 +137,7 @@ authRouter.post(
           user: {
             id: data.user.id,
             email: data.user.email,
-            role: data.user.user_metadata?.role || 'farmer',
+            role: verifiedRole(data.user),
             fullName: data.user.user_metadata?.fullName || null,
           },
         },

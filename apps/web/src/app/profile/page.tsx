@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { UserProfile } from "@gebere/shared";
 import { apiClient, setAuthToken, clearAuthSession } from "@/lib/api-client";
-import { supabase } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations, SUPPORTED_LANGUAGES } from "@/lib/i18n";
 import {
@@ -31,7 +31,7 @@ export default function UserProfilePage() {
 
   const handleLogout = async () => {
     try {
-      await supabase.auth.signOut();
+      if (isSupabaseConfigured()) await createClient().auth.signOut();
     } catch { }
     clearAuthSession();
     router.push("/auth/login");

@@ -7,7 +7,7 @@ import Image from "next/image";
 import { ChevronDown, Globe, AlertCircle, CheckCircle2, Info, Wheat } from "lucide-react";
 import { ZoneItem } from "@gebere/shared";
 import { setAuthToken, setDemoMode, apiClient } from "@/lib/api-client";
-import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations, SUPPORTED_LANGUAGES, Language } from "@/lib/i18n";
 
@@ -63,7 +63,7 @@ export default function RegisterPage() {
     }
 
     try {
-      const { data, error } = await supabase.auth.signUp({
+      const { data, error } = await createClient().auth.signUp({
         email,
         password,
         options: {

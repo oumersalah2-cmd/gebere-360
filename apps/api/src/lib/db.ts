@@ -77,12 +77,13 @@ export async function testDbConnection(): Promise<{ connected: boolean; error?: 
 
 export async function initializeDatabase(): Promise<void> {
   if (!isUsingPrisma || !prisma) {
+    if (config.isProduction) throw new Error('Production requires a configured PostgreSQL database.');
     return;
   }
 
   const result = await testDbConnection();
   if (result.connected) {
-    await seedCropProtectionDatabase();
+    if (config.nodeEnv === 'development') await seedCropProtectionDatabase();
     return;
   }
 
@@ -101,7 +102,7 @@ export async function initializeDatabase(): Promise<void> {
     return;
   }
 
-  console.error('[DATABASE ERROR] PostgreSQL unreachable in production:', dbConnectionError);
+  throw new Error('Production database connectivity check failed.');
 }
 
 export async function ensureUserProfile(user: { id: string; email?: string; role?: string; fullName?: string }): Promise<void> {

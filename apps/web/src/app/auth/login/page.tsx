@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { ChevronDown, Globe, AlertCircle, Info } from "lucide-react";
 import { setAuthToken, setDemoMode, apiClient } from "@/lib/api-client";
-import { supabase, isSupabaseConfigured } from "@/lib/supabase/client";
+import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations, SUPPORTED_LANGUAGES } from "@/lib/i18n";
 
@@ -38,7 +38,7 @@ export default function LoginPage() {
     // 1. Real Supabase Authentication
     if (isSupabaseConfigured()) {
       try {
-        const { data, error } = await supabase.auth.signInWithPassword({
+        const { data, error } = await createClient().auth.signInWithPassword({
           email,
           password,
         });
