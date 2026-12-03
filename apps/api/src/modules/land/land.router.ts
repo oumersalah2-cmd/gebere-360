@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { requireAuth, optionalAuth } from '../../middleware/auth';
+import { requireAuth } from '../../middleware/auth';
 import { validateBody } from '../../middleware/validate';
 import {
   calculateRectangularArea,

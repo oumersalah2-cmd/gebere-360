@@ -1,7 +1,6 @@
 import {
   CropProtectionProduct,
   CropProtectionListing,
-  CropProtectionGuidanceResult,
 } from '@gebere/shared';
 
 export const VERIFIED_CROP_PROTECTION_PRODUCTS: CropProtectionProduct[] = [

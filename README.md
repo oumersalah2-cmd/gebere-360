@@ -1,35 +1,26 @@
-# Gebere 360 (`gebere-vision-ai-platform`)
+# Gebere360
 
-Integrated AgriTech platform for Ethiopian smallholder farmers, cooperatives, and agronomists — featuring farm/plot management, ETB financial tracking, regulatory crop-protection search, B2B marketplace, and Gebere Vision AI crop diagnostics in English, Afaan Oromoo, and Amharic.
+Gebere360 helps Ethiopian farmers register farms and plots, measure land, track expenses and harvests, and list agricultural products. The current implementation and outstanding work are recorded in the [technical audit](docs/TECHNICAL_AUDIT.md).
 
-## Monorepo Structure
+## Run locally
 
-- `packages/shared` (`@gebere/shared`) — shared domain types, Zod validation schemas, land area geometry, and financial math utilities.
-- `apps/api` (`@gebere/api`) — Express + TypeScript REST API (`/api/v1`) with Prisma ORM (`apps/api/prisma/schema.prisma`) and Supabase auth verification.
-- `apps/web` (`@gebere/web`) — Next.js 16 + React 19 web application.
+From the repository root, using Node.js 24 and npm:
 
-## Getting Started
-
-```bash
-# 1. Install all workspace dependencies
-npm install
-
-# 2. Build shared package (also runs automatically via predev)
-npm run build:shared
-
-# 3. Start API (http://localhost:5000/api/v1) and Web (http://localhost:3001)
+```sh
+npm ci
 npm run dev
 ```
 
-### Environment Variables
+Open [the web app](http://localhost:3001). To check both the web proxy and the API, open the [health endpoint](http://localhost:3001/api/v1/health). The development API uses in-memory sample records when PostgreSQL is unconfigured. Restarting the API clears local changes to those records.
 
-- Copy `apps/api/.env.example` to `apps/api/.env` for PostgreSQL/Supabase credentials (falls back to an in-memory store in local development when `DATABASE_URL` is unset or still uses placeholder text).
-- Copy `apps/web/.env.example` to `apps/web/.env.local` to configure `NEXT_PUBLIC_API_URL` and Supabase keys.
+For a local demo login, copy the web environment example to `apps/web/.env.local` and restart the dev command. For real login and persistence, configure the app-specific [web settings](apps/web/.env.example) and [API settings](apps/api/.env.example) with your development Supabase project.
 
-## Useful Scripts
+## Where to work
 
-- `npm run dev` — builds `@gebere/shared` and starts both API (`:5000`) and Web (`:3001`) dev servers.
-- `npm run dev:web` / `npm run dev:turbo --workspace=apps/web` — start only the web frontend (Webpack by default for cross-platform stability, or Turbopack via `dev:turbo`).
-- `npm run build` — compiles `packages/shared`, generates Prisma client & builds `apps/api`, and builds `apps/web`.
-- `npm run typecheck` — runs `tsc --noEmit` across all workspaces.
-- `npm run test` — runs unit and integration tests across `@gebere/shared`, `@gebere/api`, and `@gebere/web`.
+| Workspace | Responsibility |
+| --- | --- |
+| [apps/web](apps/web/src) | Next.js pages and components. Pages use the [API client](apps/web/src/lib/api-client.ts) for application data. Login and registration use Supabase Auth. |
+| [apps/api](apps/api/src) | Express middleware, authentication, and feature routes under `/api/v1`. Database models and migrations live in [prisma](apps/api/prisma). |
+| [packages/shared](packages/shared/src) | Types, Zod schemas, land measurement and financial calculations used across the apps. |
+
+For a first change, see the [contributor guide](CONTRIBUTING.md). For hosting, see the [deployment guide](docs/DEPLOYMENT_READINESS_GUIDE.md).

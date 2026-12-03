@@ -11,7 +11,6 @@ import {
 } from '@gebere/shared';
 import { inMemoryStore, isUsingPrisma, prisma, ensureUserProfile } from '../../lib/db';
 import { NotFoundError, ForbiddenError, BadRequestError } from '../../middleware/errorHandler';
-import { VERIFIED_CROP_PROTECTION_PRODUCTS } from './crop-protection.data';
 
 export const cropProtectionRouter = Router();
 

@@ -280,27 +280,27 @@ authRouter.post('/claim-demo-data', requireAuth, async (req: Request, res: Respo
       transferredHarvests = harvestUpdate.count;
     } else {
       // In-memory fallback transfer
-      for (const [id, f] of inMemoryStore.farms.entries()) {
-        if (f.userId === demoUserId) {
-          f.userId = realUserId;
+      for (const farm of inMemoryStore.farms.values()) {
+        if (farm.userId === demoUserId) {
+          farm.userId = realUserId;
           transferredFarms++;
         }
       }
-      for (const [id, p] of inMemoryStore.landRecords.entries()) {
-        if (p.userId === demoUserId) {
-          p.userId = realUserId;
+      for (const plot of inMemoryStore.landRecords.values()) {
+        if (plot.userId === demoUserId) {
+          plot.userId = realUserId;
           transferredPlots++;
         }
       }
-      for (const [id, e] of inMemoryStore.expenses.entries()) {
-        if (e.userId === demoUserId) {
-          e.userId = realUserId;
+      for (const expense of inMemoryStore.expenses.values()) {
+        if (expense.userId === demoUserId) {
+          expense.userId = realUserId;
           transferredExpenses++;
         }
       }
-      for (const [id, h] of inMemoryStore.harvests.entries()) {
-        if (h.userId === demoUserId) {
-          h.userId = realUserId;
+      for (const harvest of inMemoryStore.harvests.values()) {
+        if (harvest.userId === demoUserId) {
+          harvest.userId = realUserId;
           transferredHarvests++;
         }
       }
