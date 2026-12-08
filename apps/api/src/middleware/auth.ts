@@ -45,12 +45,19 @@ export const isSupabaseAuthConfigured = Boolean(
   config.supabase.url && configuredAuthKey
 );
 
-// Initialize Supabase admin/verification client if keys are valid
-export const supabaseAdmin = isSupabaseAuthConfigured
-  ? createClient(config.supabase.url, configuredAuthKey, {
-      auth: { autoRefreshToken: false, persistSession: false },
-    })
-  : null;
+// Session-changing calls use a fresh client so requests never share SDK session state.
+export function createAuthClient() {
+  if (!isSupabaseAuthConfigured) return null;
+  return createClient(config.supabase.url, configuredAuthKey, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  });
+}
+
+export const supabaseAdmin = createAuthClient();
+
+export function isDemoToken(token: string): boolean {
+  return token === 'demo-token' || token.startsWith('demo-user-');
+}
 
 /**
  * Extracts and verifies the authenticated user from the Authorization Bearer header.
@@ -67,7 +74,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     }
     if (authHeader) {
       const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-      if (token === 'demo-token' || token.startsWith('demo-user-')) {
+      if (isDemoToken(token)) {
         return next(new UnauthorizedError('Demo authentication tokens are strictly prohibited in production.'));
       }
     }
@@ -83,7 +90,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
     const token = authHeader.substring(7).trim();
 
     // In development/test mode, allow explicitly tagged demo tokens
-    if (!config.isProduction && (token === 'demo-token' || token.startsWith('demo-user-'))) {
+    if (!config.isProduction && isDemoToken(token)) {
       const id = demoUserId || (token.startsWith('demo-user-') ? token.replace('demo-user-', '') : 'usr-demo-farmer-1');
       const demoRoleHeader = req.headers['x-demo-role'] as AuthenticatedUser['role'] | undefined;
       req.user = {
@@ -142,7 +149,7 @@ export async function optionalAuth(req: Request, res: Response, next: NextFuncti
   if (authHeader && authHeader.startsWith('Bearer ')) {
     const token = authHeader.substring(7).trim();
 
-    if (!config.isProduction && (token === 'demo-token' || token.startsWith('demo-user-'))) {
+    if (!config.isProduction && isDemoToken(token)) {
       req.user = {
         id: demoUserId || (token.startsWith('demo-user-') ? token.replace('demo-user-', '') : 'usr-demo-farmer-1'),
         email: 'farmer.demo@geberevision.et',

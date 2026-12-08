@@ -1,9 +1,9 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { requireAuth, verifiedRole, isSupabaseAuthConfigured, supabaseAdmin } from '../../middleware/auth';
+import { requireAuth, verifiedRole, isSupabaseAuthConfigured, createAuthClient, isDemoToken } from '../../middleware/auth';
 import { validateBody } from '../../middleware/validate';
 import { config } from '../../config';
 import { prisma, isUsingPrisma, inMemoryStore, ensureUserProfile } from '../../lib/db';
-import { BadRequestError, ForbiddenError, UnauthorizedError } from '../../middleware/errorHandler';
+import { AppError, BadRequestError, ForbiddenError, UnauthorizedError } from '../../middleware/errorHandler';
 import {
   AuthRegisterSchema,
   AuthLoginSchema,
@@ -12,6 +12,11 @@ import {
 } from '@gebere/shared';
 
 export const authRouter = Router();
+
+authRouter.use((_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 
 // GET /api/v1/auth/status - Reports current authentication subsystem status
 authRouter.get('/status', (req: Request, res: Response) => {
@@ -32,12 +37,13 @@ authRouter.post(
   validateBody(AuthRegisterSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      if (!isSupabaseAuthConfigured || !supabaseAdmin) {
+      const authClient = createAuthClient();
+      if (!authClient) {
         throw new BadRequestError('Authentication provider is not configured on the server.');
       }
 
       const { email, password, fullName, phone, region, zone, woreda, role } = req.body;
-      const { data, error } = await supabaseAdmin.auth.signUp({
+      const { data, error } = await authClient.auth.signUp({
         email: email.trim().toLowerCase(),
         password,
         options: {
@@ -105,12 +111,13 @@ authRouter.post(
   validateBody(AuthLoginSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      if (!isSupabaseAuthConfigured || !supabaseAdmin) {
+      const authClient = createAuthClient();
+      if (!authClient) {
         throw new UnauthorizedError('Authentication provider is not configured on the server.');
       }
 
       const { email, password } = req.body;
-      const { data, error } = await supabaseAdmin.auth.signInWithPassword({
+      const { data, error } = await authClient.auth.signInWithPassword({
         email: email.trim().toLowerCase(),
         password,
       });
@@ -154,12 +161,13 @@ authRouter.post(
   validateBody(AuthRefreshSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      if (!isSupabaseAuthConfigured || !supabaseAdmin) {
+      const authClient = createAuthClient();
+      if (!authClient) {
         throw new UnauthorizedError('Authentication provider is not configured.');
       }
 
       const { refreshToken } = req.body;
-      const { data, error } = await supabaseAdmin.auth.refreshSession({ refresh_token: refreshToken });
+      const { data, error } = await authClient.auth.refreshSession({ refresh_token: refreshToken });
       if (error || !data.session) {
         throw new UnauthorizedError(error?.message || 'Invalid or expired refresh token.');
       }
@@ -181,6 +189,19 @@ authRouter.post(
 // POST /api/v1/auth/logout - Sign out current session
 authRouter.post('/logout', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const accessToken = req.headers.authorization?.slice(7).trim();
+    if (accessToken && !isDemoToken(accessToken)) {
+      const authClient = createAuthClient();
+      if (!authClient) {
+        throw new AppError('Authentication provider is unavailable.', 503, 'AUTH_UNAVAILABLE');
+      }
+
+      const { error } = await authClient.auth.admin.signOut(accessToken, 'local');
+      if (error && error.code !== 'session_not_found') {
+        throw new AppError('Unable to revoke the current session.', 502, 'AUTH_LOGOUT_FAILED');
+      }
+    }
+
     res.json({ success: true, message: 'Logged out successfully.' });
   } catch (err) {
     next(err);
@@ -193,11 +214,12 @@ authRouter.post(
   validateBody(AuthForgotPasswordSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      if (!isSupabaseAuthConfigured || !supabaseAdmin) {
+      const authClient = createAuthClient();
+      if (!authClient) {
         throw new BadRequestError('Authentication provider is not configured.');
       }
       const { email, redirectTo } = req.body;
-      const { error } = await supabaseAdmin.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
+      const { error } = await authClient.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
         redirectTo: redirectTo || `${config.frontendUrl || 'http://localhost:3001'}/auth/login`,
       });
       if (error) {
