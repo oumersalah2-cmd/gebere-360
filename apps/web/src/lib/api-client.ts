@@ -92,12 +92,14 @@ export const setAuthToken = (token: string | null) => {
   } else {
     localStorage.removeItem('gebere_auth_token');
   }
+  window.dispatchEvent(new Event("gebere-session"));
 };
 
 export const clearAuthSession = () => {
   if (typeof window === 'undefined') return;
   localStorage.removeItem('gebere_auth_token');
   localStorage.removeItem('gebere_demo_mode');
+  window.dispatchEvent(new Event("gebere-session"));
 };
 
 export const isDemoMode = (): boolean => {
@@ -110,6 +112,7 @@ export const isDemoMode = (): boolean => {
 export const setDemoMode = (enabled: boolean) => {
   if (typeof window === 'undefined') return;
   localStorage.setItem('gebere_demo_mode', enabled ? 'true' : 'false');
+  window.dispatchEvent(new Event("gebere-session"));
 };
 
 interface ApiEnvelope<T> {
@@ -176,9 +179,10 @@ export const apiClient = {
   },
 
   // 2. Farms
-  async getFarms(): Promise<Farm[]> {
+  async getFarms(strict = false): Promise<Farm[]> {
     const res = await apiRequest<Farm[]>('/farms');
     if (res.success && res.data) return res.data;
+    if (strict) throw new Error(res.error?.message || 'Could not load records.');
     return [];
   },
 
@@ -225,10 +229,11 @@ export const apiClient = {
     return calculatePolygonArea(input.coordinates);
   },
 
-  async getLandRecords(farmId?: string): Promise<LandRecord[]> {
+  async getLandRecords(farmId?: string, strict = false): Promise<LandRecord[]> {
     const query = farmId ? `?farmId=${farmId}` : '';
     const res = await apiRequest<LandRecord[]>(`/land/records${query}`);
     if (res.success && res.data) return res.data;
+    if (strict) throw new Error(res.error?.message || 'Could not load records.');
     return [];
   },
 

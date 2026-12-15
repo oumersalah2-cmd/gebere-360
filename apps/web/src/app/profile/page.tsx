@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { UserProfile } from "@gebere/shared";
-import { apiClient, setAuthToken, clearAuthSession } from "@/lib/api-client";
+import { apiClient, setAuthToken, clearAuthSession, isDemoMode } from "@/lib/api-client";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations, SUPPORTED_LANGUAGES } from "@/lib/i18n";
@@ -18,6 +18,8 @@ import {
 export default function UserProfilePage() {
   const { language, setLanguage } = useApp();
   const t = platformTranslations[language];
+  const [demo, setDemo] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -39,6 +41,7 @@ export default function UserProfilePage() {
 
   useEffect(() => {
     async function load() {
+      setDemo(isDemoMode());
       const p = await apiClient.getProfile();
       if (p) {
         setProfile(p);
@@ -63,9 +66,9 @@ export default function UserProfilePage() {
       zone,
       woreda,
       cooperativeName,
-      role,
     });
 
+    setSaveFailed(!updated);
     if (updated) {
       setProfile(updated);
       setStatusMsg("Profile updated successfully!");
@@ -74,14 +77,14 @@ export default function UserProfilePage() {
   };
 
   const handleRoleToggle = (newRole: "farmer" | "cooperative_manager") => {
-    setRole(newRole);
+    if (!isDemoMode()) return;
+    if (role === newRole) return;
     if (newRole === "cooperative_manager") {
       setAuthToken("demo-user-coop-manager");
     } else {
       setAuthToken("demo-token");
     }
-    setStatusMsg(`Switched persona to ${newRole === "farmer" ? "Farmer" : "Cooperative Trade Manager"}`);
-    setTimeout(() => setStatusMsg(null), 3000);
+    window.location.reload();
   };
 
   return (
@@ -124,7 +127,10 @@ export default function UserProfilePage() {
         </div>
       )}
 
-      {/* Persona Switcher Card */}
+      {saveFailed && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">
+        {language === "am" ? "መገለጫዎ አልተቀመጠም።" : language === "om" ? "Odeeffannoon kee hin kuufamne." : "Could not save your profile. Check your connection and try again."}
+      </p>}
+      {demo && (
       <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 space-y-4">
         <div className="flex items-center gap-2 text-[#2D6A4F]">
           <Sparkles className="h-4 w-4" />
@@ -161,6 +167,8 @@ export default function UserProfilePage() {
           </button>
         </div>
       </div>
+
+      )}
 
       {/* Edit Form Card */}
       <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 sm:p-8">

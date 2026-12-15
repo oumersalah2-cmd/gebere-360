@@ -20,7 +20,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const hasSupabaseKeys = isSupabaseConfigured();
-  const allowDevDemo = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_DEMO_MODE === "true";
+  const allowDevDemo = process.env.NODE_ENV !== "production";
 
   const handleDemoLogin = () => {
     setDemoMode(true);

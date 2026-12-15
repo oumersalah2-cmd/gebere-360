@@ -4,8 +4,8 @@ import AppLayout from "@/components/AppLayout";
 import { AppProvider } from "@/context/AppContext";
 
 export const metadata: Metadata = {
-  title: "Gebere 360 — Agricultural Technology Platform",
-  description: "Know Your Farm. Control Your Costs. Grow Your Profits. Integrated AgriTech platform for Oromia and Ethiopia.",
+  title: "Gebere 360 | Farm management for Ethiopia",
+  description: "Measure plots, check crop health, record expenses and market your harvest in English, Afaan Oromoo or Amharic.",
 };
 
 export default function RootLayout({

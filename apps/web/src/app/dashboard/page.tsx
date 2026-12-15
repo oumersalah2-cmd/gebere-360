@@ -1,187 +1,89 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  Farm,
-  FinanceSummary,
-  LandRecord,
-} from "@gebere/shared";
+import { ArrowUpRight, Map, ScanLine, Sprout, Store, Wallet, Wheat, ChartNoAxesCombined, MapPinned } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
+import { useSession } from "@/lib/use-session";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations } from "@/lib/i18n";
-import {
-  Sprout,
-  Calculator,
-  ArrowRight,
-  TrendingUp,
-} from "lucide-react";
+
+async function getOverview() {
+  const [farms, finance, plots] = await Promise.all([
+    apiClient.getFarms(true),
+    apiClient.getFinanceSummary(),
+    apiClient.getLandRecords(undefined, true),
+  ]);
+  return { farms, finance, plots };
+}
 
 export default function DashboardPage() {
   const { language } = useApp();
-  const t = platformTranslations[language];
-  const [farms, setFarms] = useState<Farm[]>([]);
-  const [finance, setFinance] = useState<FinanceSummary | null>(null);
-  const [plots, setPlots] = useState<LandRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-
+  const t = platformTranslations[language].dashboard;
+  const tr = (en: string, om: string, am: string) => ({ en, om, am })[language];
+  const signedIn = useSession();
+  const [attempt, retry] = useState(0);
+  const [overview, setOverview] = useState<Awaited<ReturnType<typeof getOverview>> | null>();
   useEffect(() => {
-    async function load() {
-      setLoading(true);
-      try {
-        const [farmList, finData, plotList] = await Promise.all([
-          apiClient.getFarms(),
-          apiClient.getFinanceSummary(),
-          apiClient.getLandRecords(),
-        ]);
-        setFarms(farmList);
-        setFinance(finData);
-        setPlots(plotList);
-      } catch (err) {
-        console.error("Failed to load dashboard telemetry", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    load();
-  }, []);
+    if (!signedIn) return;
+    let active = true;
+    getOverview().then(
+      data => { if (active) setOverview(data); },
+      () => { if (active) setOverview(null); },
+    );
+    return () => { active = false; };
+  }, [attempt, signedIn]);
+
+  const amount = (value: number) => value.toLocaleString("en-ET", { maximumFractionDigits: 2 });
+  const metrics = overview && [
+    [MapPinned, t.registeredLand, overview.farms.reduce((total, farm) => total + farm.totalHectares, 0).toFixed(2), "ha", overview.plots.length + " " + t.measuredPlots],
+    [Wallet, tr("Expenses","Baasii","ወጪ"), amount(overview.finance.totalCost), "ETB", "/expenses"],
+    [Wheat, tr("Revenue","Galii","ገቢ"), amount(overview.finance.totalRevenue), "ETB", "/finance"],
+    [ChartNoAxesCombined, tr("Estimated profit","Bu’aa tilmaamame","የተገመተ ትርፍ"), amount(overview.finance.estimatedProfit), "ETB", "/finance"],
+  ] as const;
+  const actions = [
+    [ScanLine, "Gebere Vision AI", "/gebere-vision-ai"],
+    [Map, tr("Measure land","Lafa safari","መሬት ይለኩ"), "/land-calculator"],
+    [Sprout, tr("Explore crops","Midhaan ilaali","ሰብሎችን ይመልከቱ"), "/crops"],
+    [Store, tr("Marketplace","Gabaa","ገበያ"), "/marketplace"],
+  ] as const;
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6">
-      
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-[#1A1A2E] tracking-tight">
-            {t.dashboard.title}
-          </h1>
-          <p className="text-xs text-gray-500 mt-1">
-            {t.dashboard.subtitle}
-          </p>
-        </div>
-
-        <Link
-          href="/farms"
-          className="inline-flex items-center gap-2 bg-[#2D6A4F] hover:bg-[#1B4332] text-white px-4 py-2.5 rounded-xl text-xs font-semibold shadow-sm transition-all self-start sm:self-auto"
-        >
-          <Sprout className="h-4 w-4" />
-          <span>{t.dashboard.goToFarm}</span>
+    <div className="mx-auto max-w-6xl space-y-7 text-[#153f2e]">
+      <section className="rounded-3xl bg-[#153f2e] bg-[linear-gradient(90deg,#123c2c_12%,#123c2cf5_40%,#123c2c22),url('/images/ethiopian_farmer_terrace.jpg')] bg-cover bg-[center_34%] p-6 text-white sm:p-9">
+        <h1 className="font-serif text-4xl tracking-tight sm:text-5xl">{tr("Farm overview","Haala maasii","የእርሻ አጠቃላይ እይታ")}</h1>
+        <p className="mt-3 max-w-sm text-sm leading-relaxed">{tr("Track your land, spending and harvest income across all farms.","Lafa, baasii fi galii midhaanii maasii hunda irraa hordofi.","የሁሉንም እርሻዎች መሬት፣ ወጪና የምርት ገቢ ይከታተሉ።")}</p>
+        <Link className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#edf6cf] px-5 py-3 text-sm font-semibold text-[#153f2e] hover:bg-white" href={signedIn ? "/farms" : "/auth/login"}>
+          {signedIn ? t.goToFarm : tr("Sign in to see your records","Galmee kee ilaaluuf seeni","መረጃዎን ለማየት ይግቡ")} <ArrowUpRight size={17}/>
         </Link>
-      </div>
-
-      {/* KPI Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-5">
-          <span className="text-xs font-semibold text-gray-500 block">{t.dashboard.registeredLand}</span>
-          <div className="text-2xl font-extrabold text-[#1A1A2E] mt-1">
-            {loading ? "..." : `${farms.reduce((acc, f) => acc + f.totalHectares, 0).toFixed(2)} Ha`}
-          </div>
-          <span className="text-[10px] text-gray-400 mt-1 block">
-            {farms.length} active estate holdings · {plots.length} measured plots
-          </span>
+      </section>
+      {signedIn && (metrics ? (
+        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {metrics.map(([Icon, label, value, unit, detail]) => (
+            <Link key={label} href={unit === "ha" ? "/farms" : detail} className="min-w-0 rounded-2xl border border-[#dce5da] bg-white p-5 hover:border-green-700">
+              <div className="flex items-center gap-2 text-sm font-medium"><Icon size={18}/>{label}</div>
+              <div className="mt-4 text-2xl font-bold tracking-tight wrap-anywhere tabular-nums">{value} <span className="text-sm font-medium text-gray-600">{unit}</span></div>
+              {unit === "ha" && <p className="mt-1 text-xs text-gray-600">{detail}</p>}
+            </Link>
+          ))}
+        </section>
+      ) : overview === null ? (
+        <div role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-5">
+          {tr("Farm records are unavailable. Check your connection or sign in again.","Galmeen maasii hin argamne. Intarneetii ilaali ykn irra deebi’ii seeni.","የእርሻ መረጃ አልተገኘም። ግንኙነትዎን ያረጋግጡ ወይም እንደገና ይግቡ።")}
+          <button className="mx-3 font-semibold underline" onClick={() => { setOverview(undefined); retry(n => n + 1); }}>{tr("Retry","Irra deebi’i","እንደገና ይሞክሩ")}</button>
+          <Link className="underline" href="/auth/login">{tr("Sign in","Seeni","ይግቡ")}</Link>
         </div>
-
-        <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-5">
-          <span className="text-xs font-semibold text-gray-500 block">{t.dashboard.seasonalExpenses}</span>
-          <div className="text-2xl font-extrabold text-red-600 mt-1">
-            {loading ? "..." : `ETB ${(finance?.totalCost ?? 0).toLocaleString()}`}
-          </div>
-          <span className="text-[10px] text-gray-400 mt-1 block">
-            {finance && finance.categoryBreakdown.length > 0
-              ? `${finance.categoryBreakdown.length} logged expense categories`
-              : "Total recorded input costs"}
-          </span>
+      ) : <p role="status">{tr("Loading farm records…","Galmeen maasii fe’amaa jira…","የእርሻ መረጃ በመጫን ላይ…")}</p>)}
+      <section>
+        <h2 className="mb-4 font-serif text-3xl">{tr("Farm tools","Meeshaalee qonnaa","የእርሻ መሣሪያዎች")}</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {actions.map(([Icon, label, href]) => (
+            <Link key={href} href={href} className="flex items-center gap-4 rounded-2xl border border-[#dce5da] bg-white p-4 font-semibold hover:border-green-700">
+              <Icon className="rounded-xl bg-[#eaf3dc] p-3" size={46}/>{label}<ArrowUpRight className="ml-auto" size={18}/>
+            </Link>
+          ))}
         </div>
-
-        <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-5">
-          <span className="text-xs font-semibold text-gray-500 block">{t.dashboard.expectedRevenue}</span>
-          <div className="text-2xl font-extrabold text-[#2D6A4F] mt-1">
-            {loading ? "..." : `ETB ${(finance?.totalRevenue ?? 0).toLocaleString()}`}
-          </div>
-          <span className="text-[10px] text-gray-400 mt-1 block">
-            {finance
-              ? `Estimated Net: ETB ${finance.estimatedProfit.toLocaleString()}`
-              : "Aggregated harvest revenues"}
-          </span>
-        </div>
-
-        <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-5">
-          <span className="text-xs font-semibold text-gray-500 block">Net Projected Profit</span>
-          <div className="text-2xl font-extrabold text-[#1B4332] mt-1">
-            {loading ? "..." : `ETB ${(finance?.estimatedProfit ?? 0).toLocaleString()}`}
-          </div>
-          <span className="text-[10px] text-gray-400 mt-1 block">
-            ETB {(finance?.profitPerHectare ?? 0).toLocaleString()} / Hectare
-          </span>
-        </div>
-      </div>
-
-      {/* Quick Action Modules Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Link
-          href="/land-calculator"
-          className="bg-white rounded-2xl p-6 border border-[#E5DFD3] shadow-sm hover:shadow-md transition-all group flex flex-col justify-between"
-        >
-          <div className="space-y-3">
-            <div className="h-10 w-10 rounded-xl bg-emerald-50 text-[#2D6A4F] flex items-center justify-center">
-              <Calculator className="h-5 w-5" />
-            </div>
-            <h3 className="text-base font-bold text-gray-900 group-hover:text-[#2D6A4F] transition-colors">
-              Land Calculator
-            </h3>
-            <p className="text-xs text-gray-500 leading-relaxed">
-              Calculate rectangular perimeter bounds or estimate GPS polygon area on OpenStreetMap tiles.
-            </p>
-          </div>
-          <div className="pt-4 border-t border-gray-100 flex items-center justify-between text-xs font-semibold text-[#2D6A4F]">
-            <span>Open Tool</span>
-            <ArrowRight className="h-4 w-4 transform group-hover:translate-x-1 transition-transform" />
-          </div>
-        </Link>
-
-        <Link
-          href="/crops"
-          className="bg-white rounded-2xl p-6 border border-[#E5DFD3] shadow-sm hover:shadow-md transition-all group flex flex-col justify-between"
-        >
-          <div className="space-y-3">
-            <div className="h-10 w-10 rounded-xl bg-amber-50 text-[#8B5E3C] flex items-center justify-center">
-              <Sprout className="h-5 w-5" />
-            </div>
-            <h3 className="text-base font-bold text-gray-900 group-hover:text-[#2D6A4F] transition-colors">
-              Crops Intelligence
-            </h3>
-            <p className="text-xs text-gray-500 leading-relaxed">
-              Agronomic profiles for Coffee (Buna), Teff (Xaafii), Wheat (Qamadii), and Barley (Garbuu).
-            </p>
-          </div>
-          <div className="pt-4 border-t border-gray-100 flex items-center justify-between text-xs font-semibold text-[#8B5E3C]">
-            <span>View Crops</span>
-            <ArrowRight className="h-4 w-4 transform group-hover:translate-x-1 transition-transform" />
-          </div>
-        </Link>
-
-        <Link
-          href="/finance"
-          className="bg-white rounded-2xl p-6 border border-[#E5DFD3] shadow-sm hover:shadow-md transition-all group flex flex-col justify-between"
-        >
-          <div className="space-y-3">
-            <div className="h-10 w-10 rounded-xl bg-teal-50 text-teal-800 flex items-center justify-center">
-              <TrendingUp className="h-5 w-5" />
-            </div>
-            <h3 className="text-base font-bold text-gray-900 group-hover:text-[#2D6A4F] transition-colors">
-              Finance Dashboard
-            </h3>
-            <p className="text-xs text-gray-500 leading-relaxed">
-              Interactive donut cost breakdowns, seasonal revenue curves, and ETB profit-per-hectare telemetry.
-            </p>
-          </div>
-          <div className="pt-4 border-t border-gray-100 flex items-center justify-between text-xs font-semibold text-teal-800">
-            <span>Open Finance</span>
-            <ArrowRight className="h-4 w-4 transform group-hover:translate-x-1 transition-transform" />
-          </div>
-        </Link>
-      </div>
-
+      </section>
     </div>
   );
 }

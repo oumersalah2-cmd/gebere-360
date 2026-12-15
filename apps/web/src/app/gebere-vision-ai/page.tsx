@@ -516,7 +516,7 @@ export default function GebereVisionAIPage() {
               </div>
 
               <div className="relative rounded-2xl overflow-hidden border-2 border-[#D8D2C4] bg-[#1A1A2E] aspect-[16/9] sm:aspect-[21/9] flex items-center justify-center group shadow-inner">
-                <img
+                <NextImage unoptimized width={960} height={600}
                   src={uploadedImagePreview}
                   alt="Selected crop leaf for AI inspection"
                   className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
@@ -730,7 +730,7 @@ export default function GebereVisionAIPage() {
               
               {/* Diagnosed Specimen Photo Card */}
               <div className="relative rounded-2xl overflow-hidden aspect-[16/10] bg-gray-900 border border-[#E5DFD3] shadow-sm">
-                <img
+                <NextImage unoptimized width={960} height={600}
                   src={diagnosisResult.imageUrl || uploadedImagePreview}
                   alt="Analyzed Crop Specimen"
                   className="w-full h-full object-cover"
@@ -1045,7 +1045,7 @@ export default function GebereVisionAIPage() {
                 className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#E5DFD3] flex items-center gap-3"
               >
                 {item.imageUrl ? (
-                  <img
+                  <NextImage unoptimized width={48} height={48}
                     src={item.imageUrl}
                     alt={item.crop || "Crop"}
                     className="w-12 h-12 rounded-xl object-cover flex-shrink-0 border border-gray-200"

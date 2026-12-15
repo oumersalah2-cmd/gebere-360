@@ -22,7 +22,7 @@ import {
   Globe,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import { apiClient } from "@/lib/api-client";
+import { useSession } from "@/lib/use-session";
 import { Language } from "@/lib/i18n";
 
 interface AppLayoutProps {
@@ -42,41 +42,23 @@ export default function AppLayout({ children }: AppLayoutProps) {
   } = useApp();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [selectedCrop, setSelectedCrop] = useState("Teff");
-  const [selectedFarm, setSelectedFarm] = useState("");
-  const [selectedSeason, setSelectedSeason] = useState("");
-  
-  // Real Dynamic User & Notification Dropdown State
+  const signedIn = useSession();
   const [showNotifications, setShowNotifications] = useState(false);
-  const [userProfile, setUserProfile] = useState<{ fullName?: string; email?: string } | null>(null);
-  const [farmsList, setFarmsList] = useState<{ id: string; name: string }[]>([]);
   const notifRef = useRef<HTMLDivElement | null>(null);
 
   // If on auth routes, don't wrap with dashboard shell
   const isAuthRoute = pathname.startsWith("/auth");
 
-  // Load user session & real farms
   useEffect(() => {
-    if (isAuthRoute) return;
-
-    async function fetchFarms() {
-      try {
-        const stored = localStorage.getItem("gebere_user");
-        if (stored) {
-          setUserProfile(JSON.parse(stored));
-        }
-      } catch {}
-
-      try {
-        const farms = await apiClient.getFarms();
-        if (farms && farms.length > 0) {
-          setFarmsList(farms);
-          setSelectedFarm(farms[0].name);
-        }
-      } catch {}
+    function close(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setSidebarOpen(false);
+        setShowNotifications(false);
+      }
     }
-    fetchFarms();
-  }, [pathname, isAuthRoute]);
+    document.addEventListener("keydown", close);
+    return () => document.removeEventListener("keydown", close);
+  }, []);
 
   // Click outside listener for notification popup
   useEffect(() => {
@@ -92,6 +74,8 @@ export default function AppLayout({ children }: AppLayoutProps) {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, [showNotifications]);
+
+  if (pathname === "/") return children;
 
   if (isAuthRoute) {
     return <main className="min-h-screen bg-[#1B4332]">{children}</main>;
@@ -161,11 +145,11 @@ export default function AppLayout({ children }: AppLayoutProps) {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F5F0E8] flex flex-col lg:flex-row font-sans text-[#1A1A2E]">
+    <div className="min-h-screen bg-[#f6f8f3] flex flex-col lg:flex-row font-sans text-[#1A1A2E]">
       
       {/* Mobile Top Header */}
       <div className="lg:hidden h-16 shrink-0 bg-[#1B4332] text-white px-4 py-3 flex items-center justify-between sticky top-0 z-50 shadow-md">
-        <Link href="/" className="flex items-center gap-2">
+        <Link href="/" onClick={() => setSidebarOpen(false)} className="flex items-center gap-2">
           <div className="h-8 w-8 rounded-full bg-[#2D6A4F] flex items-center justify-center text-white font-bold">
             <Sprout className="h-5 w-5" />
           </div>
@@ -204,11 +188,11 @@ export default function AppLayout({ children }: AppLayoutProps) {
       <aside id="app-navigation"
         className={`${
           sidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full"
-        } lg:visible lg:translate-x-0 fixed lg:sticky top-16 lg:top-0 left-0 h-[calc(100dvh-4rem)] lg:h-dvh w-64 max-w-full overflow-y-auto gap-5 bg-[#1B4332] text-white p-5 flex flex-col justify-between z-40 transition-transform duration-200 ease-in-out shadow-xl flex-shrink-0`}
+        } lg:visible lg:translate-x-0 fixed lg:sticky top-16 lg:top-0 left-0 h-[calc(100dvh-4rem)] lg:h-dvh w-64 max-w-full overflow-y-auto gap-5 bg-[#123c2c] text-white p-4 flex flex-col justify-between z-40 transition-transform duration-200 ease-in-out flex-shrink-0`}
       >
         <div className="space-y-8">
           {/* Brand Logo & Name */}
-          <Link href="/" className="flex items-center gap-3 px-2 group">
+          <Link href="/" onClick={() => setSidebarOpen(false)} className="flex items-center gap-3 px-2 group">
             <div className="h-10 w-10 rounded-full bg-[#2D6A4F] border border-emerald-400/30 flex items-center justify-center text-white shadow-md">
               <Sprout className="h-6 w-6" />
             </div>
@@ -216,14 +200,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
               <span className="font-bold text-xl tracking-tight text-white group-hover:text-emerald-200 transition-colors">
                 Gebere 360
               </span>
-              <span className="text-[10px] text-emerald-200/60 font-medium">
-                Agricultural Tech Platform
+              <span className="text-[10px] text-emerald-100/80 font-medium">
+                {language === "om" ? "Hojii qonnaa" : language === "am" ? "የእርሻ ሥራ" : "Farm workspace"}
               </span>
             </div>
           </Link>
 
           {/* Navigation Links */}
-          <nav className="space-y-1.5">
+          <nav className="space-y-1">
             {navItems.map((item) => {
               const isActive = pathname === item.href;
               const Icon = item.icon;
@@ -231,6 +215,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => setSidebarOpen(false)}
                   className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                     isActive
@@ -242,11 +227,6 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     <Icon className={`h-4 w-4 ${isActive ? "text-emerald-200" : "text-emerald-300/80"}`} />
                     <span>{item.name}</span>
                   </div>
-                  {item.badge && (
-                    <span className="bg-emerald-500/20 text-emerald-200 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-400/20">
-                      {item.badge}
-                    </span>
-                  )}
                 </Link>
               );
             })}
@@ -262,6 +242,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
               <Link
                 key={item.href}
                 href={item.href}
+                  aria-current={isActive ? "page" : undefined}
                 onClick={() => setSidebarOpen(false)}
                 className={`flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm transition-all ${
                   isActive
@@ -275,7 +256,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
             );
           })}
           
-          <div className="pt-2 px-3 text-[11px] text-white/40">
+          <div className="pt-2 px-3 text-[11px] text-white/70">
             v1.0.0 • Ethiopia
           </div>
         </div>
@@ -285,63 +266,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         
         {/* Top Header Bar on Warm Cream Background */}
-        <header className="relative bg-transparent px-4 sm:px-8 pt-4 pb-2 flex flex-wrap items-center justify-between gap-3">
-          
-          {/* Quick Filter Controls */}
-          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
-            {/* Crop Filter */}
-            <div className="flex min-w-0 max-w-full items-center bg-white border border-[#D8D2C4] rounded-xl px-3 py-1.5 text-xs shadow-sm">
-              <span className="text-gray-500 mr-2 font-medium">Crop:</span>
-              <select
-                value={selectedCrop}
-                onChange={(e) => setSelectedCrop(e.target.value)}
-                className="min-w-0 max-w-48 bg-transparent font-semibold text-[#1A1A2E] focus:outline-none cursor-pointer pr-1"
-              >
-                <option value="Teff">Teff</option>
-                <option value="Maize">Maize</option>
-                <option value="Wheat">Wheat</option>
-                <option value="Coffee">Coffee</option>
-                <option value="Barley">Barley</option>
-              </select>
-            </div>
-
-            {/* Farm Filter (Dynamically Loaded from Real API/DB) */}
-            <div className="flex min-w-0 max-w-full items-center bg-white border border-[#D8D2C4] rounded-xl px-3 py-1.5 text-xs shadow-sm">
-              <span className="text-gray-500 mr-2 font-medium">Farm:</span>
-              {farmsList.length > 0 ? (
-                <select
-                  value={selectedFarm}
-                  onChange={(e) => setSelectedFarm(e.target.value)}
-                  className="min-w-0 max-w-48 bg-transparent font-semibold text-[#1A1A2E] focus:outline-none cursor-pointer pr-1"
-                >
-                  {farmsList.map((f) => (
-                    <option key={f.id} value={f.name}>
-                      {f.name}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <Link href="/farms" className="font-semibold text-[#2D6A4F] hover:underline">
-                  + Add Farm
-                </Link>
-              )}
-            </div>
-
-            {/* Season Filter */}
-            <div className="flex min-w-0 max-w-full items-center bg-white border border-[#D8D2C4] rounded-xl px-3 py-1.5 text-xs shadow-sm">
-              <span className="text-gray-500 mr-2 font-medium">Season:</span>
-              <select
-                value={selectedSeason}
-                onChange={(e) => setSelectedSeason(e.target.value)}
-                className="min-w-0 max-w-48 bg-transparent font-semibold text-[#1A1A2E] focus:outline-none cursor-pointer pr-1"
-              >
-                <option value="Meher 2024">Meher 2024</option>
-                <option value="Belg 2024">Belg 2024</option>
-                <option value="Meher 2023">Meher 2023</option>
-              </select>
-            </div>
-          </div>
-
+        <header className="relative flex items-center gap-3 border-b border-[#dfe6da] bg-white px-4 py-3 sm:px-8">
+          <Link href="/" className="text-sm font-semibold text-[#346947] hover:underline">
+            {language === "om" ? "Fuula duraa" : language === "am" ? "መነሻ" : "Home"}
+          </Link>
+          <span className="text-gray-300">/</span>
+          <span className="truncate text-sm font-medium text-gray-600">
+            {[...navItems, ...bottomNavItems].find(item => item.href === pathname)?.name ?? "Gebere 360"}
+          </span>
           {/* Right Header Controls: Language Switcher, Notifications, Profile */}
           <div className="ml-auto flex items-center gap-2">
             
@@ -366,6 +298,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 type="button"
                 onClick={() => setShowNotifications(!showNotifications)}
                 className="p-2 rounded-xl bg-white border border-[#D8D2C4] text-gray-600 hover:text-[#1B4332] shadow-sm relative transition-colors"
+                aria-expanded={showNotifications}
                 title="Notifications"
               >
                 <Bell className="h-4 w-4" />
@@ -476,34 +409,13 @@ export default function AppLayout({ children }: AppLayoutProps) {
               )}
             </div>
 
-            {/* Dynamic User Profile Pill */}
-            {userProfile ? (
-              <Link
-                href="/profile"
-                className="flex items-center gap-2.5 bg-white border border-[#D8D2C4] rounded-xl px-3 py-1.5 shadow-sm hover:border-[#2D6A4F] transition-colors"
-              >
-                <div className="h-6 w-6 rounded-full bg-[#2D6A4F] text-white flex items-center justify-center text-xs font-bold uppercase">
-                  {userProfile.fullName ? userProfile.fullName.charAt(0) : userProfile.email?.charAt(0) || "U"}
-                </div>
-                <div className="flex flex-col text-left max-w-[110px]">
-                  <span className="text-xs font-bold text-[#1A1A2E] leading-none truncate">
-                    {userProfile.fullName || userProfile.email?.split("@")[0] || "Farmer"}
-                  </span>
-                  <span className="text-[10px] text-emerald-700 font-semibold leading-tight">
-                    Farmer
-                  </span>
-                </div>
-              </Link>
-            ) : (
-              <Link
-                href="/auth/login"
-                className="flex items-center gap-2 bg-[#2D6A4F] hover:bg-[#1B4332] text-white rounded-xl px-3 py-1.5 text-xs font-bold shadow-sm transition-colors"
-              >
-                <User className="h-3.5 w-3.5" />
-                <span>Sign In</span>
-              </Link>
-            )}
-
+            <Link href={signedIn ? "/profile" : "/auth/login"}
+              className="flex shrink-0 items-center gap-2 rounded-full bg-[#17442f] px-4 py-2 text-sm font-semibold text-white hover:bg-[#326647]">
+              <User size={16} />
+              {signedIn
+                ? language === "om" ? "Eenyummaa" : language === "am" ? "መገለጫ" : "Profile"
+                : language === "om" ? "Seeni" : language === "am" ? "ይግቡ" : "Sign in"}
+            </Link>
           </div>
         </header>
 

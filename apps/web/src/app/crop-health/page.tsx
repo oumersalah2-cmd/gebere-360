@@ -147,19 +147,20 @@ export default function CropHealthPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center gap-2">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
               <input
                 type="text"
+                aria-label="Search disease or symptom"
                 placeholder="Search disease or symptom..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl pl-8 pr-3 py-1.5 text-xs text-gray-900 focus:outline-none focus:border-[#2D6A4F] w-48 sm:w-60"
+                className="bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl pl-8 pr-3 py-1.5 text-xs text-gray-900 focus:outline-none focus:border-[#2D6A4F] w-full sm:w-60"
               />
             </div>
 
-            <select
+            <select aria-label="Filter by crop"
               value={selectedCrop}
               onChange={(e) => setSelectedCrop(e.target.value)}
               className="bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-2.5 py-1.5 text-xs font-medium text-gray-800 focus:outline-none"
