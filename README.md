@@ -21,10 +21,23 @@ Before using PostgreSQL, review pending migrations and run `npx prisma migrate d
 
 1. Open Input Planning (`/planning`) with a saved plot. Confirm location, crop, previous crop and season. Save tentative kilograms by product or confirm a pre-order request. Editing replaces the same plot/year/season, not a second order. Deleting the plot deletes its plans.
 2. Open EABC dashboard as a trusted administrator (Supabase app metadata role `admin`) or the default development demo user with in-memory storage. Administrators can see all submitted soil profiles. Use synthetic records for demonstrations.
-3. Enter stock allocated to each product/crop/season/district, not the entire warehouse balance. Supply prior tentative volume and resulting purchases for a comparable period. Without history the forecast counts all intentions. Use consistent district and product spellings. Map centers are optional district coordinates, not farm GPS. The map requests OpenStreetMap tiles.
+3. Enter stock allocated to each product/crop/season/district, not the entire warehouse balance. Supply prior tentative volume and resulting purchases for a comparable period. With three matching annual history entries the forecast fits a zero-intercept linear regression on prior intent and sales; otherwise it uses the current record's conversion ratio or 100% without history. The conversion fraction is capped at one. Use consistent district and product spellings. Map centers are optional district coordinates, not farm GPS. The map requests OpenStreetMap tiles.
 4. For advice, enter a dated soil test and select soil review only or include inputs. An administrator transcribes a qualified agronomist's assessment and product rates in the review queue. Refresh the farmer view and edit the plan to apply the area-scaled quantities. Review costs before confirming. Recheck advice after plot changes.
 
-Requests do not collect payment, decrement stock or reach an external EABC system. The demand estimate is a baseline, not a trained model. No laboratory feed or validated local agronomic rules are bundled.
+5. In EABC operations, approve or reject requests. Approval locks the plan but does not reserve inventory. Verify actual payment and handover independently before fulfillment. Fulfillment deducts every line atomically and removes it from open demand. Rejected plans can be revised. Decisions create in-app notifications. Plot deletion cascades to plans, so these are not accounting records.
+
+Assign agronomists via Supabase app metadata role `agronomist`, not self-registration. They see the review queue without access to stock or other farmers' input lines. Review before order approval. No validated agronomic rules or live datasets are bundled.
+
+### Optional partner gateway
+
+Disabled by default. Only enable for an authenticated production API backed by PostgreSQL. Configure the server-only HTTPS `PLANNING_GATEWAY_URL` without a trailing slash, `PLANNING_GATEWAY_TOKEN` and comma-separated `PLANNING_SERVICES`. The gateway is an external dependency, not an existing EABC endpoint. It must authenticate the bearer token, enforce permissions, and implement these JSON POST routes:
+
+- `/inventory`: given region, zone, woreda, year, season, crop, kind and product, return stock, priorIntent and priorSales in kg plus optional center [latitude,longitude]. Manual confirmation imports the snapshot; fulfillment does not write back to an ERP.
+- `/soil`: authorize userId, plotId and sample ownership. Receive sample and plot coordinates after consent. Return type, source, ISO date, ph, organic percentage and nitrogen/phosphorus/potassium strings with units. Distinguish mapped estimates from lab results. Never treat an estimate as a validated prescription.
+- `/sms`: resolve userId to a verified, opted-in number, deduplicate idempotencyKey, send message and return JSON. Delivery is best effort after commit.
+- `/checkout`: price approved order lines independently, deduplicate by idempotencyKey and return an HTTPS url matching `PLANNING_CHECKOUT_ORIGIN`. This is a hosted checkout handoff only; no automated reconciliation or payment confirmation.
+
+Validate providers in a separate staging deployment before enabling them with real farmer data.
 
 ## Where to work
 

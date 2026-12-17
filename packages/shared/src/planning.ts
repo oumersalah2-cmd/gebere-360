@@ -19,12 +19,13 @@ const line = z.object({
   product: label,
   kg: amount.positive(),
 });
-export const planSchema = district.extend({
+export const planFields = district.extend({
   plotId: label,
   kebele: label,
   previous: label,
   lines: z.array(line).max(10),
   confirmed: z.boolean(),
+  sms: z.boolean().optional(),
   soil: z
     .object({
       type: label,
@@ -40,11 +41,17 @@ export const planSchema = district.extend({
       potassium: label,
     })
     .optional(),
-}).refine(plan => plan.lines.length > 0 || (plan.soil && !plan.confirmed),
-  'Add inputs or submit a soil test without a pre-order.');
+});
+export const planSchema = planFields.refine(
+  (plan) => plan.lines.length > 0 || (plan.soil && !plan.confirmed),
+  'Add inputs or submit a soil test without a pre-order.',
+);
 export const stockSchema = district
   .merge(line.omit({ kg: true }))
-  .extend({ stock: amount, priorIntent: amount, priorSales: amount,
+  .extend({
+    stock: amount,
+    priorIntent: amount,
+    priorSales: amount,
     center: z.tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)]).optional(),
   });
 export const reviewSchema = z.object({
@@ -56,11 +63,7 @@ export const reviewSchema = z.object({
   suitable: label,
   timing: label,
   items: z
-    .array(
-      line
-        .omit({ kg: true })
-        .extend({ rate: amount.positive(), price: amount }),
-    )
+    .array(line.omit({ kg: true }).extend({ rate: amount.positive(), price: amount }))
     .min(1)
     .max(10),
 });
@@ -68,16 +71,20 @@ export type Plan = z.infer<typeof planSchema> & {
   id: string;
   revision: string;
   area: number;
+  status?: 'approved' | 'rejected' | 'fulfilled';
   review?: z.infer<typeof reviewSchema>;
 };
 export type Stock = z.infer<typeof stockSchema>;
 export type Demand = Stock & {
+  method?: 'regression' | 'ratio' | 'upper bound';
   intent: number;
   orders: number;
   forecast: number;
   plots: number;
 };
 export type PlanningView = {
+  services?: string[];
+  requests?: Plan[];
   plans: Plan[];
   demand?: Demand[];
   queue?: Plan[];
@@ -105,16 +112,8 @@ export function summarize(plans: Plan[], stocks: Stock[]) {
       forecast: 0,
       plots: 0,
     });
-  for (const {
-    region,
-    zone,
-    woreda,
-    year,
-    season,
-    crop,
-    confirmed,
-    lines,
-  } of plans) {
+  for (const { status, region, zone, woreda, year, season, crop, confirmed, lines } of plans) {
+    if (status === 'fulfilled' || status === 'rejected') continue;
     const seen = new Set<string>();
     for (const { kind, product, kg } of lines) {
       const stock = {
@@ -145,11 +144,23 @@ export function summarize(plans: Plan[], stocks: Stock[]) {
       groups.set(key, row);
     }
   }
-  return [...groups.values()].map((row) => ({
-    ...row,
-    forecast:
-      row.orders +
-      row.intent *
-        (row.priorIntent ? Math.min(1, row.priorSales / row.priorIntent) : 1),
-  }));
+  const history = new Map<string, Stock[]>();
+  const series = (row: Stock) => districtKey({ ...row, year: 0 });
+  for (const stock of stocks) {
+    if (!stock.priorIntent) continue;
+    const key = series(stock);
+    history.set(key, [...(history.get(key) ?? []), stock]);
+  }
+  return [...groups.values()].map((row): Demand => {
+    const samples = (history.get(series(row)) ?? []).filter((sample) => sample.year <= row.year);
+    let rate = row.priorIntent ? row.priorSales / row.priorIntent : 1;
+    let method: Demand['method'] = row.priorIntent ? 'ratio' : 'upper bound';
+    if (samples.length >= 3) {
+      rate =
+        samples.reduce((total, sample) => total + sample.priorIntent * sample.priorSales, 0) /
+        samples.reduce((total, sample) => total + sample.priorIntent ** 2, 0);
+      method = 'regression';
+    }
+    return { ...row, method, forecast: row.orders + row.intent * Math.min(1, rate) };
+  });
 }

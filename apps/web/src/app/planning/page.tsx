@@ -5,20 +5,28 @@ import type { Farm, LandRecord, Plan, PlanningView } from '@gebere/shared';
 import { apiClient, apiRequest } from '@/lib/api-client';
 import { Operations } from './operations';
 import styles from './planning.module.css';
+import { useApp } from '@/context/AppContext';
+import { useLabels } from './labels';
 
 import { Field, Lines, readLines, type Submit } from './fields';
 function Editor({
+  services,
   plot,
   farm,
   plan,
   submit,
 }: {
+  services: string[];
   plot: LandRecord;
   farm?: Farm;
   plan?: Plan;
   submit: Submit;
 }) {
   const [tested, setTested] = useState(!!plan?.soil);
+  const translate = useLabels();
+  const [soilProfile, setSoil] = useState(plan?.soil);
+  const [sample, setSample] = useState('');
+  const { language } = useApp();
   const [apply, setApply] = useState(false);
   const [wait, setWait] = useState(plan?.lines.length === 0);
   const advice = plan?.area === plot.areaHectares ? plan?.review : undefined;
@@ -45,9 +53,7 @@ function Editor({
           ? Object.fromEntries(
               soilFields.map((key) => [
                 key,
-                ['ph', 'organic'].includes(key)
-                  ? Number(form.get(key))
-                  : form.get(key),
+                ['ph', 'organic'].includes(key) ? Number(form.get(key)) : form.get(key),
               ]),
             )
           : undefined;
@@ -60,6 +66,7 @@ function Editor({
             soil,
             plotId: plot.id,
             confirmed: form.has('confirmed'),
+            sms: form.has('sms'),
             lines: readLines(form),
           },
         });
@@ -70,23 +77,10 @@ function Editor({
       </h2>
       <section>
         {(['region', 'zone', 'woreda', 'kebele'] as const).map((key) => (
-          <Field
-            key={key}
-            title={key}
-            name={key}
-            value={plan?.[key] ?? farm?.[key]}
-          />
+          <Field key={key} title={key} name={key} value={plan?.[key] ?? farm?.[key]} />
         ))}
-        <Field
-          title="Crop"
-          name="crop"
-          value={plan?.crop ?? plot.crop ?? farm?.primaryCrop}
-        />
-        <Field
-          title="Previous crop or fallow"
-          name="previous"
-          value={plan?.previous}
-        />
+        <Field title="Crop" name="crop" value={plan?.crop ?? plot.crop ?? farm?.primaryCrop} />
+        <Field title="Previous crop or fallow" name="previous" value={plan?.previous} />
         {plan ? (
           <>
             <input type="hidden" name="year" value={plan.year} />
@@ -104,7 +98,7 @@ function Editor({
               value={new Date().getFullYear()}
             />
             <label>
-              Season
+              {translate('Season')}
               <select name="season">
                 <option>Meher</option>
                 <option>Belg</option>
@@ -114,20 +108,61 @@ function Editor({
           </>
         )}
       </section>
-      <h2>Soil profile</h2>
+      <h2>
+        {language === 'am' ? 'የአፈር መረጃ' : language === 'om' ? 'Odeeffannoo biyyee' : 'Soil profile'}
+      </h2>
+      {services.includes('soil') && (
+        <section>
+          <label>
+            Lab sample ID (optional for mapped plots)
+            <input value={sample} onChange={(event) => setSample(event.target.value)} />
+          </label>
+          <button
+            type="button"
+            onClick={async () => {
+              if (
+                !confirm(
+                  'Share this plot boundary and sample ID with the soil provider? Map estimates are not laboratory measurements.',
+                )
+              )
+                return;
+              const response = await apiRequest<Plan['soil']>('/planning/partner', {
+                method: 'POST',
+                body: JSON.stringify({ service: 'soil', plotId: plot.id, sample }),
+              });
+              if (!response.data) return alert(response.error?.message);
+              setSoil(response.data);
+              setTested(true);
+            }}
+          >
+            Fetch plot data
+          </button>
+        </section>
+      )}
+      {tested && soilProfile && (
+        <article>
+          <strong>
+            Source: {soilProfile.source} · {soilProfile.date}
+          </strong>
+          <p>pH {soilProfile.ph} / 14</p>
+          <progress value={soilProfile.ph} max={14} />
+          <p>Organic matter {soilProfile.organic}%</p>
+          <progress value={soilProfile.organic} max={100} />
+        </article>
+      )}
       <label>
         <input
           type="checkbox"
           checked={tested}
           onChange={(event) => setTested(event.target.checked)}
         />{' '}
-        Include a soil test for expert review
+        {translate('Include a soil test for expert review')}
       </label>
       {tested && (
         <section>
           {soilFields.map((key, index) => (
             <Field
-              key={key}
+              key={key + JSON.stringify(soilProfile)}
               name={key}
               title={
                 [
@@ -141,23 +176,13 @@ function Editor({
                   'Potassium + unit',
                 ][index]
               }
-              type={
-                index === 2
-                  ? 'date'
-                  : index === 3 || index === 4
-                    ? 'number'
-                    : 'text'
-              }
-              value={
-                plan?.soil?.[key] ?? (key === 'type' ? farm?.soilType : '')
-              }
+              type={index === 2 ? 'date' : index === 3 || index === 4 ? 'number' : 'text'}
+              value={soilProfile?.[key] ?? (key === 'type' ? farm?.soilType : '')}
             />
           ))}
         </section>
       )}
-      {plan?.soil && !advice && (
-        <p>Awaiting expert review. No automatic dose inferred from GPS.</p>
-      )}
+      {plan?.soil && !advice && <p>Awaiting expert review. No automatic dose inferred from GPS.</p>}
       {advice && recommended && (
         <article>
           <h2>Reviewed advice · {advice.expert}</h2>
@@ -174,46 +199,73 @@ function Editor({
           ))}
           <strong>
             Estimated total:{' '}
-            {recommended
-              .reduce((sum, item) => sum + item.price * item.kg, 0)
-              .toFixed(2)}{' '}
-            ETB
+            {recommended.reduce((sum, item) => sum + item.price * item.kg, 0).toFixed(2)} ETB
           </strong>
           <p>
-            For saved conditions only. Changing the test, area, crop or location
-            requires fresh review.
+            For saved conditions only. Changing the test, area, crop or location requires fresh
+            review.
           </p>
           {plot.areaHectares === plan?.area && (
-            <button type="button" onClick={() => { setWait(false); setApply(!apply); }}>
+            <button
+              type="button"
+              onClick={() => {
+                setWait(false);
+                setApply(!apply);
+              }}
+            >
               {apply ? 'Restore saved inputs' : 'Use recommended inputs'}
             </button>
           )}
         </article>
       )}
-      <h2>Purchase intentions</h2>
-      {tested && <label><input type="checkbox" checked={wait} onChange={event => setWait(event.target.checked)} /> Soil review only — clear input requests</label>}
-      {!(tested && wait) && <>
-      <Lines key={String(apply)} lines={apply ? recommended : plan?.lines.length ? plan.lines : undefined} />
-      <label>
-        <input
-          name="confirmed"
-          type="checkbox"
-          defaultChecked={plan?.confirmed}
-        />{' '}
-        Confirm as a pre-order request (not payment or guaranteed stock)
-      </label>
-      </>}
+      <h2>
+        {language === 'am'
+          ? 'የግዢ ፍላጎት'
+          : language === 'om'
+            ? 'Fedhii bittaa'
+            : 'Purchase intentions'}
+      </h2>
+      {services.includes('sms') && (
+        <label>
+          <input type="checkbox" name="sms" defaultChecked={plan?.sms} /> Send order updates by SMS
+          to my verified phone
+        </label>
+      )}
+      {tested && (
+        <label>
+          <input
+            type="checkbox"
+            checked={wait}
+            onChange={(event) => setWait(event.target.checked)}
+          />{' '}
+          Soil review only — clear input requests
+        </label>
+      )}
+      {!(tested && wait) && (
+        <>
+          <Lines
+            key={String(apply)}
+            lines={apply ? recommended : plan?.lines.length ? plan.lines : undefined}
+          />
+          <label>
+            <input name="confirmed" type="checkbox" defaultChecked={plan?.confirmed} />{' '}
+            {translate('Confirm as a pre-order request (not payment or guaranteed stock)')}
+          </label>
+        </>
+      )}
       <section>
-        <button className={styles.primary}>Save seasonal plan</button>
+        <button className={styles.primary}>
+          {language === 'am'
+            ? 'ዕቅዱን አስቀምጥ'
+            : language === 'om'
+              ? 'Karoora olkaa’i'
+              : 'Save seasonal plan'}
+        </button>
         {plan && (
           <button
             type="button"
             onClick={() => {
-              if (
-                window.confirm(
-                  'Delete this plan, soil review and any pre-order?',
-                )
-              )
+              if (window.confirm('Delete this plan, soil review and any pre-order?'))
                 void submit({
                   action: 'cancel',
                   id: plan.id,
@@ -229,6 +281,8 @@ function Editor({
   );
 }
 export default function Planning() {
+  const translate = useLabels();
+  const { language } = useApp();
   const [view, setView] = useState<PlanningView>();
   const [plots, setPlots] = useState<LandRecord[]>([]);
   const [farms, setFarms] = useState<Farm[]>([]);
@@ -245,8 +299,7 @@ export default function Planning() {
     ])
       .then(([records, farms, response]) => {
         if (!active) return;
-        if (!response.data)
-          throw Error(response.error?.message ?? 'Please sign in.');
+        if (!response.data) throw Error(response.error?.message ?? 'Please sign in.');
         setView(response.data);
         setPlots(records);
         setFarms(farms);
@@ -279,16 +332,22 @@ export default function Planning() {
     <div className={styles.root}>
       <header>
         <small>GEBERE360 / SEASONAL PLANNING</small>
-        <h1>Inputs & soil advice</h1>
+        <h1>
+          {language === 'am'
+            ? 'ግብዓቶችና የአፈር ምክር'
+            : language === 'om'
+              ? 'Galteewwanii fi gorsa biyyee'
+              : 'Inputs & soil advice'}
+        </h1>
         <p>Plan by plot. Review recommendations. Request supplies.</p>
       </header>
       <p role="status">{message}</p>
       {view && (
         <fieldset disabled={busy}>
-          {view.demand && (
+          {view.queue && (
             <section>
               <button onClick={() => toggle(!admin)}>
-                {admin ? 'My plots' : 'EABC dashboard'}
+                {admin ? 'My plots' : view.demand ? 'EABC dashboard' : 'Agronomist workspace'}
               </button>
               {view.demo && 'Development sandbox · sample data only'}
             </section>
@@ -297,37 +356,58 @@ export default function Planning() {
             <Operations view={view} submit={submit} />
           ) : (
             <>
-              <h2>My seasonal plans</h2>
-              {!view.plans.length && (
-                <p>No plans yet. Start with a saved plot.</p>
-              )}
+              <h2>
+                {language === 'am'
+                  ? 'የወቅቱ ዕቅዶቼ'
+                  : language === 'om'
+                    ? 'Karoorawwan koo'
+                    : 'My seasonal plans'}
+              </h2>
+              {!view.plans.length && <p>No plans yet. Start with a saved plot.</p>}
               {view.plans.map((item) => (
                 <article key={item.id}>
                   <strong>
-                    {
-                      plots.find((record) => record.id === item.plotId)
-                        ?.plotName
-                    }{' '}
-                    · {item.crop} / {item.season} {item.year}
+                    {plots.find((record) => record.id === item.plotId)?.plotName} · {item.crop} /{' '}
+                    {item.season} {item.year}
                   </strong>
                   <p>
                     {item.woreda} ·{' '}
-                    {item.confirmed ? 'Pre-order requested' : 'Tentative'} ·{' '}
-                    {item.lines
-                      .map((line) => line.product + ' ' + line.kg + ' kg')
-                      .join(', ')}{' '}
+                    {translate(
+                      item.status ?? (item.confirmed ? 'Pre-order requested' : 'Tentative'),
+                    )}{' '}
+                    · {item.lines.map((line) => line.product + ' ' + line.kg + ' kg').join(', ')}{' '}
                     {item.review ? ' · Advice ready' : ''}
                   </p>
-                  <button onClick={() => select(item.id)}>Review / edit</button>
+                  {item.status === 'approved' && view.services?.includes('checkout') && (
+                    <button
+                      onClick={async () => {
+                        const response = await apiRequest<{ url: string }>('/planning/partner', {
+                          method: 'POST',
+                          body: JSON.stringify({ service: 'checkout', id: item.id }),
+                        });
+                        if (response.data) window.location.assign(response.data.url);
+                        else notify(response.error?.message ?? 'Unable to open checkout');
+                      }}
+                    >
+                      Review payment at provider
+                    </button>
+                  )}
+                  <button onClick={() => select(item.id)}>
+                    {translate(
+                      item.status === 'approved' || item.status === 'fulfilled'
+                        ? 'View order'
+                        : 'Review / edit',
+                    )}
+                  </button>
                 </article>
               ))}
               <label>
-                New plan · one per plot and season
+                {translate('New plan · one per plot and season')}
                 <select
                   value={plan ? '' : selection}
                   onChange={(event) => select(event.target.value)}
                 >
-                  <option value="">Choose a plot</option>
+                  <option value="">{translate('Choose a plot')}</option>
                   {plots.map((item) => (
                     <option key={item.id} value={item.id}>
                       {item.plotName}
@@ -335,15 +415,18 @@ export default function Planning() {
                   ))}
                 </select>
               </label>
-              <Link href="/land-calculator">Measure and save a plot →</Link>
+              <Link href="/land-calculator">{translate('Measure and save a plot')} →</Link>
               {plot && (
-                <Editor
-                  key={selection}
-                  plot={plot}
-                  farm={farms.find((item) => item.id === plot.farmId)}
-                  plan={plan}
-                  submit={submit}
-                />
+                <fieldset disabled={plan?.status === 'approved' || plan?.status === 'fulfilled'}>
+                  <Editor
+                    services={view.services ?? []}
+                    key={selection}
+                    plot={plot}
+                    farm={farms.find((item) => item.id === plot.farmId)}
+                    plan={plan}
+                    submit={submit}
+                  />
+                </fieldset>
               )}
             </>
           )}

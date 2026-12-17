@@ -15,6 +15,7 @@ export function verifiedRole(user: User): UserRole {
 }
 
 export interface AuthenticatedUser {
+  verifiedAdvisor?: boolean;
   id: string;
   email: string;
   role: UserRole;
@@ -113,6 +114,7 @@ export async function requireAuth(req: Request, res: Response, next: NextFunctio
           id: data.user.id,
           email: data.user.email || 'unknown@geberevision.et',
           role: verifiedRole(data.user),
+          verifiedAdvisor: data.user.app_metadata?.role === 'agronomist',
         };
         return next();
       } catch (err: any) {

@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { randomUUID } from 'node:crypto';
+import type { Prisma } from '@prisma/client';
 import { isDeepStrictEqual } from 'node:util';
 import {
   Plan,
@@ -12,18 +13,16 @@ import {
 } from '@gebere/shared';
 import { inMemoryStore, isUsingPrisma, prisma } from '../lib/db';
 import { requireAuth } from '../middleware/auth';
-import {
-  BadRequestError,
-  ForbiddenError,
-  NotFoundError,
-} from '../middleware/errorHandler';
+import { BadRequestError, ForbiddenError, NotFoundError } from '../middleware/errorHandler';
 import { config } from '../config';
 import { z } from 'zod';
+import { gateway, partners, services } from './planning-services';
 
 const plans = new Map<string, Plan>();
 const stocks = new Map<string, Stock>();
 export const planningRouter = Router();
 planningRouter.use(requireAuth);
+planningRouter.use(partners);
 const actionSchema = z.discriminatedUnion('action', [
   z.object({
     action: z.literal('save'),
@@ -35,21 +34,84 @@ const actionSchema = z.discriminatedUnion('action', [
     id: z.string(),
     revision: z.string(),
   }),
-  z.object({ action: z.literal('stock'), stock: stockSchema }),
+  z.object({ action: z.literal('stock'), stock: stockSchema, expected: z.number().optional() }),
   z.object({ action: z.literal('review'), review: reviewSchema }),
+  z.object({
+    action: z.literal('decide'),
+    id: z.string(),
+    revision: z.string(),
+    status: z.enum(['approved', 'rejected', 'fulfilled']),
+  }),
 ]);
-function context({
-  region,
-  zone,
-  woreda,
-  kebele,
-  year,
-  season,
-  crop,
-  previous,
-  area,
-  soil,
-}: Plan) {
+type Decision = Extract<z.infer<typeof actionSchema>, { action: 'decide' }>;
+async function decide(input: Decision) {
+  const run = async (database?: Prisma.TransactionClient) => {
+    const plan = database
+      ? ((await database.inputPlan.findUnique({ where: { id: input.id } }))?.data as
+          Plan | undefined)
+      : plans.get(input.id);
+    if (
+      !plan?.confirmed ||
+      plan.revision !== input.revision ||
+      (input.status === 'fulfilled'
+        ? plan.status !== 'approved'
+        : plan.status && !(plan.status === 'approved' && input.status === 'rejected'))
+    )
+      throw new BadRequestError('Order changed or invalid transition. Refresh the order list.');
+    const changes = new Map<string, Stock>();
+    if (input.status === 'fulfilled') {
+      for (const line of plan.lines) {
+        const id = districtKey({ ...plan, ...line, stock: 0, priorIntent: 0, priorSales: 0 });
+        const row =
+          changes.get(id) ??
+          (database
+            ? ((await database.districtStock.findUnique({ where: { id } }))?.data as
+                Stock | undefined)
+            : stocks.get(id));
+        if (!row || row.stock + 1e-9 < line.kg)
+          throw new BadRequestError('Insufficient allocation for ' + line.product);
+        changes.set(id, { ...row, stock: Math.max(0, row.stock - line.kg) });
+      }
+    }
+    const owner = database
+      ? await database.landRecord.findUnique({ where: { id: plan.plotId } })
+      : inMemoryStore.landRecords.get(plan.plotId);
+    if (!owner) throw new NotFoundError('Plot no longer exists');
+    const data = { ...plan, status: input.status, revision: randomUUID() };
+    const notice = {
+      id: randomUUID(),
+      userId: owner.userId,
+      title: 'Input request ' + input.status,
+      message: plan.crop + ' · ' + plan.season + ' ' + plan.year,
+      type: 'farm' as const,
+      read: false,
+      link: '/planning',
+      createdAt: new Date().toISOString(),
+    };
+    if (database) {
+      for (const [id, stock] of changes)
+        await database.districtStock.update({ where: { id }, data: { data: stock } });
+      await database.inputPlan.update({ where: { id: plan.id }, data: { data } });
+      await database.notification.create({ data: notice });
+      if (plan.sms)
+        return { userId: owner.userId, message: notice.title, idempotencyKey: notice.id };
+    } else {
+      for (const [id, stock] of changes) stocks.set(id, stock);
+      plans.set(plan.id, data);
+      inMemoryStore.notifications.set(notice.id, notice);
+    }
+  };
+  if (!isUsingPrisma) return run();
+  const sms = await prisma.$transaction(run, { isolationLevel: 'Serializable' });
+  if (sms && services().includes('sms')) {
+    try {
+      await gateway('sms', sms);
+    } catch {
+      console.warn('Order saved; SMS delivery unconfirmed');
+    }
+  }
+}
+function context({ region, zone, woreda, kebele, year, season, crop, previous, area, soil }: Plan) {
   return {
     region,
     zone,
@@ -67,10 +129,9 @@ async function handle(req: Request, res: Response, next: NextFunction) {
   try {
     const user = req.user!;
     const demo =
-      !isUsingPrisma &&
-      config.nodeEnv === 'development' &&
-      user.id === 'usr-demo-farmer-1';
+      !isUsingPrisma && config.nodeEnv === 'development' && user.id === 'usr-demo-farmer-1';
     const admin = user.role === 'admin' || demo;
+    const advisor = admin || user.verifiedAdvisor === true;
     const owned = async (id: string) => {
       const plot = isUsingPrisma
         ? await prisma.landRecord.findUnique({ where: { id } })
@@ -88,52 +149,56 @@ async function handle(req: Request, res: Response, next: NextFunction) {
             .join('; '),
         );
       const input = result.data;
-      if (input.action === 'stock') {
+      if (input.action === 'decide') {
+        if (!admin) throw new ForbiddenError('Administrator required');
+        await decide(input);
+      } else if (input.action === 'stock') {
         if (!admin) throw new ForbiddenError('Administrator required');
         const data = input.stock,
           id = districtKey(data);
-        if (isUsingPrisma)
-          await prisma.districtStock.upsert({
-            where: { id },
-            create: { id, data },
-            update: { data },
-          });
-        else stocks.set(id, data);
+        const conflict = new BadRequestError('Stock changed. Refresh before updating.');
+        if (isUsingPrisma) {
+          await prisma.$transaction(
+            async (database: Prisma.TransactionClient) => {
+              const existing = await database.districtStock.findUnique({ where: { id } });
+              if (existing && (existing.data as Stock).stock !== input.expected) throw conflict;
+              await database.districtStock.upsert({
+                where: { id },
+                create: { id, data },
+                update: { data },
+              });
+            },
+            { isolationLevel: 'Serializable' },
+          );
+        } else {
+          if (stocks.has(id) && stocks.get(id)?.stock !== input.expected) throw conflict;
+          stocks.set(id, data);
+        }
       } else {
         const id =
           input.action === 'save'
-            ? JSON.stringify([
-                input.plan.plotId,
-                input.plan.year,
-                input.plan.season,
-              ])
+            ? JSON.stringify([input.plan.plotId, input.plan.year, input.plan.season])
             : input.action === 'review'
               ? input.review.id
               : input.id;
         const current: Plan | undefined = isUsingPrisma
           ? (await prisma.inputPlan.findUnique({ where: { id } }))?.data
           : plans.get(id);
-        const revision =
-          input.action === 'review' ? input.review.revision : input.revision;
-        if (input.action === 'review' && !admin)
-          throw new ForbiddenError('Administrator required');
+        const revision = input.action === 'review' ? input.review.revision : input.revision;
+        if (input.action === 'review' && !advisor)
+          throw new ForbiddenError('Verified agronomist required');
         const plot =
           input.action === 'review'
             ? null
-            : await owned(
-                input.action === 'save'
-                  ? input.plan.plotId
-                  : (current?.plotId ?? ''),
-              );
-        const conflict = new BadRequestError(
-          'Plan changed. Refresh before editing.',
-        );
+            : await owned(input.action === 'save' ? input.plan.plotId : (current?.plotId ?? ''));
+        const conflict = new BadRequestError('Plan changed. Refresh before editing.');
         if (current?.revision !== revision) throw conflict;
+        if (current?.status === 'fulfilled' || current?.status === 'approved')
+          throw new BadRequestError('Approved and fulfilled orders are locked.');
         const where = { id, data: { path: ['revision'], equals: revision } };
         if (input.action === 'cancel') {
           if (isUsingPrisma) {
-            if (!(await prisma.inputPlan.deleteMany({ where })).count)
-              throw conflict;
+            if (!(await prisma.inputPlan.deleteMany({ where })).count) throw conflict;
           } else plans.delete(id);
         } else {
           let data: Plan;
@@ -147,10 +212,7 @@ async function handle(req: Request, res: Response, next: NextFunction) {
               id,
               revision: randomUUID(),
             };
-            if (
-              current?.review &&
-              isDeepStrictEqual(context(current), context(data))
-            )
+            if (current?.review && isDeepStrictEqual(context(current), context(data)))
               data.review = current.review;
           }
           if (isUsingPrisma) {
@@ -158,10 +220,7 @@ async function handle(req: Request, res: Response, next: NextFunction) {
               await prisma.inputPlan.create({
                 data: { id, plotId: data.plotId, data },
               });
-            else if (
-              !(await prisma.inputPlan.updateMany({ where, data: { data } }))
-                .count
-            )
+            else if (!(await prisma.inputPlan.updateMany({ where, data: { data } })).count)
               throw conflict;
           } else plans.set(id, data);
         }
@@ -170,16 +229,14 @@ async function handle(req: Request, res: Response, next: NextFunction) {
     const records: Plan[] = isUsingPrisma
       ? (
           await prisma.inputPlan.findMany({
-            where: admin ? {} : { plot: { userId: user.id } },
+            where: advisor ? {} : { plot: { userId: user.id } },
             select: { data: true },
           })
         ).map((row: { data: Plan }) => row.data)
       : [...plans.values()].filter(
-          (plan) =>
-            admin ||
-            inMemoryStore.landRecords.get(plan.plotId)?.userId === user.id,
+          (plan) => advisor || inMemoryStore.landRecords.get(plan.plotId)?.userId === user.id,
         );
-    const own = admin
+    const own = advisor
       ? new Set<string>(
           isUsingPrisma
             ? (
@@ -196,25 +253,33 @@ async function handle(req: Request, res: Response, next: NextFunction) {
     const inventory: Stock[] = !admin
       ? []
       : isUsingPrisma
-        ? (await prisma.districtStock.findMany()).map(
-            (row: { data: Stock }) => row.data,
-          )
+        ? (await prisma.districtStock.findMany()).map((row: { data: Stock }) => row.data)
         : [...stocks.values()];
-    res
-      .set('Cache-Control', 'no-store')
-      .json({
-        success: true,
-        data: {
-          demo,
-          plans: records.filter((plan) => !own || own.has(plan.plotId)),
-          ...(admin
-            ? {
-                demand: summarize(records, inventory),
-                queue: records.filter((plan) => plan.soil),
-              }
-            : {}),
-        },
-      });
+    res.set('Cache-Control', 'no-store').json({
+      success: true,
+      data: {
+        demo,
+        services: services(),
+        plans: records.filter((plan) => !own || own.has(plan.plotId)),
+        ...(advisor
+          ? {
+              queue: records
+                .filter(
+                  (plan) => plan.soil && plan.status !== 'approved' && plan.status !== 'fulfilled',
+                )
+                .map((plan) => ({ ...plan, lines: [] })),
+            }
+          : {}),
+        ...(admin
+          ? {
+              demand: summarize(records, inventory),
+              requests: records
+                .filter((plan) => plan.confirmed)
+                .map(({ soil, review, ...plan }) => plan),
+            }
+          : {}),
+      },
+    });
   } catch (error) {
     next(error);
   }

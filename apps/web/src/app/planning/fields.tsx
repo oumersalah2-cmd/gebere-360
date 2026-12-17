@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLabels } from './labels';
 import type { Plan } from '@gebere/shared';
 export function Field({
   name,
@@ -13,9 +14,10 @@ export function Field({
   type?: string;
   optional?: boolean;
 }) {
+  const translate = useLabels();
   return (
     <label>
-      {title}
+      {translate(title)}
       <input
         name={name}
         defaultValue={value ?? ''}
@@ -36,6 +38,7 @@ export function Lines({
   review?: boolean;
 }) {
   const [keys, setKeys] = useState((lines ?? [null]).map((_, index) => index));
+  const translate = useLabels();
   return (
     <>
       <div>
@@ -44,18 +47,16 @@ export function Lines({
           return (
             <section key={key}>
               <label>
-                Input
+                {translate('Input')}
                 <select name="kind" defaultValue={item?.kind}>
-                  <option>Seed</option>
-                  <option>Fertilizer</option>
-                  <option>Other</option>
+                  {['Seed', 'Fertilizer', 'Other'].map((kind) => (
+                    <option key={kind} value={kind}>
+                      {translate(kind)}
+                    </option>
+                  ))}
                 </select>
               </label>
-              <Field
-                title="Product / variety"
-                name="product"
-                value={item?.product}
-              />
+              <Field title="Product / variety" name="product" value={item?.product} />
               {review ? (
                 <>
                   <Field
@@ -84,7 +85,7 @@ export function Lines({
                   type="button"
                   onClick={() => setKeys(keys.filter((index) => index !== key))}
                 >
-                  Remove
+                  {translate('Remove')}
                 </button>
               )}
             </section>
@@ -94,28 +95,24 @@ export function Lines({
       {keys.length < 10 && (
         <button
           type="button"
-          onClick={() =>
-            setKeys([...keys, Math.max(...keys, lines?.length ?? 0) + 1])
-          }
+          onClick={() => setKeys([...keys, Math.max(...keys, lines?.length ?? 0) + 1])}
         >
-          + Add input
+          {translate('+ Add input')}
         </button>
       )}
     </>
   );
 }
 export function readLines(form: FormData, review = false) {
-  return form
-    .getAll('kind')
-    .map((kind, index) => ({
-      kind,
-      product: form.getAll('product')[index],
-      ...(review
-        ? {
-            rate: Number(form.getAll('rate')[index]),
-            price: Number(form.getAll('price')[index]),
-          }
-        : { kg: Number(form.getAll('kg')[index]) }),
-    }));
+  return form.getAll('kind').map((kind, index) => ({
+    kind,
+    product: form.getAll('product')[index],
+    ...(review
+      ? {
+          rate: Number(form.getAll('rate')[index]),
+          price: Number(form.getAll('price')[index]),
+        }
+      : { kg: Number(form.getAll('kg')[index]) }),
+  }));
 }
 export type Submit = (body: unknown) => Promise<void>;
