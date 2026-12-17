@@ -13,9 +13,11 @@ Existing profile IDs and farm data are preserved. Existing external password has
 
 ## Azure
 
-Create a Container Apps environment and a registry in the selected subscription and resource group. Configure an app with external HTTPS ingress to port 5000, a managed identity with registry pull rights, and a health probe on /api/v1/health. Use a single active revision. Configure secret references for DATABASE_URL and JWT_SECRET (at least 32 random bytes, e.g. openssl rand -hex 32). Set NODE_ENV=production, PORT=5000 and FRONTEND_URL to the exact HTTPS production Vercel origin without trailing slash. Do not enable demo mode.
+The Publish Gebere360 API workflow builds and smoke-tests the container on main before pushing ghcr.io/oumersalah2-cmd/gebere360-api tagged with the full commit SHA. Keep the package private. Configure Azure Container Apps to pull from ghcr.io with a GitHub username and a read:packages classic token stored as an Azure registry secret. The temporary Actions token is only for publishing. Never put registry credentials in Git or frontend variables.
 
-Build from the repository root with apps/api/Dockerfile. For releases to an existing app, authenticate Azure CLI, select the subscription, set AZURE_RESOURCE_GROUP, AZURE_REGISTRY, AZURE_CONTAINER_APP and the direct migration variables above. Run `bash scripts/release-azure.sh` from a clean checkout. This runs a remote registry build, applies pending migrations and updates the app image. Verify the active revision matches the intended commit and check the health and auth status responses before directing real users to the release.
+Use the rg-gebere360-prod resource group, app gebere360-api, external HTTPS ingress to port 5000 and a health probe on /api/v1/health. Use a single active revision. Configure secret references for DATABASE_URL and JWT_SECRET (at least 32 random bytes, e.g. openssl rand -hex 32). Set NODE_ENV=production, PORT=5000 and FRONTEND_URL to the exact HTTPS production Vercel origin without a trailing slash. Do not enable demo mode. Apply migrations before initial startup.
+
+For later releases, authenticate Azure CLI and Docker to GHCR, select the subscription, set AZURE_RESOURCE_GROUP, AZURE_CONTAINER_APP and the direct migration variables above. Run `bash scripts/release-azure.sh` from a clean checkout of a published commit. It checks the manifest, migrates and updates the app. Confirm the active revision matches the intended image before relying on the health responses.
 
 ## Vercel
 

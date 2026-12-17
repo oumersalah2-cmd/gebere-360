@@ -1,0 +1,58 @@
+name: Publish Gebere360 API
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/api/**
+      - packages/shared/**
+      - apps/web/package.json
+      - package*.json
+      - .dockerignore
+      - .github/workflows/api-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      IMAGE: ghcr.io/oumersalah2-cmd/gebere360-api
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build backend
+        run: |
+          docker build -f apps/api/Dockerfile -t "$IMAGE:$GITHUB_SHA" \
+            --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" .
+      - name: Test migrations and production startup
+        run: |
+          docker network create smoke
+          password=$(openssl rand -hex 24)
+          docker run -d --network smoke --name db -e POSTGRES_PASSWORD="$password" postgres:16
+          for attempt in {1..30}; do
+            docker exec db pg_isready -U postgres -h 127.0.0.1 && break
+            sleep 2
+          done
+          export DATABASE_URL="postgresql://postgres:$password@db:5432/postgres"
+          export JWT_SECRET=$(openssl rand -hex 32)
+          docker run --rm --network smoke -e DATABASE_URL "$IMAGE:$GITHUB_SHA" \
+            node_modules/.bin/prisma migrate deploy --schema apps/api/prisma/schema.prisma
+          docker run -d --network smoke --name api -p 127.0.0.1:5000:5000 \
+            -e DATABASE_URL -e JWT_SECRET "$IMAGE:$GITHUB_SHA"
+          curl --retry 10 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:5000/api/v1/health |
+            jq -e '.database.status == "postgresql-connected" and .environment == "production"'
+          curl -fsS http://127.0.0.1:5000/api/v1/auth/status |
+            jq -e '.data.authConfigured and (.data.demoTokensAllowed == false)'
+      - name: Publish commit image
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"
