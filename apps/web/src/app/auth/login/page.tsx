@@ -4,9 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { ChevronDown, Globe, AlertCircle, Info } from "lucide-react";
-import { setAuthToken, setDemoMode, apiClient } from "@/lib/api-client";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { ChevronDown, Globe, AlertCircle } from "lucide-react";
+import { setAuthToken, setDemoMode, apiClient, apiRequest } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations, SUPPORTED_LANGUAGES } from "@/lib/i18n";
 
@@ -19,7 +18,6 @@ export default function LoginPage() {
   const [isTopLangOpen, setIsTopLangOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const hasSupabaseKeys = isSupabaseConfigured();
   const allowDevDemo = process.env.NODE_ENV !== "production";
 
   const handleDemoLogin = () => {
@@ -33,46 +31,18 @@ export default function LoginPage() {
     setLoading(true);
     setErrorMsg(null);
 
-    const email = identifier.includes("@") ? identifier.trim() : `${identifier.trim()}@gebere360.et`;
-
-    // 1. Real Supabase Authentication
-    if (isSupabaseConfigured()) {
-      try {
-        const { data, error } = await createClient().auth.signInWithPassword({
-          email,
-          password,
-        });
-
-        if (error) {
-          setErrorMsg(error.message);
-          setLoading(false);
-          return;
-        }
-
-        if (data.session) {
-          setAuthToken(data.session.access_token);
-          setDemoMode(false);
-          router.push("/farms");
-          return;
-        }
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Failed to authenticate with Supabase Auth.";
-        setErrorMsg(
-          allowDevDemo
-            ? `${msg} You can continue in Local Dev Demo Mode below.`
-            : msg
-        );
-        setLoading(false);
-        return;
-      }
-    } else {
-      setErrorMsg(
-        allowDevDemo
-          ? "Supabase Auth keys are not configured. Use Local Dev Demo Sign-In below."
-          : "Supabase Auth is not configured for this environment."
-      );
-      setLoading(false);
+    const response = await apiRequest<{accessToken:string}>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email: identifier.trim(), password }),
+    });
+    setLoading(false);
+    if (!response.data) {
+      setErrorMsg(response.error?.message || "Authentication failed.");
+      return;
     }
+    setDemoMode(false);
+    setAuthToken(response.data.accessToken);
+    router.push("/farms");
   };
 
   return (
@@ -154,28 +124,16 @@ export default function LoginPage() {
               </div>
             )}
 
-            {hasSupabaseKeys ? (
-              <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-emerald-600 animate-pulse"></span>
-                <span>Connected to Supabase Auth GoTrue</span>
-              </div>
-            ) : (
-              <div className="bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-1.5">
-                <Info className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                <span>Connect Supabase to sign in securely</span>
-              </div>
-            )}
-
-            {/* Phone Number or Email */}
+            {/* Email */}
             <div>
               <label className="text-xs font-medium text-gray-700 block mb-1">
-                {t.auth.emailOrPhone}
+                Email
               </label>
               <input
-                type="text"
+                type="email"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="0911... or farmer@gebere360.et"
+                placeholder="farmer@example.com"
                 className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#2D6A4F] focus:ring-1 focus:ring-[#2D6A4F] transition-all"
                 required
               />

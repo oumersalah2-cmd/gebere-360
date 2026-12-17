@@ -5,6 +5,9 @@ import { initializeDatabase } from './lib/db';
 const app = createApp();
 
 async function startServer() {
+  if (config.isProduction && config.jwtSecret.length < 32) {
+    throw new Error('Set a random JWT_SECRET of at least 32 characters.');
+  }
   await initializeDatabase();
   const server = app.listen(config.port, () => {
     console.log(`Gebere360 API listening on port ${config.port} (${config.nodeEnv})`);

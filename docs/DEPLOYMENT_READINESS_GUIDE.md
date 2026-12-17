@@ -1,80 +1,28 @@
-# Gebere 360 — Deployment Readiness Guide
+# Gebere360: Neon, Azure Container Apps and Vercel
 
-## 1. Architecture Overview
+Use Node 24.7 or later in the 24.x series. Run npm ci at the repository root. Do not put database credentials, signing keys or reset-mail credentials in Git, browser variables or image build arguments.
 
-- **Web Frontend (`apps/web`)**: Next.js 16 App Router (port `3001` in dev), Tailwind CSS, Lucide icons, Leaflet mapping. Proxies `/api/v1/*` requests via Next.js rewrites to `API_INTERNAL_URL` (default `http://127.0.0.1:5000`).
-- **Backend API (`apps/api`)**: Node.js + Express 4, TypeScript, Prisma ORM, CORS, Helmet, Rate Limiter (port `5000`).
-- **Shared Package (`packages/shared`)**: Canonical TypeScript types, agronomic constants, land area math, and financial calculators.
-- **Database (`PostgreSQL`)**: Prisma schema in `apps/api/prisma/schema.prisma`. In local development, if PostgreSQL is unreachable or unconfigured, the API automatically falls back to a seeded in-memory store. In `NODE_ENV=production`, in-memory fallback and demo auth tokens are strictly disabled.
+## Database
 
----
+1. Select a Neon project and confirm its production branch, database and region. Use a separate test branch for verification. Create a restore point before upgrading existing data.
+2. Supply the direct TLS connection as DIRECT_DATABASE_URL for migrations. Set NEON_HOST to the expected direct hostname. Use the pooled TLS URL as DATABASE_URL for the API. Both must point at the same branch and database.
+3. From apps/api, run `DATABASE_URL="$DIRECT_DATABASE_URL" ../../node_modules/.bin/prisma migrate deploy` and then the equivalent `migrate status`. Never reset production. If tables already exist without migration history, stop and reconcile before proceeding.
+4. For isolated testing only, after the API build set TEST_DATABASE_URL and run `node --test apps/api/src/tests/account.integration.cjs`. This creates and removes a synthetic account. Recovery mail is mocked.
 
-## 2. Environment Variables
+Existing profile IDs and farm data are preserved. Existing external password hashes are not imported. Accounts without credentials need an audited identity verification and enrollment process; do not attach credentials to existing accounts based on email alone. Public registration gives farmer or buyer access only. Admins grant staff roles after verification. Never promote an unverified email.
 
-### Frontend (`apps/web/.env.local`)
-```bash
-# Same-origin proxy rewrite (or full API base URL)
-NEXT_PUBLIC_API_URL=/api/v1
-# Server-side target for Next.js /api/v1/* rewrites
-API_INTERNAL_URL=http://127.0.0.1:5000
+## Azure
 
-# Supabase Public Keys
-NEXT_PUBLIC_SUPABASE_URL=https://<your-project-ref>.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=<your-supabase-anon-key>
-NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=<your-supabase-publishable-key>
+Create a Container Apps environment and a registry in the selected subscription and resource group. Configure an app with external HTTPS ingress to port 5000, a managed identity with registry pull rights, and a health probe on /api/v1/health. Use a single active revision. Configure secret references for DATABASE_URL and JWT_SECRET (at least 32 random bytes, e.g. openssl rand -hex 32). Set NODE_ENV=production, PORT=5000 and FRONTEND_URL to the exact HTTPS production Vercel origin without trailing slash. Do not enable demo mode.
 
-# Development-only offline demo fallback (ignored in NODE_ENV=production)
-NEXT_PUBLIC_DEMO_MODE=false
-```
+Build from the repository root with apps/api/Dockerfile. For releases to an existing app, authenticate Azure CLI, select the subscription, set AZURE_RESOURCE_GROUP, AZURE_REGISTRY, AZURE_CONTAINER_APP and the direct migration variables above. Run `bash scripts/release-azure.sh` from a clean checkout. This runs a remote registry build, applies pending migrations and updates the app image. Verify the active revision matches the intended commit and check the health and auth status responses before directing real users to the release.
 
-### Backend (`apps/api/.env`)
-```bash
-PORT=5000
-NODE_ENV=production
-API_PREFIX=/api/v1
-FRONTEND_URL=https://app.gebere360.et
+## Vercel
 
-DATABASE_URL="postgresql://..."
-SUPABASE_URL=https://<your-project-ref>.supabase.co
-SUPABASE_ANON_KEY=<your-supabase-anon-key>
-SUPABASE_SERVICE_ROLE_KEY=<your-supabase-service-role-key>
-TELEGRAM_BOT_API_KEY=<bot-secret-key>
-GEMINI_API_KEY=<optional-gemini-api-key>
-```
+Import the GitHub repository, select Next.js, use apps/web as root, include files outside the root and use Node 24.x. Set API_INTERNAL_URL to the public HTTPS Azure API origin without a path. Set NEXT_PUBLIC_API_URL=/api/v1 and NEXT_PUBLIC_DEMO_MODE=false. Build with npm run build. Redeploy after changes to API_INTERNAL_URL. Set the final Vercel origin in the Azure app. Test /api/v1/health through the web origin, expecting postgresql-connected, and /api/v1/auth/status, expecting authConfigured=true with demoTokensAllowed=false. Verify registration, a new plot, page reload, login, order planning and logout with authorized test data.
 
----
+## Sessions and recovery
 
-## 3. Pre-Flight Verification Commands
+Browser requests use the same-origin proxy and X-Gebere-Client: web. Access JWTs expire after 15 minutes; rotating refresh credentials are HttpOnly cookies. Native clients omit that header, send the accessToken as a Bearer token and exchange refreshToken via POST /auth/refresh. Logout revokes the session. Password reset invalidates all sessions. Session records expire after 30 days.
 
-```bash
-npm install
-npm run build:shared
-npm run build:api
-npm run build:web
-npm run typecheck
-npm run lint
-npm run test
-```
-
-## 4. Production Deployment Checklist
-
-1. Set `NODE_ENV=production`, real `DATABASE_URL`, `SUPABASE_*`, `FRONTEND_URL`, and `TELEGRAM_BOT_API_KEY` on the API host.
-2. Run Prisma migrations against the target database (`npm run prisma:generate --workspace=apps/api` and `npx prisma migrate deploy` inside `apps/api`).
-3. Verify `/api/v1/health` returns HTTP `200` with `database.isPrisma: true`.
-4. Confirm demo bearer tokens are rejected with `401 Unauthorized` when `NODE_ENV=production`.
-
-## Native mobile client integration
-
-The iOS and Android clients use the same REST API, Supabase project and PostgreSQL records as the web app. Set the mobile API base URL to the public HTTPS API host followed by `/api/v1`. Check `GET /health` before testing sign-in. For local testing, use `http://10.0.2.2:5000/api/v1` on the standard Android emulator, `http://localhost:5000/api/v1` on the iOS simulator, or the development computer's LAN IP on a physical device. Use the mobile app's debug network configuration if the platform blocks local HTTP.
-
-| Operation | Request relative to the API base |
-| --- | --- |
-| Register | `POST /auth/register` with `email`, `password`, and `fullName`. If `data.emailConfirmationRequired` is true, prompt the user to confirm their email and then sign in. |
-| Sign in | `POST /auth/login` with `email` and `password`. Read `data.accessToken`, `data.refreshToken`, and `data.expiresIn` (seconds). |
-| Restore a session | `POST /auth/refresh` with `refreshToken`. Run one refresh at a time and store the replacement token pair together. |
-| Read the account | `GET /auth/me` for identity and role. Use `GET /users/me` for the profile. |
-| Sign out | `POST /auth/logout` with the Bearer access token. This revokes the current session's refresh token. Discard the local tokens after success. Previously issued access tokens may remain valid until expiry. |
-
-Store tokens in platform-backed secure storage and send protected requests with `Authorization: Bearer <accessToken>`. If a refresh fails because the session has expired, clear it and return to sign-in. Use a configured Supabase password-recovery callback for recovery and allowlist it in the Supabase project before testing on a device.
-
-Start with `GET /farms`, `GET /land/records`, `GET /finance/summary`, `GET /marketplace/listings`, and `GET /notifications`. Browse `/api/v1/docs` on the API host for the available routes. Use an authenticated account in a development Supabase project to verify that farm records created on mobile also appear on the web.
+Configure RESET_MAIL_URL as a trusted HTTPS transactional mail gateway and RESET_MAIL_TOKEN as its private bearer credential. It receives JSON {email, resetUrl} and must deliver the link only to that address. No email is sent without this configuration. Registration does not verify email ownership. Do not enable partner services without their separate approval and configuration.

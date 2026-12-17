@@ -4,10 +4,9 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { ChevronDown, Globe, AlertCircle, CheckCircle2, Info, Wheat } from "lucide-react";
+import { ChevronDown, Globe, AlertCircle, CheckCircle2, Wheat } from "lucide-react";
 import { ZoneItem } from "@gebere/shared";
-import { setAuthToken, setDemoMode, apiClient } from "@/lib/api-client";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { setAuthToken, setDemoMode, apiClient, apiRequest } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations, SUPPORTED_LANGUAGES, Language } from "@/lib/i18n";
 
@@ -27,7 +26,6 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
-  const hasSupabaseKeys = isSupabaseConfigured();
 
   useEffect(() => {
     async function loadZones() {
@@ -56,54 +54,18 @@ export default function RegisterPage() {
       return;
     }
 
-    if (!hasSupabaseKeys) {
-      setErrorMsg("Sign-up is unavailable until Supabase authentication is configured.");
-      setLoading(false);
+    const response = await apiRequest<{accessToken:string}>("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ email, fullName: fullName.trim(), zone: farmLocation, role, password }),
+    });
+    setLoading(false);
+    if (!response.data) {
+      setErrorMsg(response.error?.message || "Authentication failed.");
       return;
     }
-
-    try {
-      const { data, error } = await createClient().auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            fullName: fullName.trim(),
-            zone: farmLocation,
-            language,
-            role,
-          },
-        },
-      });
-
-      if (error) {
-        setErrorMsg(error.message);
-        setLoading(false);
-        return;
-      }
-
-      if (data.session) {
-        setAuthToken(data.session.access_token);
-        setDemoMode(false);
-
-        await apiClient.updateProfile({
-          fullName: fullName.trim(),
-          zone: farmLocation,
-        });
-
-        router.push("/farms");
-        return;
-      }
-
-      if (data.user) {
-        setSuccessMsg("Registration successful! If confirmation is required, please check your email inbox to verify your account before logging in.");
-        setLoading(false);
-        return;
-      }
-    } catch (err: unknown) {
-      setErrorMsg(err instanceof Error ? err.message : "Failed to create Supabase account.");
-      setLoading(false);
-    }
+    setDemoMode(false);
+    setAuthToken(response.data.accessToken);
+    router.push("/farms");
   };
 
   return (
@@ -194,17 +156,7 @@ export default function RegisterPage() {
                 <span>{successMsg}</span>
               </div>
             )}
-            {hasSupabaseKeys ? (
-              <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-emerald-600 animate-pulse"></span>
-                <span>Connected to Supabase Auth GoTrue</span>
-              </div>
-            ) : (
-              <div className="bg-amber-50 border border-amber-200 text-amber-800 px-3 py-1.5 rounded-xl text-[11px] flex items-center gap-1.5">
-                <Info className="h-3.5 w-3.5 text-amber-600 shrink-0" />
-                <span>Connect Supabase to create a secure account</span>
-              </div>
-            )}
+
 
             {/* Full Name */}
             <div>
@@ -218,7 +170,7 @@ export default function RegisterPage() {
               />
             </div>
 
-            {/* Phone Number or Email */}
+            {/* Email */}
             <div>
               <input
                 type="text"
@@ -276,8 +228,8 @@ export default function RegisterPage() {
                 >
                   <option value="farmer">{t.auth.roles.farmer}</option>
                   <option value="buyer">{t.auth.roles.buyer}</option>
-                  <option value="agronomist">{t.auth.roles.agronomist}</option>
-                  <option value="cooperative_manager">{t.auth.roles.cooperative_manager}</option>
+
+
                 </select>
                 <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
               </div>

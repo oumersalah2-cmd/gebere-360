@@ -1,15 +1,25 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { requireAuth, verifiedRole, isSupabaseAuthConfigured, createAuthClient, isDemoToken } from '../../middleware/auth';
+import { requireAuth } from '../../middleware/auth';
 import { validateBody } from '../../middleware/validate';
 import { config } from '../../config';
-import { prisma, isUsingPrisma, inMemoryStore, ensureUserProfile } from '../../lib/db';
-import { AppError, BadRequestError, ForbiddenError, UnauthorizedError } from '../../middleware/errorHandler';
+import { prisma, isUsingPrisma, inMemoryStore } from '../../lib/db';
+import {
+  AppError,
+  BadRequestError,
+  ForbiddenError,
+  UnauthorizedError,
+} from '../../middleware/errorHandler';
 import {
   AuthRegisterSchema,
   AuthLoginSchema,
   AuthRefreshSchema,
   AuthForgotPasswordSchema,
 } from '@gebere/shared';
+
+import { randomUUID } from 'node:crypto';
+import { rateLimit } from 'express-rate-limit';
+import { z } from 'zod';
+import { accessToken, digest, matches, passwordHash, secret } from '../../lib/tokens';
 
 export const authRouter = Router();
 
@@ -18,290 +28,268 @@ authRouter.use((_req, res, next) => {
   next();
 });
 
-// GET /api/v1/auth/status - Reports current authentication subsystem status
-authRouter.get('/status', (req: Request, res: Response) => {
+const ready = () => !!prisma && config.jwtSecret.length >= 32;
+const lifetime = 30 * 86400000;
+const cookie = {
+  httpOnly: true,
+  secure: config.isProduction,
+  sameSite: 'strict' as const,
+  path: config.apiPrefix + '/auth',
+};
+const limited = rateLimit({
+  windowMs: 600000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
+authRouter.get('/status', (_req, res) => {
   res.json({
     success: true,
     data: {
-      supabaseAuthConfigured: isSupabaseAuthConfigured,
-      environment: config.nodeEnv,
+      authConfigured: ready(),
       isProduction: config.isProduction,
-      demoTokensAllowed: !config.isProduction,
+      demoTokensAllowed: !config.isProduction && !isUsingPrisma,
     },
   });
 });
 
-// POST /api/v1/auth/register - Unified Web & Mobile registration
-authRouter.post(
-  '/register',
-  validateBody(AuthRegisterSchema),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const authClient = createAuthClient();
-      if (!authClient) {
-        throw new BadRequestError('Authentication provider is not configured on the server.');
-      }
+function sendSession(
+  req: Request,
+  res: Response,
+  userId: string,
+  id: string,
+  refreshToken: string,
+) {
+  const browser = req.get('x-gebere-client') === 'web';
+  if (browser) res.cookie('gebere_refresh', refreshToken, { ...cookie, maxAge: lifetime });
+  res.json({
+    success: true,
+    data: {
+      accessToken: accessToken(userId, id),
+      expiresIn: 900,
+      ...(!browser && { refreshToken }),
+    },
+  });
+}
 
-      const { email, password, fullName, phone, region, zone, woreda, role } = req.body;
-      const { data, error } = await authClient.auth.signUp({
-        email: email.trim().toLowerCase(),
-        password,
-        options: {
-          data: { fullName, phone, region, zone, woreda, role },
-        },
-      });
-
-      if (error) {
-        throw new BadRequestError(error.message);
-      }
-
-      if (data.user) {
-        if (isUsingPrisma && prisma) {
-          await prisma.userProfile.upsert({
-            where: { id: data.user.id },
-            update: { fullName, phoneNumber: phone || null, region, zone: zone || null, woreda: woreda || null, role },
-            create: {
-              id: data.user.id,
-              email: data.user.email || email,
-              fullName,
-              phoneNumber: phone || null,
-              region: region || 'Oromia',
-              zone: zone || null,
-              woreda: woreda || null,
-              role: role || 'farmer',
-            },
-          });
-        } else {
-          inMemoryStore.profiles.set(data.user.id, {
-            id: data.user.id,
-            email: data.user.email || email,
-            fullName,
-            phone: phone || null,
-            region: region || 'Oromia',
-            zone: zone || null,
-            woreda: woreda || null,
-            role: role || 'farmer',
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString(),
-          });
-        }
-      }
-
-      res.status(201).json({
-        success: true,
-        data: {
-          user: data.user
-            ? { id: data.user.id, email: data.user.email, role: role || 'farmer', fullName }
-            : null,
-          accessToken: data.session?.access_token || null,
-          refreshToken: data.session?.refresh_token || null,
-          expiresIn: data.session?.expires_in || null,
-          emailConfirmationRequired: Boolean(data.user && !data.session),
-        },
-      });
-    } catch (err) {
-      next(err);
-    }
-  }
+authRouter.use(['/login', '/register', '/forgot-password', '/reset-password'], limited);
+authRouter.use(
+  ['/login', '/register', '/forgot-password', '/reset-password', '/refresh'],
+  (_req, _res, next) => {
+    next(
+      ready()
+        ? undefined
+        : new AppError('Database authentication is not configured.', 503, 'AUTH_UNAVAILABLE'),
+    );
+  },
 );
 
-// POST /api/v1/auth/login - Unified Web & Mobile login
-authRouter.post(
-  '/login',
-  validateBody(AuthLoginSchema),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const authClient = createAuthClient();
-      if (!authClient) {
-        throw new UnauthorizedError('Authentication provider is not configured on the server.');
-      }
-
-      const { email, password } = req.body;
-      const { data, error } = await authClient.auth.signInWithPassword({
-        email: email.trim().toLowerCase(),
-        password,
-      });
-
-      if (error || !data.session || !data.user) {
-        throw new UnauthorizedError(error?.message || 'Invalid email or password.');
-      }
-
-      if (isUsingPrisma && prisma) {
-        await ensureUserProfile({
-          id: data.user.id,
-          email: data.user.email,
-          role: verifiedRole(data.user),
-          fullName: data.user.user_metadata?.fullName,
-        });
-      }
-
-      res.json({
-        success: true,
+authRouter.post(['/register', '/login'], async (req, res, next) => {
+  try {
+    const id = randomUUID(),
+      refreshToken = secret();
+    const session = {
+      id,
+      refreshHash: digest(refreshToken),
+      expiresAt: new Date(Date.now() + lifetime),
+    };
+    let userId: string;
+    if (req.path === '/register') {
+      const input = AuthRegisterSchema.parse(req.body);
+      userId = randomUUID();
+      await prisma.userProfile.create({
         data: {
-          accessToken: data.session.access_token,
-          refreshToken: data.session.refresh_token,
-          expiresIn: data.session.expires_in,
-          user: {
-            id: data.user.id,
-            email: data.user.email,
-            role: verifiedRole(data.user),
-            fullName: data.user.user_metadata?.fullName || null,
+          id: userId,
+          email: input.email.trim().toLowerCase(),
+          fullName: input.fullName,
+          phoneNumber: input.phone,
+          region: input.region,
+          zone: input.zone,
+          woreda: input.woreda,
+          role: input.role === 'buyer' ? 'buyer' : 'farmer',
+          credential: {
+            create: {
+              passwordHash: await passwordHash(input.password),
+              sessions: { create: session },
+            },
           },
         },
       });
-    } catch (err) {
-      next(err);
-    }
-  }
-);
-
-// POST /api/v1/auth/refresh - Refresh access token for mobile & web clients
-authRouter.post(
-  '/refresh',
-  validateBody(AuthRefreshSchema),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const authClient = createAuthClient();
-      if (!authClient) {
-        throw new UnauthorizedError('Authentication provider is not configured.');
-      }
-
-      const { refreshToken } = req.body;
-      const { data, error } = await authClient.auth.refreshSession({ refresh_token: refreshToken });
-      if (error || !data.session) {
-        throw new UnauthorizedError(error?.message || 'Invalid or expired refresh token.');
-      }
-
-      res.json({
-        success: true,
+    } else {
+      const input = AuthLoginSchema.parse(req.body);
+      const account = await prisma.userProfile.findUnique({
+        where: { email: input.email.trim().toLowerCase() },
+        select: { id: true, credential: { select: { passwordHash: true } } },
+      });
+      const hash = account?.credential?.passwordHash;
+      if (!(await matches(input.password, hash)))
+        throw new UnauthorizedError('Incorrect email or password.');
+      userId = account.id;
+      await prisma.credential.update({
+        where: { userId, passwordHash: hash },
         data: {
-          accessToken: data.session.access_token,
-          refreshToken: data.session.refresh_token,
-          expiresIn: data.session.expires_in,
+          sessions: { deleteMany: { expiresAt: { lte: new Date() } }, create: session },
         },
       });
-    } catch (err) {
-      next(err);
     }
-  }
-);
-
-// POST /api/v1/auth/logout - Sign out current session
-authRouter.post('/logout', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const accessToken = req.headers.authorization?.slice(7).trim();
-    if (accessToken && !isDemoToken(accessToken)) {
-      const authClient = createAuthClient();
-      if (!authClient) {
-        throw new AppError('Authentication provider is unavailable.', 503, 'AUTH_UNAVAILABLE');
-      }
-
-      const { error } = await authClient.auth.admin.signOut(accessToken, 'local');
-      if (error && error.code !== 'session_not_found') {
-        throw new AppError('Unable to revoke the current session.', 502, 'AUTH_LOGOUT_FAILED');
-      }
-    }
-
-    res.json({ success: true, message: 'Logged out successfully.' });
-  } catch (err) {
-    next(err);
+    sendSession(req, res, userId, id, refreshToken);
+  } catch (error) {
+    next(
+      (error as { code?: string }).code === 'P2002'
+        ? new BadRequestError('Account unavailable. Try signing in or resetting your password.')
+        : error,
+    );
   }
 });
 
-// POST /api/v1/auth/forgot-password - Send password reset email
+authRouter.post('/refresh', async (req, res, next) => {
+  try {
+    const token =
+      req.get('x-gebere-client') === 'web'
+        ? req.get('cookie')?.match(/(?:^|; *)gebere_refresh=([a-f0-9]{64})(?:;|$)/)?.[1]
+        : AuthRefreshSchema.parse(req.body).refreshToken;
+    if (!token) throw new UnauthorizedError();
+    const refreshToken = secret();
+    const where = { refreshHash: digest(token), expiresAt: { gt: new Date() } };
+    const existing = await prisma.authSession.findFirst({ where });
+    if (
+      !existing ||
+      !(await prisma.authSession.updateMany({ where, data: { refreshHash: digest(refreshToken) } }))
+        .count
+    )
+      throw new UnauthorizedError('Invalid or expired refresh token.');
+    sendSession(req, res, existing.userId, existing.id, refreshToken);
+  } catch (error) {
+    next(error);
+  }
+});
+
+authRouter.post('/logout', requireAuth, async (req, res, next) => {
+  try {
+    if (req.user?.sessionId)
+      await prisma.authSession.deleteMany({ where: { id: req.user.sessionId } });
+    res.clearCookie('gebere_refresh', cookie);
+    res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
 authRouter.post(
   '/forgot-password',
   validateBody(AuthForgotPasswordSchema),
-  async (req: Request, res: Response, next: NextFunction) => {
+  async (req, res, next) => {
     try {
-      const authClient = createAuthClient();
-      if (!authClient) {
-        throw new BadRequestError('Authentication provider is not configured.');
-      }
-      const { email, redirectTo } = req.body;
-      const { error } = await authClient.auth.resetPasswordForEmail(email.trim().toLowerCase(), {
-        redirectTo: redirectTo || `${config.frontendUrl || 'http://localhost:3001'}/auth/login`,
+      const { RESET_MAIL_URL, RESET_MAIL_TOKEN } = process.env;
+      if (!RESET_MAIL_URL?.startsWith('https://') || !RESET_MAIL_TOKEN || !config.frontendUrl)
+        throw new AppError('Password reset email is not configured.', 503, 'MAIL_UNAVAILABLE');
+      const email = req.body.email.trim().toLowerCase();
+      const token = secret();
+      const updated = await prisma.credential.updateMany({
+        where: { user: { email } },
+        data: {
+          resetHash: digest(token),
+          resetExpires: new Date(Date.now() + 900000),
+        },
       });
-      if (error) {
-        throw new BadRequestError(error.message);
-      }
+      if (updated.count)
+        void fetch(RESET_MAIL_URL, {
+          method: 'POST',
+          redirect: 'error',
+          signal: AbortSignal.timeout(8000),
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer ' + RESET_MAIL_TOKEN,
+          },
+          body: JSON.stringify({ email, resetUrl: config.frontendUrl + '/auth/reset#' + token }),
+        })
+          .then((response) => {
+            if (!response.ok) console.warn('Reset email rejected');
+          })
+          .catch(() => console.warn('Reset email unavailable'));
       res.json({
         success: true,
-        message: 'If an account exists for this email, a password reset link has been sent.',
+        message: 'If the account exists, check your email for a reset link.',
       });
-    } catch (err) {
-      next(err);
+    } catch (error) {
+      next(error);
     }
-  }
+  },
 );
 
-// GET /api/v1/auth/me - Return authenticated user context
+authRouter.post('/reset-password', async (req, res, next) => {
+  try {
+    const { token, password } = z
+      .object({ token: z.string().length(64), password: AuthRegisterSchema.shape.password })
+      .parse(req.body);
+    await prisma.credential.update({
+      where: { resetHash: digest(token), resetExpires: { gt: new Date() } },
+      data: {
+        passwordHash: await passwordHash(password),
+        resetHash: null,
+        resetExpires: null,
+        sessions: { deleteMany: {} },
+      },
+    });
+    res.clearCookie('gebere_refresh', cookie);
+    res.json({ success: true });
+  } catch (error) {
+    next(
+      (error as { code?: string }).code === 'P2025'
+        ? new BadRequestError('Link expired or already used.')
+        : error,
+    );
+  }
+});
+
 authRouter.get('/me', requireAuth, (req: Request, res: Response) => {
   res.json({ success: true, data: req.user });
 });
 
 // POST /api/v1/auth/claim-demo-data - Safely associates demo farm/plot records with a real account
-authRouter.post('/claim-demo-data', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const realUserId = req.user!.id;
-    const { demoUserId } = req.body;
+authRouter.post(
+  '/claim-demo-data',
+  requireAuth,
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const realUserId = req.user!.id;
+      const { demoUserId } = req.body;
 
-    if (!demoUserId || typeof demoUserId !== 'string') {
-      throw new BadRequestError('demoUserId string is required to transfer records.');
-    }
+      if (!demoUserId || typeof demoUserId !== 'string') {
+        throw new BadRequestError('demoUserId string is required to transfer records.');
+      }
 
-    if (config.isProduction) {
-      throw new ForbiddenError('Demo data transfer is strictly prohibited in production mode.');
-    }
+      if (config.isProduction || isUsingPrisma) {
+        throw new ForbiddenError('Demo data transfer is strictly prohibited in production mode.');
+      }
 
-    // Strict security enforcement: Only allow claiming from authorized demo identifiers
-    const isAuthorizedDemoUser =
-      demoUserId.startsWith('demo-') ||
-      demoUserId.startsWith('usr-demo-') ||
-      demoUserId === 'usr-demo-farmer-1';
+      // Strict security enforcement: Only allow claiming from authorized demo identifiers
+      const isAuthorizedDemoUser =
+        demoUserId.startsWith('demo-') ||
+        demoUserId.startsWith('usr-demo-') ||
+        demoUserId === 'usr-demo-farmer-1';
 
-    if (!isAuthorizedDemoUser) {
-      throw new ForbiddenError('Security violation: Only verified demo accounts can be claimed into real accounts.');
-    }
+      if (!isAuthorizedDemoUser) {
+        throw new ForbiddenError(
+          'Security violation: Only verified demo accounts can be claimed into real accounts.',
+        );
+      }
 
-    if (demoUserId === realUserId) {
-      res.json({ success: true, message: 'Source and target account IDs are identical; no transfer needed.', transferredCount: 0 });
-      return;
-    }
+      if (demoUserId === realUserId) {
+        res.json({
+          success: true,
+          message: 'Source and target account IDs are identical; no transfer needed.',
+          transferredCount: 0,
+        });
+        return;
+      }
 
-    let transferredFarms = 0;
-    let transferredPlots = 0;
-    let transferredExpenses = 0;
-    let transferredHarvests = 0;
+      let transferredFarms = 0;
+      let transferredPlots = 0;
+      let transferredExpenses = 0;
+      let transferredHarvests = 0;
 
-    if (isUsingPrisma && prisma) {
-      await ensureUserProfile(req.user!);
-
-      const farmUpdate = await prisma.farm.updateMany({
-        where: { userId: demoUserId },
-        data: { userId: realUserId },
-      });
-      transferredFarms = farmUpdate.count;
-
-      const plotUpdate = await prisma.landRecord.updateMany({
-        where: { userId: demoUserId },
-        data: { userId: realUserId },
-      });
-      transferredPlots = plotUpdate.count;
-
-      const expenseUpdate = await prisma.expense.updateMany({
-        where: { userId: demoUserId },
-        data: { userId: realUserId },
-      });
-      transferredExpenses = expenseUpdate.count;
-
-      const harvestUpdate = await prisma.harvest.updateMany({
-        where: { userId: demoUserId },
-        data: { userId: realUserId },
-      });
-      transferredHarvests = harvestUpdate.count;
-    } else {
-      // In-memory fallback transfer
       for (const farm of inMemoryStore.farms.values()) {
         if (farm.userId === demoUserId) {
           farm.userId = realUserId;
@@ -326,20 +314,20 @@ authRouter.post('/claim-demo-data', requireAuth, async (req: Request, res: Respo
           transferredHarvests++;
         }
       }
-    }
 
-    res.json({
-      success: true,
-      message: `Successfully transferred records from ${demoUserId} to ${realUserId}`,
-      transferred: {
-        farms: transferredFarms,
-        plots: transferredPlots,
-        expenses: transferredExpenses,
-        harvests: transferredHarvests,
-        total: transferredFarms + transferredPlots + transferredExpenses + transferredHarvests,
-      },
-    });
-  } catch (err) {
-    next(err);
-  }
-});
+      res.json({
+        success: true,
+        message: `Successfully transferred records from ${demoUserId} to ${realUserId}`,
+        transferred: {
+          farms: transferredFarms,
+          plots: transferredPlots,
+          expenses: transferredExpenses,
+          harvests: transferredHarvests,
+          total: transferredFarms + transferredPlots + transferredExpenses + transferredHarvests,
+        },
+      });
+    } catch (err) {
+      next(err);
+    }
+  },
+);

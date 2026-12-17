@@ -3,8 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { UserProfile } from "@gebere/shared";
-import { apiClient, setAuthToken, clearAuthSession, isDemoMode } from "@/lib/api-client";
-import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { apiClient, apiRequest, setAuthToken, clearAuthSession, isDemoMode } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations, SUPPORTED_LANGUAGES } from "@/lib/i18n";
 import {
@@ -32,9 +31,7 @@ export default function UserProfilePage() {
   const router = useRouter();
 
   const handleLogout = async () => {
-    try {
-      if (isSupabaseConfigured()) await createClient().auth.signOut();
-    } catch { }
+    if (!isDemoMode()) await apiRequest("/auth/logout", {method:"POST"});
     clearAuthSession();
     router.push("/auth/login");
   };
@@ -46,7 +43,7 @@ export default function UserProfilePage() {
       if (p) {
         setProfile(p);
         setFullName(p.fullName);
-        setPhone(p.phone || "");
+        setPhone(p.phone || (p as UserProfile & {phoneNumber?:string}).phoneNumber || "");
         setRegion(p.region || "");
         setZone(p.zone || "");
         setWoreda(p.woreda || "");

@@ -191,7 +191,6 @@ export const UserProfileUpdateSchema = z.object({
   zone: z.string().max(80).optional().nullable(),
   woreda: z.string().max(80).optional().nullable(),
   cooperativeName: z.string().max(150).optional().nullable(),
-  role: z.enum(['farmer', 'cooperative_manager', 'buyer', 'agronomist']).optional(),
 });
 
 export const CropProtectionCategorySchema = z.enum([

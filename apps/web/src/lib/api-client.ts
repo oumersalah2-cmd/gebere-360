@@ -69,7 +69,7 @@ export type UpdateCropProtectionListingInput = Partial<CreateCropProtectionListi
   status?: 'active' | 'paused' | 'sold_out' | 'archived';
 };
 
-// Session state storage helper (persists demo token or Supabase JWT)
+// Session state storage helper (persists demo token or short-lived JWT)
 export const getAuthToken = (): string | null => {
   if (typeof window === 'undefined') return null;
   const token = localStorage.getItem('gebere_auth_token');
@@ -124,11 +124,24 @@ interface ApiEnvelope<T> {
   error?: { message: string; code: string };
 }
 
-export async function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<ApiEnvelope<T>> {
+let refreshing: Promise<boolean> | undefined;
+async function refreshAccess(previous: string) {
+  const response = await apiRequest<{accessToken: string}>('/auth/refresh', {method:'POST'}, false);
+  if (previous !== getAuthToken()) return false;
+  if (!response.data) {
+    if (response.error?.code === 'UNAUTHORIZED') clearAuthSession();
+    return false;
+  }
+  setAuthToken(response.data.accessToken);
+  return true;
+}
+
+export async function apiRequest<T>(endpoint: string, options: RequestInit = {}, retry = true): Promise<ApiEnvelope<T>> {
   const token = getAuthToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...(options.headers as Record<string, string>),
+    'X-Gebere-Client': 'web',
   };
 
   if (token) {
@@ -141,6 +154,13 @@ export async function apiRequest<T>(endpoint: string, options: RequestInit = {})
       headers,
     });
 
+    if (res.status === 401 && token && retry && !isDemoMode() &&
+        (!endpoint.startsWith('/auth/') || endpoint === '/auth/logout' || endpoint === '/auth/me')) {
+      if (token === getAuthToken()) {
+        refreshing ??= refreshAccess(token).finally(() => { refreshing = undefined; });
+        if (await refreshing) return apiRequest<T>(endpoint, options, false);
+      }
+    }
     const contentType = res.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) {
       return {

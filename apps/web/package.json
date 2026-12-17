@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev --webpack -p 3001",
     "dev:turbo": "next dev --turbopack -p 3001",
-    "build": "next build",
+    "build": "npm --prefix ../.. run build:shared && next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
@@ -13,8 +13,6 @@
   },
   "dependencies": {
     "@gebere/shared": "*",
-    "@supabase/ssr": "^0.12.4",
-    "@supabase/supabase-js": "^2.112.2",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.30.0",
     "next": "16.2.6",

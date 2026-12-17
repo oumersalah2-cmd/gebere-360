@@ -65,7 +65,7 @@ usersRouter.patch(
       if (isUsingPrisma && prisma) {
         const updated = await prisma.userProfile.update({
           where: { id: userId },
-          data: updates,
+          data: { ...updates, phone: undefined, phoneNumber: updates.phone },
         });
         res.json({ success: true, data: updated });
         return;

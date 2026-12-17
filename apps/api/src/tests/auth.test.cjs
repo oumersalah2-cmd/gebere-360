@@ -158,7 +158,7 @@ describe('Gebere Vision AI / Oomisha360 - Authentication & Security Test Suite',
       const res = await request(app).get('/api/v1/auth/status');
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
-      assert.equal(typeof res.body.data.supabaseAuthConfigured, 'boolean');
+      assert.equal(typeof res.body.data.authConfigured, 'boolean');
       assert.equal(typeof res.body.data.isProduction, 'boolean');
       assert.equal(typeof res.body.data.demoTokensAllowed, 'boolean');
     });
@@ -209,17 +209,5 @@ describe('Gebere Vision AI / Oomisha360 - Authentication & Security Test Suite',
       assert.equal(maliciousRes.status, 403);
       assert.equal(maliciousRes.body.error.code, 'FORBIDDEN');
     });
-  });
-});
-
-describe('Verified account roles', () => {
-  const { verifiedRole } = require('../../dist/middleware/auth');
-
-  it('ignores administrator claims in user-editable metadata', () => {
-    assert.equal(verifiedRole({ user_metadata: { role: 'admin' } }), 'farmer');
-  });
-
-  it('uses the role assigned in server-controlled metadata', () => {
-    assert.equal(verifiedRole({ app_metadata: { role: 'admin' }, user_metadata: { role: 'buyer' } }), 'admin');
   });
 });

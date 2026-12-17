@@ -8,7 +8,8 @@ generator client {
 }
 
 model UserProfile {
-  id              String               @id // Matches Supabase Auth User ID
+  id              String               @id
+  credential      Credential?
   email           String               @unique
   fullName        String
   phoneNumber     String?
@@ -31,6 +32,25 @@ model UserProfile {
   cropProtectionListings CropProtectionListing[]
 
   @@map("user_profiles")
+}
+
+model Credential {
+  userId       String        @id
+  user         UserProfile   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  passwordHash String
+  resetHash    String?       @unique
+  resetExpires DateTime?
+  sessions     AuthSession[]
+}
+
+model AuthSession {
+  id          String     @id
+  userId      String
+  account     Credential @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  refreshHash String     @unique
+  expiresAt   DateTime
+
+  @@index([userId])
 }
 
 model Farm {

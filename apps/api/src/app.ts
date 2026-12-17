@@ -30,6 +30,7 @@ export function createApp(): Express {
 
   // Security Headers
   app.use(helmet());
+  if (process.env.CONTAINER_APP_NAME) app.set('trust proxy', 1);
 
   // CORS Configuration
   const allowedOrigins = [
@@ -68,7 +69,7 @@ export function createApp(): Express {
       },
       credentials: true,
       methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
-      allowedHeaders: ['Content-Type', 'Authorization', 'X-Bot-Api-Key', 'X-Demo-User-Id'],
+      allowedHeaders: ['Content-Type', 'Authorization', 'X-Bot-Api-Key', 'X-Demo-User-Id', 'X-Gebere-Client'],
     })
   );
 

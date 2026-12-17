@@ -60,7 +60,7 @@ if (isConfiguredWithRealDatabase) {
 
 export async function testDbConnection(): Promise<{ connected: boolean; error?: string; latencyMs?: number }> {
   if (!isConfiguredWithRealDatabase) {
-    return { connected: false, error: 'DATABASE_URL is not configured with real Supabase credentials' };
+    return { connected: false, error: 'DATABASE_URL is not configured with PostgreSQL credentials' };
   }
   if (!prisma) {
     return { connected: false, error: dbConnectionError || 'Prisma client is not instantiated' };

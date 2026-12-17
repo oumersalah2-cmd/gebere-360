@@ -18,7 +18,6 @@ profilesRouter.get('/me', requireAuth, async (req: Request, res: Response, next:
       });
 
       if (!dbProfile) {
-        // Automatically provision profile if authenticated via Supabase
         const newProfile = await prisma.userProfile.create({
           data: {
             id: userId,
@@ -72,7 +71,7 @@ profilesRouter.patch(
       if (isUsingPrisma && prisma) {
         const updated = await prisma.userProfile.update({
           where: { id: userId },
-          data: updates,
+          data: { ...updates, phone: undefined, phoneNumber: updates.phone },
         });
         res.json({ success: true, data: updated });
         return;

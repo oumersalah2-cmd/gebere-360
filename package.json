@@ -2,6 +2,7 @@
   "name": "gebere-vision-ai-platform",
   "version": "1.0.0",
   "private": true,
+  "engines": { "node": ">=24.7.0" },
   "workspaces": [
     "packages/*",
     "apps/*"

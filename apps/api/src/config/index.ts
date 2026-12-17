@@ -24,16 +24,7 @@ export const config = {
     .map((o) => o.trim())
     .filter(Boolean),
   databaseUrl: process.env.DATABASE_URL || '',
-  supabase: {
-    url: process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || '',
-    anonKey:
-      process.env.SUPABASE_ANON_KEY ||
-      process.env.SUPABASE_PUBLISHABLE_KEY ||
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
-      '',
-    serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY || '',
-  },
+  jwtSecret: process.env.JWT_SECRET || '',
   telegramBotApiKey:
     process.env.TELEGRAM_BOT_API_KEY || (process.env.NODE_ENV === 'test' ? 'test-bot-api-key' : ''),
   isProduction: process.env.NODE_ENV === 'production',

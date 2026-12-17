@@ -1,21 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
-import { createClient, type User } from '@supabase/supabase-js';
+import { verifyAccess } from '../lib/tokens';
 import { config } from '../config';
+import { isUsingPrisma, prisma } from '../lib/db';
 import { UnauthorizedError, ForbiddenError } from './errorHandler';
 import type { UserRole } from '@gebere/shared';
 
-export function verifiedRole(user: User): UserRole {
-  const assigned = user.app_metadata?.role;
-  if (assigned === 'admin' || assigned === 'farmer' || assigned === 'buyer' ||
-      assigned === 'cooperative_manager' || assigned === 'agronomist') return assigned;
-  // Only roles available through public registration can be self-selected.
-  const selected = user.user_metadata?.role;
-  if (selected === 'buyer' || selected === 'cooperative_manager' || selected === 'agronomist') return selected;
-  return 'farmer';
-}
-
 export interface AuthenticatedUser {
   verifiedAdvisor?: boolean;
+  sessionId?: string;
   id: string;
   email: string;
   role: UserRole;
@@ -30,164 +22,54 @@ declare global {
   }
 }
 
-const configuredAuthKey =
-  config.supabase.serviceRoleKey &&
-  config.supabase.serviceRoleKey !== 'your-supabase-service-role-key' &&
-  !config.supabase.serviceRoleKey.includes('placeholder')
-    ? config.supabase.serviceRoleKey
-    : config.supabase.anonKey &&
-      config.supabase.anonKey !== 'your-supabase-anon-key' &&
-      !config.supabase.anonKey.includes('placeholder')
-    ? config.supabase.anonKey
-    : '';
-
-// Check whether real Supabase Auth keys are configured
-export const isSupabaseAuthConfigured = Boolean(
-  config.supabase.url && configuredAuthKey
-);
-
-// Session-changing calls use a fresh client so requests never share SDK session state.
-export function createAuthClient() {
-  if (!isSupabaseAuthConfigured) return null;
-  return createClient(config.supabase.url, configuredAuthKey, {
-    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
-  });
-}
-
-export const supabaseAdmin = createAuthClient();
-
-export function isDemoToken(token: string): boolean {
+export function isDemoToken(token: string) {
   return token === 'demo-token' || token.startsWith('demo-user-');
 }
 
-/**
- * Extracts and verifies the authenticated user from the Authorization Bearer header.
- * Derives user ID strictly from the verified token, never trusting client-supplied user IDs.
- */
-export async function requireAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const authHeader = req.headers.authorization;
-  const demoUserId = req.headers['x-demo-user-id'] as string | undefined;
-
-  // 1. Strict Production Enforcement: Reject all demo tokens and demo headers
-  if (config.isProduction) {
-    if (demoUserId) {
-      return next(new UnauthorizedError('Demo authentication headers are strictly prohibited in production.'));
-    }
-    if (authHeader) {
-      const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-      if (isDemoToken(token)) {
-        return next(new UnauthorizedError('Demo authentication tokens are strictly prohibited in production.'));
-      }
-    }
-    if (!isSupabaseAuthConfigured || !supabaseAdmin) {
-      return next(
-        new UnauthorizedError('Authentication service is misconfigured or unavailable in production.')
-      );
-    }
-  }
-
-  // 2. Check for Bearer Token
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.substring(7).trim();
-
-    // In development/test mode, allow explicitly tagged demo tokens
-    if (!config.isProduction && isDemoToken(token)) {
-      const id = demoUserId || (token.startsWith('demo-user-') ? token.replace('demo-user-', '') : 'usr-demo-farmer-1');
-      const demoRoleHeader = req.headers['x-demo-role'] as AuthenticatedUser['role'] | undefined;
-      req.user = {
-        id,
-        email: id === 'usr-demo-farmer-1' ? 'farmer.demo@gebere360.et' : `${id}@gebere360.et`,
-        role: demoRoleHeader || 'farmer',
-      };
-      return next();
-    }
-
-    // Verify token with real Supabase Auth GoTrue service
-    if (supabaseAdmin) {
-      try {
-        const { data, error } = await supabaseAdmin.auth.getUser(token);
-        if (error || !data.user) {
-          return next(new UnauthorizedError(error?.message || 'Invalid or expired authentication session.'));
-        }
-
-        req.user = {
-          id: data.user.id,
-          email: data.user.email || 'unknown@geberevision.et',
-          role: verifiedRole(data.user),
-          verifiedAdvisor: data.user.app_metadata?.role === 'agronomist',
-        };
-        return next();
-      } catch (err: any) {
-        return next(
-          err instanceof UnauthorizedError ? err : new UnauthorizedError('Session token verification failed.')
-        );
-      }
-    }
-
-    // If Supabase is unconfigured and token is not a recognized demo token, fail securely
-    return next(new UnauthorizedError('Invalid authentication token.'));
-  }
-
-  // 3. In development/testing, check x-demo-user-id if no Authorization header provided
-  if (!config.isProduction && demoUserId) {
-    req.user = {
-      id: demoUserId,
-      email: `${demoUserId}@geberevision.et`,
-      role: 'farmer',
-    };
-    return next();
-  }
-
-  return next(new UnauthorizedError('Authentication token is required to access this resource.'));
-}
-
-/**
- * Optional authentication middleware for public endpoints with personalized features.
- */
-export async function optionalAuth(req: Request, res: Response, next: NextFunction): Promise<void> {
-  const authHeader = req.headers.authorization;
-  const demoUserId = req.headers['x-demo-user-id'] as string | undefined;
-
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    const token = authHeader.substring(7).trim();
-
-    if (!config.isProduction && isDemoToken(token)) {
-      req.user = {
-        id: demoUserId || (token.startsWith('demo-user-') ? token.replace('demo-user-', '') : 'usr-demo-farmer-1'),
-        email: 'farmer.demo@geberevision.et',
-        role: 'farmer',
-      };
-      return next();
-    }
-
-    if (supabaseAdmin) {
-      try {
-        const { data } = await supabaseAdmin.auth.getUser(token);
-        if (data?.user) {
-          req.user = {
-            id: data.user.id,
-            email: data.user.email || '',
-            role: verifiedRole(data.user),
-          };
-        }
-      } catch {
-        // Soft fail for optional auth
-      }
-    }
-  } else if (!config.isProduction && demoUserId) {
-    req.user = {
-      id: demoUserId,
-      email: `${demoUserId}@geberevision.et`,
-      role: 'farmer',
+async function authenticate(req: Request): Promise<AuthenticatedUser | undefined> {
+  const token = req.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1] || '';
+  const demo = req.get('x-demo-user-id');
+  if (demo || isDemoToken(token)) {
+    if (config.isProduction || isUsingPrisma)
+      throw new UnauthorizedError('Demo authentication prohibited in production or database mode.');
+    const id = demo || (token === 'demo-token' ? 'usr-demo-farmer-1' : token.slice(10));
+    return {
+      id,
+      email: id + '@gebere360.et',
+      role: (req.get('x-demo-role') as UserRole) || 'farmer',
     };
   }
-
-  next();
+  if (!token || !prisma || config.jwtSecret.length < 32) return;
+  const claims = verifyAccess(token);
+  if (!claims) return;
+  const session = await prisma.authSession.findFirst({
+    where: { id: claims.jti, userId: claims.sub, expiresAt: { gt: new Date() } },
+    select: { account: { select: { user: { select: { id: true, email: true, role: true } } } } },
+  });
+  if (!session) return;
+  const user = session.account.user;
+  return { ...user, sessionId: claims.jti, verifiedAdvisor: user.role === 'agronomist' };
 }
 
-/**
- * Verifies that the incoming request is from the authenticated Telegram Bot via secret API Key.
- */
+export async function requireAuth(req: Request, _res: Response, next: NextFunction) {
+  try {
+    req.user = await authenticate(req);
+    if (!req.user) throw new UnauthorizedError('A valid authentication token is required.');
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function optionalAuth(req: Request, _res: Response, next: NextFunction) {
+  try {
+    req.user = await authenticate(req);
+    next();
+  } catch (error) {
+    next(error);
+  }
+}
+
 export function requireBotApiKey(req: Request, res: Response, next: NextFunction): void {
   if (!config.telegramBotApiKey) {
     return next(new UnauthorizedError('Telegram Bot API authentication is not configured.'));
@@ -199,7 +81,10 @@ export function requireBotApiKey(req: Request, res: Response, next: NextFunction
     return next(new UnauthorizedError('Missing Telegram Bot API authentication key.'));
   }
 
-  const token = typeof apiKey === 'string' && apiKey.startsWith('Bearer ') ? apiKey.substring(7).trim() : apiKey;
+  const token =
+    typeof apiKey === 'string' && apiKey.startsWith('Bearer ')
+      ? apiKey.substring(7).trim()
+      : apiKey;
 
   if (token !== config.telegramBotApiKey) {
     return next(new ForbiddenError('Invalid Telegram Bot API Key.'));
@@ -219,7 +104,7 @@ export function requireRole(...allowedRoles: UserRole[]) {
     }
     if (!allowedRoles.includes(req.user.role)) {
       return next(
-        new ForbiddenError(`Access denied. Required role: ${allowedRoles.join(' or ')}.`)
+        new ForbiddenError(`Access denied. Required role: ${allowedRoles.join(' or ')}.`),
       );
     }
     next();
