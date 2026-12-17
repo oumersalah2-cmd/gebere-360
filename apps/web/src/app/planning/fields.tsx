@@ -1,0 +1,121 @@
+import { useState } from 'react';
+import type { Plan } from '@gebere/shared';
+export function Field({
+  name,
+  title,
+  value,
+  type = 'text',
+  optional = false,
+}: {
+  name: string;
+  title: string;
+  value?: string | number | null;
+  type?: string;
+  optional?: boolean;
+}) {
+  return (
+    <label>
+      {title}
+      <input
+        name={name}
+        defaultValue={value ?? ''}
+        required={!optional}
+        type={type}
+        min={type === 'number' ? 0 : undefined}
+        step="any"
+        maxLength={90}
+      />
+    </label>
+  );
+}
+export function Lines({
+  lines,
+  review = false,
+}: {
+  lines?: Plan['lines'] | NonNullable<Plan['review']>['items'];
+  review?: boolean;
+}) {
+  const [keys, setKeys] = useState((lines ?? [null]).map((_, index) => index));
+  return (
+    <>
+      <div>
+        {keys.map((key) => {
+          const item = lines?.[key];
+          return (
+            <section key={key}>
+              <label>
+                Input
+                <select name="kind" defaultValue={item?.kind}>
+                  <option>Seed</option>
+                  <option>Fertilizer</option>
+                  <option>Other</option>
+                </select>
+              </label>
+              <Field
+                title="Product / variety"
+                name="product"
+                value={item?.product}
+              />
+              {review ? (
+                <>
+                  <Field
+                    title="Approved kg/ha"
+                    name="rate"
+                    type="number"
+                    value={item && 'rate' in item ? item.rate : undefined}
+                  />
+                  <Field
+                    title="ETB/kg"
+                    name="price"
+                    type="number"
+                    value={item && 'price' in item ? item.price : undefined}
+                  />
+                </>
+              ) : (
+                <Field
+                  title="Total kg"
+                  type="number"
+                  name="kg"
+                  value={item && 'kg' in item ? item.kg : undefined}
+                />
+              )}
+              {keys.length > 1 && (
+                <button
+                  type="button"
+                  onClick={() => setKeys(keys.filter((index) => index !== key))}
+                >
+                  Remove
+                </button>
+              )}
+            </section>
+          );
+        })}
+      </div>
+      {keys.length < 10 && (
+        <button
+          type="button"
+          onClick={() =>
+            setKeys([...keys, Math.max(...keys, lines?.length ?? 0) + 1])
+          }
+        >
+          + Add input
+        </button>
+      )}
+    </>
+  );
+}
+export function readLines(form: FormData, review = false) {
+  return form
+    .getAll('kind')
+    .map((kind, index) => ({
+      kind,
+      product: form.getAll('product')[index],
+      ...(review
+        ? {
+            rate: Number(form.getAll('rate')[index]),
+            price: Number(form.getAll('price')[index]),
+          }
+        : { kg: Number(form.getAll('kg')[index]) }),
+    }));
+}
+export type Submit = (body: unknown) => Promise<void>;

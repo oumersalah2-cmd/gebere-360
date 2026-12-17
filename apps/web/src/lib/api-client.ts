@@ -124,7 +124,7 @@ interface ApiEnvelope<T> {
   error?: { message: string; code: string };
 }
 
-async function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<ApiEnvelope<T>> {
+export async function apiRequest<T>(endpoint: string, options: RequestInit = {}): Promise<ApiEnvelope<T>> {
   const token = getAuthToken();
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',

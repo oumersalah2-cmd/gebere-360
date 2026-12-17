@@ -83,6 +83,7 @@ model FarmActivity {
 }
 
 model LandRecord {
+  inputPlans          InputPlan[]
   id                  String       @id @default(uuid())
   userId              String
   farmId              String?
@@ -113,6 +114,19 @@ model LandRecord {
   @@index([userId])
   @@index([farmId])
   @@map("land_records")
+}
+
+model InputPlan {
+  id     String @id
+  plotId String
+  plot   LandRecord @relation(fields: [plotId], references: [id], onDelete: Cascade)
+  data   Json
+  @@index([plotId])
+}
+
+model DistrictStock {
+  id   String @id
+  data Json
 }
 
 model Expense {

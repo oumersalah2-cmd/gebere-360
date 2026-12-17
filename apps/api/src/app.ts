@@ -8,6 +8,7 @@ import { errorHandler, NotFoundError } from './middleware/errorHandler';
 
 // Route modules
 import { healthRouter } from './modules/health/health.router';
+import { planningRouter } from './modules/planning';
 import { profilesRouter } from './modules/profiles/profiles.router';
 import { farmsRouter } from './modules/farms/farms.router';
 import { landRouter } from './modules/land/land.router';
@@ -109,6 +110,7 @@ export function createApp(): Express {
 
   // Mount API v1 router
   const v1Router = express.Router();
+  v1Router.use('/planning', planningRouter);
   v1Router.use('/health', healthRouter);
   v1Router.use('/auth', authRouter);
   v1Router.use('/users', usersRouter);

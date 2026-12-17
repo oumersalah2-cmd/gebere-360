@@ -129,6 +129,11 @@ export default function AppLayout({ children }: AppLayoutProps) {
       href: "/marketplace",
       icon: ShoppingBag,
     },
+    {
+      name: language === "om" ? "Karoora Galtee" : language === "am" ? "የግብዓት ዕቅድ" : "Input Planning",
+      href: "/planning",
+      icon: LayoutDashboard,
+    },
   ];
 
   const bottomNavItems = [
