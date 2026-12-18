@@ -216,6 +216,15 @@ describe('Gebere 360 - Extended Platform Modules & Security Suite', () => {
         .send({ status: 'responded' });
       assert.equal(sellerUpdate.status, 200);
       assert.equal(sellerUpdate.body.data.status, 'responded');
+      const path = '/api/v1/marketplace/listings/' + listingId;
+      await request(app).patch(path).set('Authorization', farmerA).send({ status: 'draft' }).expect(200);
+      await request(app).get(path).set('Authorization', farmerB).expect(404);
+      await request(app).get(path).set('Authorization', farmerA).expect(200);
+      const browse = await request(app).get('/api/v1/marketplace/listings?status=draft').expect(200);
+      assert.ok(!browse.body.data.some(item => item.id === listingId));
+      await request(app).post(path + '/inquiries').set('Authorization', farmerB)
+        .send({ senderName: 'Test buyer', senderPhone: '0000000000', message: 'Test offer' }).expect(404);
+      await request(app).delete(path).set('Authorization', farmerA).expect(200);
     });
   });
 

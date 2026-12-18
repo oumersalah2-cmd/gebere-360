@@ -26,7 +26,7 @@ marketplaceRouter.get('/listings', optionalAuth, async (req: Request, res: Respo
       if (myOnly === 'true' && userId) {
         whereClause.sellerId = userId;
       } else {
-        whereClause.status = status ? String(status) : 'active';
+        whereClause.status = status === 'sold' ? 'sold' : 'active';
       }
 
       if (category && category !== 'All') {
@@ -59,7 +59,7 @@ marketplaceRouter.get('/listings', optionalAuth, async (req: Request, res: Respo
     if (myOnly === 'true' && userId) {
       listings = listings.filter((l) => l.sellerId === userId);
     } else {
-      const filterStatus = status ? String(status) : 'active';
+      const filterStatus = status === 'sold' ? 'sold' : 'active';
       listings = listings.filter((l) => l.status === filterStatus);
     }
 
@@ -101,13 +101,13 @@ marketplaceRouter.get('/listings/:listingId', optionalAuth, async (req: Request,
         },
       });
 
-      if (!listing) throw new NotFoundError('Marketplace listing not found');
+      if (!listing || (listing.status === 'draft' && listing.sellerId !== req.user?.id)) throw new NotFoundError('Marketplace listing not found');
       res.json({ success: true, data: listing });
       return;
     }
 
     const listing = inMemoryStore.listings.get(listingId);
-    if (!listing) throw new NotFoundError('Marketplace listing not found');
+    if (!listing || (listing.status === 'draft' && listing.sellerId !== req.user?.id)) throw new NotFoundError('Marketplace listing not found');
 
     res.json({ success: true, data: listing });
   } catch (err) {
@@ -271,7 +271,7 @@ marketplaceRouter.post(
       // Verify listing exists
       if (isUsingPrisma && prisma) {
         const listing = await prisma.marketplaceListing.findUnique({ where: { id: listingId } });
-        if (!listing) throw new NotFoundError('Listing not found');
+        if (!listing || listing.status !== 'active') throw new NotFoundError('Active listing not found');
 
         const inquiry = await prisma.marketplaceInquiry.create({
           data: {
@@ -289,7 +289,7 @@ marketplaceRouter.post(
       }
 
       const listing = inMemoryStore.listings.get(listingId);
-      if (!listing) throw new NotFoundError('Listing not found');
+      if (!listing || listing.status !== 'active') throw new NotFoundError('Active listing not found');
 
       const id = `inq-${Date.now()}`;
       const newInquiry: MarketplaceInquiry = {
