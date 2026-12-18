@@ -8,7 +8,10 @@ const nextConfig: NextConfig = {
     root: path.resolve(__dirname, "../.."),
   },
   async rewrites() {
-    const apiInternalUrl = (process.env.API_INTERNAL_URL || "http://127.0.0.1:5000").replace(/\/$/, "");
+    const defaultOrigin = process.env.VERCEL_ENV === "production"
+      ? "https://gebere360-api.wittywave-0368fb1b.southafricanorth.azurecontainerapps.io"
+      : "http://127.0.0.1:5000";
+    const apiInternalUrl = (process.env.API_INTERNAL_URL?.trim() || defaultOrigin).replace(/\/+$/, "");
     return [
       {
         source: "/api/v1/:path*",
