@@ -8,7 +8,9 @@ test('vision provider receives the uploaded bytes and missing confidence is not 
   process.env.NODE_ENV = 'development';
   process.env.GEMINI_API_KEY = 'local-test-only';
   const bytes = '/9j/2Q==';
-  const provider = t.mock.method(global, 'fetch', async (_url, options) => {
+  const provider = t.mock.method(global, 'fetch', async (url, options) => {
+    assert.equal(new URL(url).search, '');
+    assert.equal(options.headers['x-goog-api-key'], 'local-test-only');
     const [image] = JSON.parse(options.body).contents[0].parts;
     assert.deepEqual(image.inlineData, { mimeType: 'image/jpeg', data: bytes });
     const text = JSON.stringify({ status: 'healthy', diseaseName: 'Example only' });
@@ -19,6 +21,12 @@ test('vision provider receives the uploaded bytes and missing confidence is not 
   assert.equal(result.method, 'image');
   assert.equal(result.confidenceScore, null);
   assert.equal(provider.mock.callCount(), 1);
+  provider.mock.mockImplementation(async () => Response.json({ candidates: [{ content: { parts: [
+    { text: JSON.stringify({ status: 'inconclusive' }) },
+  ] } }] }));
+  await assert.rejects(GebereVisionAIEngine.analyzeCrop(input), { code: 'VISION_INCONCLUSIVE' });
+  provider.mock.mockImplementation(async () => new Response(null, { status: 429 }));
+  await assert.rejects(GebereVisionAIEngine.analyzeCrop(input), { code: 'VISION_QUOTA' });
   provider.mock.mockImplementation(async () => Response.json({ candidates: [] }));
   await assert.rejects(GebereVisionAIEngine.analyzeCrop(input), { code: 'VISION_UNAVAILABLE' });
 });

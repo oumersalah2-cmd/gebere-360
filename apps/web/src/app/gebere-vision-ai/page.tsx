@@ -626,7 +626,7 @@ export default function GebereVisionAIPage() {
               </div>
             </div>
 
-            {isCustomPhoto && <p className="text-xs text-gray-700">Photo analysis requires a connected vision service. If unavailable, select a symptom example above and edit the description to match your field.</p>}
+            {isCustomPhoto && <p className="text-xs text-gray-700">Analyze photo sends your image, crop, region and symptom notes to Google Gemini. Use only plant photos without personal details. For a text-only check, choose a symptom example and edit its description.</p>}
             {/* Observed Visual Symptoms */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-gray-700">Observed Leaf / Stem Symptoms</label>

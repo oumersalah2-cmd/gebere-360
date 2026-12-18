@@ -33,15 +33,16 @@ export class CropHealthService {
   }
 
   public async getStatus() {
-    const isProviderReady = this.provider ? await this.provider.isAvailable() : false;
+    const isProviderReady = Boolean(process.env.GEMINI_API_KEY?.trim());
     return {
       status: isProviderReady ? 'active' : 'service_interface_ready',
       botIntegrationActive: true,
       botUsername: 'gebere_vision_bot',
       botUrl: 'https://t.me/gebere_vision_bot',
-      webDiagnosisStatus: 'coming_soon',
-      notice:
-        'Live computer-vision disease diagnosis is actively available via our Telegram Bot (@gebere_vision_bot). Web camera and browser file diagnosis interface is prepared and will connect directly to the bot inference cluster in the next phase.',
+      webDiagnosisStatus: isProviderReady ? 'configured' : 'not_configured',
+      notice: isProviderReady
+        ? 'Photo analysis is configured. Confirm field symptoms with an agronomist.'
+        : 'Photo analysis is unavailable. Symptom reference checks are available.',
       supportedCrops: ['Coffee (Arabica)', 'Wheat (Durum & Bread)', 'Teff (Magna & Red)', 'Maize', 'Sorghum'],
     };
   }

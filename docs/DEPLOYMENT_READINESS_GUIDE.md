@@ -38,3 +38,11 @@ Configure RESET_MAIL_URL as a trusted HTTPS transactional mail gateway and RESET
 The symptom examples use a reference lookup. They do not run computer vision. To enable uploaded photos, store a Gemini API key in an Azure Container Apps secret and bind it to `GEMINI_API_KEY` on the API container. Preserve the secret reference when replacing the container configuration. Keep the key out of Vercel, Git, logs and client code. Verify that sending the chosen test photo to the provider is authorized. Test a JPEG through the web interface and check for an image assessment. A 503 response means the provider is unavailable. A successful symptom lookup does not verify the photo service.
 
 Use isolated test data to demonstrate active listings, buyer offers and seller inquiry status. Draft and sold lots do not accept offers. The marketplace records inquiries and does not process payments. Verify the expense breakdown using a known farm area, select a different season, and switch back to confirm that totals follow the filters.
+
+### Enable Gemini in Azure
+
+1. In [Google AI Studio](https://aistudio.google.com/apikey), create a project-specific key for Gebere. Review usage limits before enabling billing.
+2. In Azure Container Apps, open `gebere360-api`, then Security → Secrets → Add. Save the value as `gemini-api-key`.
+3. Under App → Containers → Environment variables, add `GEMINI_API_KEY`, choose Reference a secret, select `gemini-api-key`, and save a new revision. Never enter the value as plain text in the container configuration. The default model is `gemini-3.5-flash-lite`. Set `GEMINI_MODEL` only to override it.
+4. Check the active revision and run `node scripts/check-vision.mjs`. This sends the repository coffee photo to the live API and Gemini when configured. Confirm the result in the browser with a separate plant close-up. A configured status alone does not verify a valid key or remaining quota.
+5. For quota errors, check AI Studio usage and limits. For authorization errors, check the project and key restrictions. Never paste credentials into screenshots or logs.

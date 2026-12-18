@@ -385,7 +385,7 @@ describe('Gebere Vision AI - Backend API Integration Suite', () => {
       assert.equal(res.status, 200);
       assert.equal(res.body.data.botIntegrationActive, true);
       assert.equal(res.body.data.botUsername, 'gebere_vision_bot');
-      assert.ok(res.body.data.notice.includes('Telegram Bot'));
+      assert.equal(res.body.data.webDiagnosisStatus, process.env.GEMINI_API_KEY?.trim() ? 'configured' : 'not_configured');
     });
 
     it('POST /api/v1/crop-health/bot-sync rejects unauthenticated requests', async () => {
