@@ -220,7 +220,7 @@ export default function MarketplacePage() {
               <label className="text-xs font-semibold text-gray-700">Commodity</label>
               <input
                 type="text"
-                value={newCommodity}
+                minLength={2} maxLength={100} value={newCommodity}
                 onChange={(e) => setNewCommodity(e.target.value)}
                 placeholder="e.g. Magna White Teff"
                 className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
@@ -232,7 +232,7 @@ export default function MarketplacePage() {
               <label className="text-xs font-semibold text-gray-700">Variety / Grade</label>
               <input
                 type="text"
-                value={newVariety}
+                required maxLength={100} value={newVariety}
                 onChange={(e) => setNewVariety(e.target.value)}
                 placeholder="e.g. Export Grade 1"
                 className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
@@ -244,7 +244,7 @@ export default function MarketplacePage() {
               <div className="flex gap-2">
                 <input
                   type="number"
-                  value={newVolume}
+                  min="0.001" step="any" value={newVolume}
                   onChange={(e) => setNewVolume(e.target.value)}
                   className="flex-1 bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
                   required
@@ -266,7 +266,7 @@ export default function MarketplacePage() {
               <div className="flex gap-2">
                 <input
                   type="number"
-                  value={newPrice}
+                  min="0.01" step="0.01" value={newPrice}
                   onChange={(e) => setNewPrice(e.target.value)}
                   className="flex-1 bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
                   required
@@ -286,7 +286,7 @@ export default function MarketplacePage() {
               <label className="text-xs font-semibold text-gray-700">Region</label>
               <input
                 type="text"
-                value={newRegion}
+                required minLength={2} maxLength={80} value={newRegion}
                 onChange={(e) => setNewRegion(e.target.value)}
                 className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
               />
@@ -512,7 +512,7 @@ export default function MarketplacePage() {
                     <label className="text-xs font-semibold text-gray-700 block mb-1">Counter-Offer Price (ETB)</label>
                     <input
                       type="number"
-                      value={buyerOfferPrice}
+                      min="0.01" step="0.01" value={buyerOfferPrice}
                       onChange={(e) => setBuyerOfferPrice(e.target.value)}
                       placeholder={inquiryListing.askingPriceAmount.toString()}
                       className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-[#2D6A4F]"

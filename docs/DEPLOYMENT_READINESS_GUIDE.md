@@ -32,3 +32,9 @@ Import the GitHub repository, select Next.js, use apps/web as root, include file
 Browser requests use the same-origin proxy and X-Gebere-Client: web. Access JWTs expire after 15 minutes; rotating refresh credentials are HttpOnly cookies. Native clients omit that header, send the accessToken as a Bearer token and exchange refreshToken via POST /auth/refresh. Logout revokes the session. Password reset invalidates all sessions. Session records expire after 30 days.
 
 Configure RESET_MAIL_URL as a trusted HTTPS transactional mail gateway and RESET_MAIL_TOKEN as its private bearer credential. It receives JSON {email, resetUrl} and must deliver the link only to that address. No email is sent without this configuration. Registration does not verify email ownership. Do not enable partner services without their separate approval and configuration.
+
+## Crop checks and marketplace demo
+
+The symptom examples use a reference lookup. They do not run computer vision. To enable uploaded photos, store a Gemini API key in an Azure Container Apps secret and bind it to `GEMINI_API_KEY` on the API container. Preserve the secret reference when replacing the container configuration. Keep the key out of Vercel, Git, logs and client code. Verify that sending the chosen test photo to the provider is authorized. Test a JPEG through the web interface and check for an image assessment. A 503 response means the provider is unavailable. A successful symptom lookup does not verify the photo service.
+
+Use isolated test data to demonstrate active listings, buyer offers and seller inquiry status. Draft and sold lots do not accept offers. The marketplace records inquiries and does not process payments. Verify the expense breakdown using a known farm area, select a different season, and switch back to confirm that totals follow the filters.

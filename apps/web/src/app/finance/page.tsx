@@ -319,7 +319,7 @@ export default function FinanceDashboardPage() {
         <section className="lg:col-span-8 space-y-5 rounded-2xl border border-[#E5DFD3] bg-white p-6 shadow-sm">
           <h2 className="text-lg font-bold text-[#1B4332]">Expense breakdown · {selectedSeason}</h2>
           {financeData && !reportError && <>
-            <p className="text-sm text-gray-600">{financeData.expenseCount} expenses · {financeData.harvestCount} harvests · {financeData.cultivatedAreaHectares} ha</p>
+            <p className="text-sm text-gray-600">{financeData.expenseCount} {financeData.expenseCount === 1 ? "expense" : "expenses"} · {financeData.harvestCount} {financeData.harvestCount === 1 ? "harvest" : "harvests"} · {financeData.cultivatedAreaHectares} ha</p>
             {financeData.categoryBreakdown.filter(item => item.amount > 0).map(item => (
               <div key={item.category}>
                 <div className="flex justify-between gap-2 text-sm font-semibold"><span>{item.label}</span><span>ETB {item.amount.toLocaleString()} · {item.percentage}%</span></div>
