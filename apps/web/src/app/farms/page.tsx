@@ -17,7 +17,7 @@ import {
   X,
   AlertCircle
 } from "lucide-react";
-import { ZoneItem, EthiopiaRegionSummary, LandRecord } from "@gebere/shared";
+import { type Farm, ZoneItem, EthiopiaRegionSummary, LandRecord } from "@gebere/shared";
 import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations } from "@/lib/i18n";
@@ -32,7 +32,10 @@ const PRIORITY_CROPS = [
 export default function MyFarmPage() {
   const { language } = useApp();
   const t = platformTranslations[language];
-  const [farmName, setFarmName] = useState("Bale Ridge Estate");
+  const [farmName, setFarmName] = useState("");
+  const [farms, setFarms] = useState<Farm[]>([]);
+  const [farmLoadFailed, setFarmLoadFailed] = useState(false);
+  const [loadingFarms, setLoadingFarms] = useState(true);
   const [regions, setRegions] = useState<EthiopiaRegionSummary[]>([]);
   const [selectedRegion, setSelectedRegion] = useState("Oromia");
   const [zones, setZones] = useState<ZoneItem[]>([]);
@@ -40,7 +43,7 @@ export default function MyFarmPage() {
   const [woredas, setWoredas] = useState<Array<{ id: string; name: string }>>([]);
   const [selectedWoreda, setSelectedWoreda] = useState("Goba");
   const [customKebele, setCustomKebele] = useState("");
-  const [landArea, setLandArea] = useState("12500");
+  const [landArea, setLandArea] = useState("");
   const [crops, setCrops] = useState({
     coffee: true,
     teff: true,
@@ -60,6 +63,15 @@ export default function MyFarmPage() {
   const [editCrop, setEditCrop] = useState("Teff");
   const [editNotes, setEditNotes] = useState("");
   const [editLoading, setEditLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    apiClient.getFarms(true)
+      .then((records) => { if (active) setFarms(records); })
+      .catch(() => { if (active) setFarmLoadFailed(true); })
+      .finally(() => { if (active) setLoadingFarms(false); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     async function loadInitialData() {
@@ -124,17 +136,20 @@ export default function MyFarmPage() {
         .map(([name]) => name.charAt(0).toUpperCase() + name.slice(1))
         .join(", ");
 
-      await apiClient.createFarm({
+      const saved = await apiClient.createFarm({
         name: farmName || "My Farm",
         region: selectedRegion,
         zone: selectedZone,
         woreda: selectedWoreda,
         kebele: customKebele || undefined,
-        totalHectares: parseFloat(landArea) > 0 ? parseFloat(landArea) / 10000 : 1.25,
+        totalHectares: Number(landArea) / 10000,
         primaryCrop: selectedCropNames || "Teff",
         notes: `Registered via Gebere 360 My Farm panel. Location: ${selectedRegion}, ${selectedZone}, ${selectedWoreda}.`,
       });
 
+      setFarms((current) => [saved, ...current]);
+      setFarmName("");
+      setLandArea("");
       setSuccessNotice(true);
       setTimeout(() => setSuccessNotice(false), 3000);
     } catch (err: unknown) {
@@ -224,12 +239,33 @@ export default function MyFarmPage() {
         )}
       </div>
 
-      {/* 2-Column Layout matching Image 2B */}
+      {farmLoadFailed && (
+        <p role="alert" className="mb-4 text-sm text-red-800">
+          {{ en: "Could not load saved farms. Sign in or reload to try again.", om: "Maasiiwwan galmaa’an fe’uu hin dandeenye. Irra deebi’i yaali.", am: "የተመዘገቡ ማሳዎችን ማሳየት አልተቻለም። እንደገና ይሞክሩ።" }[language]}
+        </p>
+      )}
+      {farms.length > 0 && (
+        <ul aria-label={t.farms.title} className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {farms.map((farm) => (
+            <li key={farm.id} className="rounded-xl border border-[#E5DFD3] bg-white p-4">
+              <div className="flex items-start justify-between gap-3 text-[#1B4332]">
+                <strong className="break-all">{farm.name}</strong>
+                <span className="shrink-0 text-sm">{farm.totalHectares} ha</span>
+              </div>
+              <p className="mt-1 text-sm text-gray-600">{[farm.woreda, farm.zone, farm.region].filter(Boolean).join(", ")}</p>
+              <p className="mt-1 text-sm text-[#2D6A4F]">{farm.primaryCrop}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {/* Farm registration and plot management */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
         {/* Left Column: Farm Configuration Card */}
         <div className="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 sm:p-8">
           <form onSubmit={handleStartFarm} className="space-y-5">
+            <h2 className="text-lg font-bold text-[#1B4332]">{t.farms.addFarm}</h2>
             
             {/* Farm Name */}
             <div className="space-y-1.5">
@@ -324,6 +360,9 @@ export default function MyFarmPage() {
               <div className="relative">
                 <input
                   type="number"
+                  required
+                  min="0.01"
+                  step="0.01"
                   value={landArea}
                   onChange={(e) => setLandArea(e.target.value)}
                   placeholder="e.g. 10000"
@@ -447,7 +486,7 @@ export default function MyFarmPage() {
             <div className="pt-3">
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || loadingFarms}
                 className="w-full bg-[#2D6A4F] hover:bg-[#1B4332] text-white font-semibold py-3.5 rounded-xl text-sm transition-all shadow-md shadow-[#2D6A4F]/20 active:scale-[0.99] disabled:opacity-75 flex items-center justify-center gap-2"
               >
                 {loading ? (
