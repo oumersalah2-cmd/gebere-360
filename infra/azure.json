@@ -4,7 +4,7 @@
   "parameters": {
     "databaseUrl": { "type": "securestring", "minLength": 40 },
     "jwtSecret": { "type": "securestring", "minLength": 32 },
-    "image": { "type": "string", "defaultValue": "ghcr.io/oumersalah2-cmd/gebere360-api:659fbe1a8261e9eebc699c35b77fc9c2087ad4e2" },
+    "image": { "type": "string", "defaultValue": "ghcr.io/oumersalah2-cmd/gebere360-api:fb0f4af24629a0080a2799eef79403c1319408b1" },
     "frontendUrl": { "type": "string", "defaultValue": "https://gebere-360.vercel.app" }
   },
   "variables": { "environment": "gebere360-prod-env" },

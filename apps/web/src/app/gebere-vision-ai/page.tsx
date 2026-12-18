@@ -194,6 +194,7 @@ export default function GebereVisionAIPage() {
 
         const sizeInKb = Math.round((dataUrl.length * 0.75) / 1024);
 
+        setDiagnosisResult(null);
         setUploadedImagePreview(dataUrl);
         setSelectedSample("");
         setIsCustomPhoto(true);
@@ -215,6 +216,7 @@ export default function GebereVisionAIPage() {
     setIsCustomPhoto(false);
     setPhotoMetadata(null);
     setUploadError(null);
+    setDiagnosisResult(null);
     setSelectedSample(sample.id);
     setSelectedCrop(sample.crop);
     setObservedSymptoms(sample.symptoms);
@@ -226,12 +228,14 @@ export default function GebereVisionAIPage() {
     setPhotoMetadata(null);
     setUploadError(null);
     const sample = SAMPLE_FIELD_IMAGES.find((s) => s.crop.toLowerCase() === selectedCrop.toLowerCase()) || SAMPLE_FIELD_IMAGES[0];
+    setDiagnosisResult(null);
     setSelectedSample(sample.id);
     setUploadedImagePreview(sample.imageUrl);
     setObservedSymptoms(sample.symptoms);
   };
 
   const handleCropChange = (crop: string) => {
+    setDiagnosisResult(null);
     setSelectedCrop(crop);
     if (!isCustomPhoto) {
       const match = SAMPLE_FIELD_IMAGES.find((s) => s.crop.toLowerCase() === crop.toLowerCase());
@@ -622,12 +626,13 @@ export default function GebereVisionAIPage() {
               </div>
             </div>
 
+            {isCustomPhoto && <p className="text-xs text-gray-700">Photo analysis requires a connected vision service. If unavailable, select a symptom example above and edit the description to match your field.</p>}
             {/* Observed Visual Symptoms */}
             <div className="space-y-1.5">
               <label className="text-xs font-bold text-gray-700">Observed Leaf / Stem Symptoms</label>
               <textarea
                 value={observedSymptoms}
-                onChange={(e) => setObservedSymptoms(e.target.value)}
+                onChange={(e) => { setDiagnosisResult(null); setObservedSymptoms(e.target.value); }}
                 rows={2}
                 placeholder="Describe visible pustules, leaf color changes, spots, or wilting..."
                 className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl p-3 text-xs text-gray-900 focus:outline-none focus:border-[#2D6A4F] resize-none"
@@ -639,7 +644,7 @@ export default function GebereVisionAIPage() {
               <div className="bg-red-50 border border-red-200 rounded-2xl p-3 flex items-start gap-2.5 text-red-900 text-xs">
                 <AlertTriangle className="h-4 w-4 text-red-600 flex-shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <span className="font-bold block">Diagnosis Diagnostic Error</span>
+                  <span className="font-bold block">Crop check unavailable</span>
                   <span>{errorMessage}</span>
                 </div>
               </div>
@@ -757,7 +762,7 @@ export default function GebereVisionAIPage() {
                 </div>
               )}
 
-              {/* Detected Diagnostic Indicators */}
+              {/* Reference indicators */}
               <div className="space-y-2">
                 <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wide">
                   Pathological Indicators Detected
@@ -976,7 +981,7 @@ export default function GebereVisionAIPage() {
                       : "bg-amber-100 text-amber-800"
                   }`}
                 >
-                  {item.status === "healthy" ? "Healthy" : "Infected"}
+                  {item.status === "healthy" ? "No signs reported" : "Review"}
                 </span>
               </div>
             ))}

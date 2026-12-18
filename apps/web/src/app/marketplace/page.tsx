@@ -29,13 +29,13 @@ export default function MarketplacePage() {
 
   // Create Listing Modal State
   const [isCreating, setIsCreating] = useState(false);
-  const [newCommodity, setNewCommodity] = useState("White Teff");
-  const [newVariety, setNewVariety] = useState("Magna Grade 1");
+  const [newCommodity, setNewCommodity] = useState("");
+  const [newVariety, setNewVariety] = useState("");
   const [newCategory, setNewCategory] = useState<CommodityCategory>("cereals_grains");
   const [newDescription, setNewDescription] = useState("");
-  const [newVolume, setNewVolume] = useState("100");
+  const [newVolume, setNewVolume] = useState("");
   const [newVolumeUnit, setNewVolumeUnit] = useState<VolumeUnit>("Quintals");
-  const [newPrice, setNewPrice] = useState("110");
+  const [newPrice, setNewPrice] = useState("");
   const [newPriceUnit, setNewPriceUnit] = useState<"kg" | "Quintal" | "Metric Ton">("kg");
   const [newRegion, setNewRegion] = useState("Oromia");
   const [newZone, setNewZone] = useState("");
@@ -108,9 +108,12 @@ export default function MarketplacePage() {
       });
 
       if (!created) throw new Error("Listing was not saved. Check your details and sign in.");
-      if (created) {
-        setListings((prev) => [created, ...prev]);
-      }
+      setListings((prev) => [created, ...prev]);
+      setNewCommodity("");
+      setNewVariety("");
+      setNewDescription("");
+      setNewVolume("");
+      setNewPrice("");
       setSearch("");
       setRegion("All");
       setIsCreating(false);
@@ -137,6 +140,10 @@ export default function MarketplacePage() {
       });
 
       setInquirySuccess(true);
+      if (getAuthToken()) {
+        apiClient.getMarketplaceInquiries().then(setInquiries)
+          .catch(() => setStatusMsg("Inquiry saved. Reload to refresh the inbox."));
+      }
       setTimeout(() => {
         setInquirySuccess(false);
         setInquiryListing(null);
@@ -196,8 +203,7 @@ export default function MarketplacePage() {
       </div>
 
       {statusMsg && (
-        <div className="bg-emerald-50 border border-emerald-200 text-[#1B4332] text-xs font-semibold p-3.5 rounded-xl flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 text-[#2D6A4F]" />
+        <div role="status" className="bg-stone-50 border border-stone-200 text-gray-900 text-sm p-3.5 rounded-xl">
           <span>{statusMsg}</span>
         </div>
       )}
@@ -373,6 +379,7 @@ export default function MarketplacePage() {
         </div>
       </div>
 
+      {visibleListings.length === 0 && listings.length > 0 && <p role="status">No listings match these filters.</p>}
       {/* Listings Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {visibleListings.map((l) => (
@@ -439,7 +446,7 @@ export default function MarketplacePage() {
                 className="w-full flex items-center justify-center gap-2 text-xs font-semibold text-white bg-[#40916C] hover:bg-[#2D6A4F] py-2.5 rounded-xl transition-all shadow-sm"
               >
                 <Send className="h-3.5 w-3.5" />
-                <span>Inquire to Cooperative</span>
+                <span>Contact seller</span>
               </button>
             </div>
           </div>
@@ -451,7 +458,7 @@ export default function MarketplacePage() {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full border border-[#E5DFD3] shadow-2xl relative space-y-4 animate-scale-up">
             <button
-              onClick={() => setInquiryListing(null)}
+              disabled={sending || inquirySuccess} aria-label="Close inquiry" onClick={() => setInquiryListing(null)}
               className="absolute top-5 right-5 text-gray-400 hover:text-gray-700"
             >
               <X className="h-5 w-5" />
@@ -462,7 +469,7 @@ export default function MarketplacePage() {
                 Direct Union Inquiry
               </span>
               <h2 className="text-xl font-bold text-gray-900 mt-0.5">
-                {inquiryListing.commodityName} — {inquiryListing.cooperativeName}
+                {inquiryListing.commodityName} — {inquiryListing.cooperativeName || inquiryListing.contactPerson}
               </h2>
             </div>
 
