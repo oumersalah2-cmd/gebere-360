@@ -134,6 +134,10 @@ financeRouter.get('/reports', requireAuth, async (req: Request, res: Response, n
       userHarvests = Array.from(inMemoryStore.harvests.values()).filter((h) => h.userId === userId);
     }
 
+    const farms = isUsingPrisma && prisma
+      ? await prisma.farm.findMany({ where: { userId }, select: { totalHectares: true } })
+      : Array.from(inMemoryStore.farms.values()).filter(f => f.userId === userId);
+    const area = farms.reduce((sum: number, farm: { totalHectares: number }) => sum + farm.totalHectares, 0);
     const seasons = Array.from(
       new Set([...userExpenses.map((e) => e.season), ...userHarvests.map((h) => h.season)])
     ).sort();
@@ -156,7 +160,7 @@ financeRouter.get('/reports', requireAuth, async (req: Request, res: Response, n
       success: true,
       data: {
         seasons: bySeason,
-        overall: calculateFinanceSummary(userExpenses, userHarvests, 0, 'ETB'),
+        overall: calculateFinanceSummary(userExpenses, userHarvests, area, 'ETB'),
       },
     });
   } catch (err) {

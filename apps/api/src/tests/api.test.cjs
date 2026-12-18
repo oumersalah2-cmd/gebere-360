@@ -489,7 +489,7 @@ describe('Gebere Vision AI - Backend API Integration Suite', () => {
   describe('9. Gebere Vision AI Diagnostic Engine', () => {
     it('POST /api/v1/crop-health/diagnose correctly identifies Coffee Leaf Rust and provides EIAR cultural advice', async () => {
       const res = await request(app)
-        .post('/api/v1/crop-health/diagnose')
+        .post('/api/v1/crop-health/diagnose').set('Authorization', 'Bearer ' + userAToken)
         .send({
           crop: 'Coffee',
           region: 'Oromia',
@@ -503,16 +503,17 @@ describe('Gebere Vision AI - Backend API Integration Suite', () => {
       assert.equal(data.crop, 'Coffee');
       assert.equal(data.diseaseName, 'Coffee Leaf Rust (CLR)');
       assert.equal(data.scientificName, 'Hemileia vastatrix');
-      assert.ok(data.confidenceScore >= 90);
+      assert.equal(data.confidenceScore, null);
+      assert.equal(data.method, 'symptoms');
       assert.equal(data.severity, 'High');
       assert.ok(data.approvedManagementAdvice.length > 0);
       assert.ok(data.organicTreatments.length > 0);
-      assert.ok(data.sourceAuthority.includes('EIAR'));
+      assert.ok(data.sourceAuthority.includes('symptom'));
     });
 
     it('POST /api/v1/crop-health/diagnose detects Wheat Stem Rust Ug99 lineage alert', async () => {
       const res = await request(app)
-        .post('/api/v1/crop-health/diagnose')
+        .post('/api/v1/crop-health/diagnose').set('Authorization', 'Bearer ' + userAToken)
         .send({
           crop: 'Wheat',
           region: 'Oromia',
@@ -523,12 +524,12 @@ describe('Gebere Vision AI - Backend API Integration Suite', () => {
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
       const data = res.body.data;
-      assert.equal(data.diseaseName, 'Wheat Stem Rust (Ug99 Race Lineage)');
+      assert.equal(data.diseaseName, 'Wheat Stem Rust');
       assert.equal(data.extensionOfficeEscalationRecommended, true);
       assert.ok(data.quarantineWarning);
     });
 
-    it('POST /api/v1/crop-health/request-expert dispatches agronomist escalation', async () => {
+    it('POST /api/v1/crop-health/request-expert does not claim an unconfigured dispatch', async () => {
       const res = await request(app)
         .post('/api/v1/crop-health/request-expert')
         .send({
@@ -542,14 +543,22 @@ describe('Gebere Vision AI - Backend API Integration Suite', () => {
           notes: 'High infection rate spotted in Sinana research corridor',
         });
 
-      assert.equal(res.status, 201);
-      assert.equal(res.body.success, true);
-      assert.ok(res.body.data.escalationId.startsWith('ESC-'));
-      assert.equal(res.body.data.crop, 'Wheat');
+      assert.equal(res.status, 503);
+      assert.equal(res.body.error.code, 'DISPATCH_UNAVAILABLE');
+    });
+
+    it('does not substitute a symptom guess for a missing provider or unknown crop', async () => {
+      const url = '/api/v1/crop-health/diagnose';
+      await request(app).post(url).send({ crop: 'Unknown', observedSymptoms: 'rust' }).expect(400);
+      await request(app).post(url).send({ crop: 'Coffee', imageUrl: 'data:image/jpeg;base64,/9j/2Q==' }).expect(503);
     });
 
     it('GET /api/v1/crop-health/history returns recorded diagnostic logs', async () => {
-      const res = await request(app).get('/api/v1/crop-health/history');
+      const history = '/api/v1/crop-health/history';
+      await request(app).get(history).expect(401);
+      const other = await request(app).get(history).set('Authorization', 'Bearer ' + userBToken).expect(200);
+      assert.equal(other.body.data.length, 0);
+      const res = await request(app).get(history).set('Authorization', 'Bearer ' + userAToken);
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
       assert.ok(Array.isArray(res.body.data));

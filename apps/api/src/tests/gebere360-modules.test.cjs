@@ -235,7 +235,7 @@ describe('Gebere 360 - Extended Platform Modules & Security Suite', () => {
       const diagRes = await request(app)
         .post('/api/v1/crop-health/diagnose')
         .set('Authorization', farmerA)
-        .send({ crop: 'Barley', observedSymptoms: 'yellow leaves' });
+        .send({ crop: 'Barley', observedSymptoms: 'net-like streaks' });
       assert.equal(diagRes.status, 200);
       assert.ok(diagRes.body.data.disclaimer.includes('Advisory Notice'));
 

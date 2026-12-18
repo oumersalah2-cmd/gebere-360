@@ -39,7 +39,7 @@ export interface DiagnosisHistoryItem {
   diseaseIdentified?: string | null;
   diseaseName?: string;
   confidence?: number | null;
-  confidenceScore?: number;
+  confidenceScore?: number | null;
   status?: string;
   region?: string | null;
   imageUrl?: string | null;
@@ -398,7 +398,8 @@ export const apiClient = {
       method: 'POST',
       body: JSON.stringify(inquiry),
     });
-    return res.success;
+    if (!res.success) throw new Error(res.error?.message || 'Inquiry could not be sent.');
+    return true;
   },
 
   // 8. Crop Health Status
@@ -490,7 +491,7 @@ export const apiClient = {
       body: JSON.stringify(input),
     });
     if (res.success && res.data) return res.data;
-    return null;
+    throw new Error(res.error?.message || 'Could not analyze this crop.');
   },
 
   async getDiagnosisHistory(): Promise<DiagnosisHistoryItem[]> {

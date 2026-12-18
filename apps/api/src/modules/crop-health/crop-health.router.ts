@@ -1,5 +1,5 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { requireBotApiKey, optionalAuth } from '../../middleware/auth';
+import { requireBotApiKey, optionalAuth, requireAuth } from '../../middleware/auth';
 import { cropHealthService } from './crop-health.service';
 import { GebereVisionAIEngine } from './gebere-vision.engine';
 import { inMemoryStore, isUsingPrisma, prisma, ensureUserProfile } from '../../lib/db';
@@ -31,8 +31,8 @@ function validateCropImage(imageUrl?: string): void {
     if (approxBytes > MAX_IMAGE_DATA_URI_BYTES) {
       throw new BadRequestError('Image file size exceeds the 10 MB maximum limit.');
     }
-  } else if (!imageUrl.startsWith('http://') && !imageUrl.startsWith('https://')) {
-    throw new BadRequestError('imageUrl must be a valid HTTP(S) URL or base64 image data URI.');
+  } else {
+    throw new BadRequestError('Upload a JPEG, PNG or WebP image directly.');
   }
 }
 
@@ -110,7 +110,7 @@ cropHealthRouter.post(
         await prisma.cropDiagnosisLog.create({
           data: {
             userId,
-            source: 'gebere_vision_ai_web',
+            source: result.method === 'image' ? 'gebere_vision_ai_web' : 'symptom_reference',
             crop: result.crop,
             symptoms: result.observedSymptoms.join('; '),
             diseaseIdentified: result.diseaseName,
@@ -130,7 +130,7 @@ cropHealthRouter.post(
           userId,
           region: input.region,
           zone: input.zone,
-          source: 'gebere_vision_ai_web',
+          source: result.method === 'image' ? 'gebere_vision_ai_web' : 'symptom_reference',
         });
       }
 
@@ -158,14 +158,14 @@ cropHealthRouter.post(
 );
 
 // GET /api/v1/crop-health/history - Retrieve diagnostic scan records (scoped to user when authenticated)
-cropHealthRouter.get('/history', optionalAuth, async (req: Request, res: Response, next: NextFunction) => {
+cropHealthRouter.get('/history', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const userId = req.user?.id;
+    const userId = req.user!.id;
     const limit = Math.min(50, Math.max(1, parseInt(String(req.query.limit || '10'), 10)));
 
     if (isUsingPrisma && prisma) {
       const logs = await prisma.cropDiagnosisLog.findMany({
-        where: userId ? { userId } : {},
+        where: { userId },
         take: limit,
         orderBy: { createdAt: 'desc' },
       });
@@ -173,9 +173,7 @@ cropHealthRouter.get('/history', optionalAuth, async (req: Request, res: Respons
       return;
     }
 
-    const filtered = userId
-      ? inMemoryStore.diagnosisLogs.filter((l) => !l.userId || l.userId === userId)
-      : inMemoryStore.diagnosisLogs;
+    const filtered = inMemoryStore.diagnosisLogs.filter((l) => l.userId === userId);
     const logs = filtered.slice(0, limit);
     res.json({ success: true, count: logs.length, data: logs });
   } catch (err) {
@@ -188,34 +186,11 @@ cropHealthRouter.post(
   '/request-expert',
   optionalAuth,
   validateBody(RequestExpertSchema),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const { diagnosisId, crop, location, region, zone, woreda, contactPhone, farmerContact, notes, farmerName, disease } = req.body;
-      const resolvedLocation = location || [region, zone, woreda].filter(Boolean).join(', ') || 'Ethiopia';
-      const resolvedContact = contactPhone || farmerContact || 'Unknown';
-      const escalationId = `ESC-${Date.now()}`;
-      const escalationRecord = {
-        id: `esc-${Date.now()}`,
-        escalationId,
-        diagnosisId: diagnosisId || 'DIAG-MANUAL',
-        crop,
-        disease: disease || 'Unspecified Condition',
-        farmerName: farmerName || 'Anonymous Farmer',
-        location: resolvedLocation,
-        contactPhone: resolvedContact,
-        notes: notes || 'Farmer requested agronomist field visit via Gebere Vision AI.',
-        status: 'pending_woreda_assignment',
-        timestamp: new Date().toISOString(),
-      };
-
-      res.status(201).json({
-        success: true,
-        message: 'Escalation request submitted. The local Woreda Agricultural Extension Office will contact you.',
-        data: escalationRecord,
-      });
-    } catch (err) {
-      next(err);
-    }
+  (_req, res) => {
+    res.status(503).json({
+      success: false,
+      error: { code: 'DISPATCH_UNAVAILABLE', message: 'Field visit booking is unavailable. Contact your local extension office directly.' },
+    });
   }
 );
 

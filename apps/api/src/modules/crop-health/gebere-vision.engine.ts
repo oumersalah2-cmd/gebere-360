@@ -1,3 +1,4 @@
+import { AppError, BadRequestError } from '../../middleware/errorHandler';
 import {
   DiagnosisRequestInput,
   DiagnosisResult,
@@ -84,7 +85,7 @@ const CROP_DISEASE_KNOWLEDGE_BASE: Record<string, DiseaseKnowledgeItem[]> = {
 
   wheat: [
     {
-      diseaseName: 'Wheat Stem Rust (Ug99 Race Lineage)',
+      diseaseName: 'Wheat Stem Rust',
       scientificName: 'Puccinia graminis f. sp. tritici',
       severity: 'Critical',
       typicalSymptoms: [
@@ -233,19 +234,16 @@ export class GebereVisionAIEngine {
   public static async analyzeCrop(req: DiagnosisRequestInput): Promise<DiagnosisResult> {
     const apiKey = process.env.GEMINI_API_KEY;
 
-    // Use Gemini Vision API if key is configured and not running in deterministic unit/integration test mode
-    if (apiKey && process.env.NODE_ENV !== 'test') {
+    if (!req.imageUrl) return this.diagnoseOfflineEIAR(req);
+    if (apiKey?.trim() && process.env.NODE_ENV !== 'test') {
       try {
-        const geminiResult = await this.diagnoseWithGemini(req, apiKey);
-        if (geminiResult) {
-          return geminiResult;
-        }
-      } catch (err: any) {
-        console.warn(`[Gebere Vision AI] Gemini Vision API notice: ${err.message}. Gracefully falling back to EIAR offline engine.`);
+        const result = await this.diagnoseWithGemini(req, apiKey.trim());
+        if (result) return result;
+      } catch {
+        console.warn('Crop image analysis provider unavailable.');
       }
     }
-
-    return this.diagnoseOfflineEIAR(req);
+    throw new AppError('Photo analysis is unavailable. Choose a symptom example or consult a local agronomist.', 503, 'VISION_UNAVAILABLE');
   }
 
   /**
@@ -272,6 +270,7 @@ Return JSON only with fields:
 }`;
         const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey.trim()}`;
         const response = await fetch(url, {
+          signal: AbortSignal.timeout(15000),
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -319,12 +318,12 @@ Return JSON only with fields:
 
   private static async diagnoseWithGemini(req: DiagnosisRequestInput, apiKey: string): Promise<DiagnosisResult | null> {
     const models = [
-      process.env.GEMINI_MODEL || 'gemini-3.8-flash',
-      'gemini-2.5-flash',
+      process.env.GEMINI_MODEL || 'gemini-2.5-flash',
       'gemini-flash-latest',
     ];
 
     const imagePart = await this.extractImagePart(req.imageUrl);
+    if (!imagePart) return null;
     const parts: any[] = [];
 
     if (imagePart) {
@@ -348,7 +347,7 @@ Return a valid JSON object matching this schema:
   "status": "healthy" | "disease_detected",
   "diseaseName": string,
   "scientificName": string,
-  "confidenceScore": number (between 75.0 and 99.5),
+  "confidenceScore": number (0 to 100, or null if unknown),
   "severity": "None" | "Low" | "Moderate" | "High" | "Critical",
   "observedSymptoms": string[],
   "diagnosticIndicators": string[],
@@ -361,7 +360,7 @@ Return a valid JSON object matching this schema:
 Strict Agronomic & Safety Guidelines:
 1. Ground advice strictly in Ethiopian agricultural practices (e.g., EIAR recommended certified resistant varieties like 74110/74112 for coffee, Kingbird/Utuba for wheat, DZ-01-354 for teff).
 2. Never prescribe specific unverified synthetic chemical fungicides or restricted pesticides. Always advise confirming economic damage thresholds with the local Kebele Agricultural Development Agent (DA).
-3. If the crop leaf/specimen shows no pathology, mark status "healthy", diseaseName "Healthy ${req.crop} Stand", severity "None", and confidenceScore 95.0+.`;
+3. If the crop leaf/specimen shows no pathology, mark status "healthy", diseaseName "Healthy ${req.crop} Stand", severity "None".`;
 
     parts.push({ text: prompt });
 
@@ -371,6 +370,7 @@ Strict Agronomic & Safety Guidelines:
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
         const response = await fetch(url, {
+          signal: AbortSignal.timeout(15000),
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -397,6 +397,8 @@ Strict Agronomic & Safety Guidelines:
 
         const cleanJson = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/, '').trim();
         const parsed = JSON.parse(cleanJson);
+        if (!['healthy', 'disease_detected'].includes(parsed.status) ||
+            typeof parsed.diseaseName !== 'string' || !parsed.diseaseName.trim()) continue;
 
         return {
           id: `diag-gemini-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -405,7 +407,7 @@ Strict Agronomic & Safety Guidelines:
           status: parsed.status === 'healthy' ? 'healthy' : 'disease_detected',
           diseaseName: parsed.diseaseName || 'Unspecified Condition',
           scientificName: parsed.scientificName || 'N/A',
-          confidenceScore: typeof parsed.confidenceScore === 'number' ? parsed.confidenceScore : 94.5,
+          confidenceScore: typeof parsed.confidenceScore === 'number' && parsed.confidenceScore >= 0 && parsed.confidenceScore <= 100 ? parsed.confidenceScore : null,
           severity: parsed.severity || (parsed.status === 'healthy' ? 'None' : 'Moderate'),
           observedSymptoms: Array.isArray(parsed.observedSymptoms) ? parsed.observedSymptoms : [parsed.observedSymptoms || ''],
           diagnosticIndicators: Array.isArray(parsed.diagnosticIndicators) ? parsed.diagnosticIndicators : [],
@@ -413,7 +415,8 @@ Strict Agronomic & Safety Guidelines:
           organicTreatments: Array.isArray(parsed.organicTreatments) ? parsed.organicTreatments : [],
           quarantineWarning: parsed.quarantineWarning || undefined,
           extensionOfficeEscalationRecommended: Boolean(parsed.extensionOfficeEscalationRecommended),
-          sourceAuthority: 'Gebere Vision AI (Gemini Vision Core) & EIAR Guideline Standards',
+          sourceAuthority: 'Gemini image analysis',
+          method: 'image',
           imageUrl: req.imageUrl,
         };
       } catch (err: any) {
@@ -437,60 +440,27 @@ Strict Agronomic & Safety Guidelines:
       }
     }
 
-    if (imageUrl.startsWith('http://') || imageUrl.startsWith('https://')) {
-      try {
-        const res = await fetch(imageUrl);
-        if (res.ok) {
-          const arrayBuf = await res.arrayBuffer();
-          const mimeType = res.headers.get('content-type') || 'image/jpeg';
-          const data = Buffer.from(arrayBuf).toString('base64');
-          return { mimeType, data };
-        }
-      } catch {
-        return null;
-      }
-    }
-
     return null;
   }
 
   private static diagnoseOfflineEIAR(req: DiagnosisRequestInput): DiagnosisResult {
     const cropKey = req.crop.toLowerCase().trim();
-    let normalizedCrop = 'coffee';
-
-    if (cropKey.includes('wheat') || cropKey.includes('qamadii') || cropKey.includes('sinde')) {
-      normalizedCrop = 'wheat';
-    } else if (cropKey.includes('teff') || cropKey.includes('xaafii')) {
-      normalizedCrop = 'teff';
-    } else if (cropKey.includes('barley') || cropKey.includes('garbuu') || cropKey.includes('gebs')) {
-      normalizedCrop = 'barley';
-    } else if (cropKey.includes('maiz') || cropKey.includes('boqqoolloo')) {
-      normalizedCrop = 'maize';
-    } else if (cropKey.includes('coffee') || cropKey.includes('buna')) {
-      normalizedCrop = 'coffee';
-    }
-
-    const cropDiseases = CROP_DISEASE_KNOWLEDGE_BASE[normalizedCrop] || CROP_DISEASE_KNOWLEDGE_BASE['coffee'];
-    
-    // Evaluate based on symptoms or image markers if supplied
-    const symptoms = (req.observedSymptoms || '').toLowerCase();
-    let matchedItem: DiseaseKnowledgeItem = cropDiseases[0]; // Default to primary priority disease
-
-    if (symptoms.includes('healthy') || symptoms.includes('no symptoms') || symptoms.includes('clean')) {
-      matchedItem = cropDiseases.find((d) => d.severity === 'None') || cropDiseases[cropDiseases.length - 1];
-    } else if (symptoms.includes('stripe') || symptoms.includes('yellow')) {
-      matchedItem = cropDiseases.find((d) => d.diseaseName.includes('Stripe')) || cropDiseases[0];
-    } else if (symptoms.includes('berry') || symptoms.includes('black')) {
-      matchedItem = cropDiseases.find((d) => d.diseaseName.includes('Berry')) || cropDiseases[0];
-    } else {
-      matchedItem = cropDiseases[0];
-    }
-
+    // Match explicit symptoms only. A reference entry is not an image prediction.
+    const symptoms = req.observedSymptoms?.toLowerCase().trim() || '';
+    const entries = Object.hasOwn(CROP_DISEASE_KNOWLEDGE_BASE, cropKey)
+      ? CROP_DISEASE_KNOWLEDGE_BASE[cropKey] : undefined;
+    const indicators: Record<string, RegExp[]> = {
+      coffee: [/orange|rust|pustule/, /berry|berries/],
+      wheat: [/stem|brick.red/, /stripe|yellow rust/],
+      teff: [/rust|pustule|uredinia/],
+      barley: [/net.like|blotch|reticulated|criss.cross/],
+      maize: [/necrosis|mottle/],
+    };
+    const healthy = /^(healthy|no symptoms|clean glossy dark green leaves, no chlorosis or pustules)[.!]?$/.test(symptoms);
+    const index = indicators[cropKey]?.findIndex?.((pattern) => pattern.test(symptoms)) ?? -1;
+    const matchedItem = healthy ? entries?.find(item => item.severity === 'None') : entries?.[index];
+    if (!matchedItem) throw new BadRequestError('No clear symptom match. Describe the visible signs or seek a field assessment.');
     const isHealthy = matchedItem.severity === 'None';
-    // Calibrated realistic confidence score (between 92.4% and 97.8%)
-    const confidenceScore = parseFloat(
-      (92.4 + (Math.abs(hashCode(req.crop + symptoms + (req.imageUrl || ''))) % 54) / 10).toFixed(1)
-    );
 
     return {
       id: `diag-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -499,7 +469,8 @@ Strict Agronomic & Safety Guidelines:
       status: isHealthy ? 'healthy' : 'disease_detected',
       diseaseName: matchedItem.diseaseName,
       scientificName: matchedItem.scientificName,
-      confidenceScore,
+      confidenceScore: null,
+      method: 'symptoms',
       severity: matchedItem.severity,
       observedSymptoms: matchedItem.typicalSymptoms,
       diagnosticIndicators: matchedItem.diagnosticIndicators,
@@ -507,17 +478,8 @@ Strict Agronomic & Safety Guidelines:
       organicTreatments: matchedItem.organicTreatments,
       quarantineWarning: matchedItem.quarantineWarning,
       extensionOfficeEscalationRecommended: matchedItem.extensionOfficeEscalationRecommended,
-      sourceAuthority: 'Ethiopian Institute of Agricultural Research (EIAR) & CABI Plantwise Guideline',
+      sourceAuthority: 'Gebere symptom reference',
       imageUrl: req.imageUrl,
     };
   }
-}
-
-function hashCode(str: string): number {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    hash = (hash << 5) - hash + str.charCodeAt(i);
-    hash |= 0;
-  }
-  return hash;
 }

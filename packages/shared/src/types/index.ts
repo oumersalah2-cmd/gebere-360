@@ -369,7 +369,8 @@ export interface DiagnosisResult {
   status: 'healthy' | 'disease_detected';
   diseaseName: string;
   scientificName: string;
-  confidenceScore: number;
+  confidenceScore: number | null;
+  method: 'image' | 'symptoms';
   severity: 'None' | 'Low' | 'Moderate' | 'High' | 'Critical';
   observedSymptoms: string[];
   diagnosticIndicators: string[];
