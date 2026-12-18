@@ -1,0 +1,61 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "databaseUrl": { "type": "securestring", "minLength": 40 },
+    "jwtSecret": { "type": "securestring", "minLength": 32 },
+    "image": { "type": "string", "defaultValue": "ghcr.io/oumersalah2-cmd/gebere360-api:f375b319ac5b0875f91ca8b0c95d0295c3ca9463" },
+    "frontendUrl": { "type": "string", "defaultValue": "" }
+  },
+  "variables": { "environment": "gebere360-prod-env" },
+  "resources": [
+    {
+      "type": "Microsoft.App/managedEnvironments",
+      "apiVersion": "2024-03-01",
+      "name": "[variables('environment')]",
+      "location": "[resourceGroup().location]",
+      "properties": {
+        "workloadProfiles": [{ "name": "Consumption", "workloadProfileType": "Consumption" }]
+      }
+    },
+    {
+      "type": "Microsoft.App/containerApps",
+      "apiVersion": "2024-03-01",
+      "name": "gebere360-api",
+      "location": "[resourceGroup().location]",
+      "dependsOn": ["[resourceId('Microsoft.App/managedEnvironments',variables('environment'))]"],
+      "properties": {
+        "environmentId": "[resourceId('Microsoft.App/managedEnvironments',variables('environment'))]",
+        "workloadProfileName": "Consumption",
+        "configuration": {
+          "activeRevisionsMode": "Single",
+          "ingress": { "external": true, "allowInsecure": false, "targetPort": 5000, "transport": "auto" },
+          "secrets": [
+            { "name": "database-url", "value": "[parameters('databaseUrl')]" },
+            { "name": "jwt-secret", "value": "[parameters('jwtSecret')]" }
+          ]
+        },
+        "template": {
+          "containers": [{
+            "name": "api",
+            "image": "[parameters('image')]",
+            "resources": { "cpu": 0.25, "memory": "0.5Gi" },
+            "env": [
+              { "name": "NODE_ENV", "value": "production" },
+              { "name": "PORT", "value": "5000" },
+              { "name": "DATABASE_URL", "secretRef": "database-url" },
+              { "name": "JWT_SECRET", "secretRef": "jwt-secret" },
+              { "name": "FRONTEND_URL", "value": "[parameters('frontendUrl')]" }
+            ],
+            "probes": [{
+              "type": "Readiness",
+              "httpGet": { "path": "/api/v1/health", "port": 5000 },
+              "periodSeconds": 15, "timeoutSeconds": 10, "failureThreshold": 4
+            }]
+          }],
+          "scale": { "minReplicas": 0, "maxReplicas": 2 }
+        }
+      }
+    }
+  ]
+}

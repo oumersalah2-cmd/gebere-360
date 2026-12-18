@@ -11,9 +11,13 @@ Use Node 24.7 or later in the 24.x series. Run npm ci at the repository root. Do
 
 Existing profile IDs and farm data are preserved. Existing external password hashes are not imported. Accounts without credentials need an audited identity verification and enrollment process; do not attach credentials to existing accounts based on email alone. Public registration gives farmer or buyer access only. Admins grant staff roles after verification. Never promote an unverified email.
 
+If direct PostgreSQL access is blocked, use `node scripts/neon-bootstrap.mjs` **only for a new, empty neondb**. Verify the selected Neon project and branch, review the SQL, and run the entire output in the SQL editor. It applies the migration files and records their SHA-256 checksums in one transaction. Verify the final counts against the migration directory and expected schema. For existing databases use Prisma, never this bootstrap.
+
 ## Azure
 
-The Publish Gebere360 API workflow builds and smoke-tests the container on main before pushing ghcr.io/oumersalah2-cmd/gebere360-api tagged with the full commit SHA. Keep the package private. Configure Azure Container Apps to pull from ghcr.io with a GitHub username and a read:packages classic token stored as an Azure registry secret. The temporary Actions token is only for publishing. Never put registry credentials in Git or frontend variables.
+For initial deployment, load `infra/azure.json` into Azure Custom deployment in the dedicated resource group. This template uses Consumption with zero to two replicas and omits the Azure Monitor destination unsupported on Express environments. Supply the pooled URL and a unique random signing key as secure parameters. Keep the key in an approved secret store if needed for future redeployments. Set the frontend origin once assigned. The template pins a published API commit and assumes anonymous image pulls work. Check image visibility before use. If the package is private, configure registry authentication before deployment.
+
+The Publish Gebere360 API workflow builds and smoke-tests the container on main before pushing ghcr.io/oumersalah2-cmd/gebere360-api tagged with the full commit SHA. For a private package, configure Azure Container Apps to pull from ghcr.io with a GitHub username and a read:packages classic token stored as an Azure registry secret. The temporary Actions token is only for publishing. Never put registry credentials in Git or frontend variables.
 
 Use the rg-gebere360-prod resource group, app gebere360-api, external HTTPS ingress to port 5000 and a health probe on /api/v1/health. Use a single active revision. Configure secret references for DATABASE_URL and JWT_SECRET (at least 32 random bytes, e.g. openssl rand -hex 32). Set NODE_ENV=production, PORT=5000 and FRONTEND_URL to the exact HTTPS production Vercel origin without a trailing slash. Do not enable demo mode. Apply migrations before initial startup.
 
