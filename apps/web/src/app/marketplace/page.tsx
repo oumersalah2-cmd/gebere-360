@@ -2,12 +2,12 @@
 
 import { useState, useEffect } from "react";
 import {
-  MarketplaceListing,
+  MarketplaceListing, MarketplaceInquiry,
   CommodityCategory,
   COMMODITY_CATEGORY_LABELS,
   VolumeUnit,
 } from "@gebere/shared";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, getAuthToken } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations } from "@/lib/i18n";
 import {
@@ -31,19 +31,23 @@ export default function MarketplacePage() {
   const [isCreating, setIsCreating] = useState(false);
   const [newCommodity, setNewCommodity] = useState("White Teff");
   const [newVariety, setNewVariety] = useState("Magna Grade 1");
-  const newCategory: CommodityCategory = "cereals_grains";
+  const [newCategory, setNewCategory] = useState<CommodityCategory>("cereals_grains");
   const [newDescription, setNewDescription] = useState("");
   const [newVolume, setNewVolume] = useState("100");
   const [newVolumeUnit, setNewVolumeUnit] = useState<VolumeUnit>("Quintals");
   const [newPrice, setNewPrice] = useState("110");
   const [newPriceUnit, setNewPriceUnit] = useState<"kg" | "Quintal" | "Metric Ton">("kg");
   const [newRegion, setNewRegion] = useState("Oromia");
-  const newZone = "East Shewa";
-  const newWoreda = "Bishoftu";
-  const [newCoop, setNewCoop] = useState("Ada'a Agricultural Cooperative");
-  const newContactPerson = "Abebe Demisse";
-  const newPhone = "+251 91 123 4567";
-  const newHarvestYear = 2023;
+  const [newZone, setNewZone] = useState("");
+  const [newWoreda, setNewWoreda] = useState("");
+  const [newCoop, setNewCoop] = useState("");
+  const [newContactPerson, setNewContactPerson] = useState("");
+  const [newPhone, setNewPhone] = useState("");
+  const [newHarvestYear, setNewHarvestYear] = useState(new Date().getFullYear());
+  const [inquiries, setInquiries] = useState<MarketplaceInquiry[]>([]);
+  const [sending, setSending] = useState(false);
+  const [posting, setPosting] = useState(false);
+  const [inquiryError, setInquiryError] = useState("");
 
   // Inquiry Modal State
   const [inquiryListing, setInquiryListing] = useState<MarketplaceListing | null>(null);
@@ -57,8 +61,12 @@ export default function MarketplacePage() {
 
   useEffect(() => {
     async function load() {
-      const data = await apiClient.getListings();
-      setListings(data);
+      try {
+        setListings(await apiClient.getListings());
+        if (getAuthToken()) setInquiries(await apiClient.getMarketplaceInquiries());
+      } catch (err) {
+        setStatusMsg(err instanceof Error ? err.message : "Could not load marketplace records.");
+      }
     }
     load();
   }, []);
@@ -74,6 +82,7 @@ export default function MarketplacePage() {
     }
 
     try {
+      setPosting(true);
       const created = await apiClient.createListing({
         commodityName: newCommodity,
         variety: newVariety,
@@ -81,7 +90,7 @@ export default function MarketplacePage() {
         description: newDescription,
         volumeAmount: vol,
         volumeUnit: newVolumeUnit,
-        moistureLevel: 11.2,
+        moistureLevel: null,
         askingPriceAmount: prc,
         priceUnit: newPriceUnit,
         currency: "ETB",
@@ -94,19 +103,22 @@ export default function MarketplacePage() {
         certifications: [],
         status: "active",
         imageUrls: [],
-        isVerified: true,
+        isVerified: false,
         harvestYear: newHarvestYear,
       });
 
+      if (!created) throw new Error("Listing was not saved. Check your details and sign in.");
       if (created) {
         setListings((prev) => [created, ...prev]);
       }
+      setSearch("");
+      setRegion("All");
       setIsCreating(false);
       setStatusMsg("Harvest lot listed successfully on Gebere 360 Marketplace!");
       setTimeout(() => setStatusMsg(null), 3000);
     } catch (err: unknown) {
       setStatusMsg(err instanceof Error ? err.message : "Failed to create listing.");
-    }
+    } finally { setPosting(false); }
   };
 
   const handleSendInquiry = async (e: React.FormEvent) => {
@@ -114,6 +126,8 @@ export default function MarketplacePage() {
     if (!inquiryListing || !buyerName || !buyerPhone || !buyerMessage) return;
 
     try {
+      setSending(true);
+      setInquiryError("");
       await apiClient.submitInquiry(inquiryListing.id, {
         senderName: buyerName,
         senderPhone: buyerPhone,
@@ -130,10 +144,16 @@ export default function MarketplacePage() {
         setBuyerOfferPrice("");
       }, 2500);
     } catch (err) {
-      console.error(err);
+      setInquiryError(err instanceof Error ? err.message : "Could not send your inquiry.");
+    } finally {
+      setSending(false);
     }
   };
 
+  const visibleListings = listings.filter(l =>
+    (region === "All" || l.region === region) &&
+    [l.commodityName, l.variety, l.cooperativeName, l.description].join(" ").toLowerCase().includes(search.trim().toLowerCase())
+  );
   const regions = [
     "All",
     "Oromia",
@@ -276,11 +296,21 @@ export default function MarketplacePage() {
               />
             </div>
 
+            <label className="text-xs font-semibold">Category
+              <select className="mt-2 block w-full rounded-xl border p-2" value={newCategory} onChange={e => setNewCategory(e.target.value as CommodityCategory)}>
+                {Object.entries(COMMODITY_CATEGORY_LABELS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              </select>
+            </label>
+            <label className="text-xs font-semibold">Zone<input className="mt-2 block w-full rounded-xl border p-2" required minLength={1} maxLength={80} value={newZone} onChange={e => setNewZone(e.target.value)} /></label>
+            <label className="text-xs font-semibold">Woreda<input className="mt-2 block w-full rounded-xl border p-2" required minLength={1} maxLength={80} value={newWoreda} onChange={e => setNewWoreda(e.target.value)} /></label>
+            <label className="text-xs font-semibold">Seller name<input className="mt-2 block w-full rounded-xl border p-2" required minLength={2} maxLength={80} value={newContactPerson} onChange={e => setNewContactPerson(e.target.value)} /></label>
+            <label className="text-xs font-semibold">Seller phone<input className="mt-2 block w-full rounded-xl border p-2" required minLength={7} maxLength={30} value={newPhone} onChange={e => setNewPhone(e.target.value)} /></label>
+            <label className="text-xs font-semibold">Harvest year<input className="mt-2 block w-full rounded-xl border p-2" required type="number" min="2020" max={new Date().getFullYear()} value={newHarvestYear} onChange={e => setNewHarvestYear(Number(e.target.value))} /></label>
             <div className="sm:col-span-3 space-y-1.5">
               <label className="text-xs font-semibold text-gray-700">Description</label>
               <textarea
                 rows={2}
-                value={newDescription}
+                minLength={10} maxLength={2000} value={newDescription}
                 onChange={(e) => setNewDescription(e.target.value)}
                 placeholder="Moisture content, warehouse silo location, bag quality..."
                 className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl p-3 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F] resize-none"
@@ -297,7 +327,7 @@ export default function MarketplacePage() {
                 Cancel
               </button>
               <button
-                type="submit"
+                type="submit" disabled={posting}
                 className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#2D6A4F] text-white hover:bg-[#1B4332] shadow-sm"
               >
                 Publish Lot
@@ -307,6 +337,15 @@ export default function MarketplacePage() {
         </div>
       )}
 
+      {inquiries.length > 0 && <details className="rounded-xl border border-stone-200 bg-white p-5">
+        <summary className="cursor-pointer font-semibold">Sent and received inquiries ({inquiries.length})</summary>
+        {inquiries.map(item => <article key={item.id} className="mt-3 border-t pt-3 text-sm">
+          <strong>{listings.find(l => l.id === item.listingId)?.commodityName || "Harvest lot"} · {item.status}</strong>
+          <p>{item.senderName} · {item.senderPhone}</p>
+          <p className="break-words">{item.message}</p>
+          {item.offeredPrice != null && <p>Offer · ETB {item.offeredPrice.toLocaleString()}</p>}
+        </article>)}
+      </details>}
       {/* Filter & Search Bar */}
       <div className="bg-white rounded-2xl p-4 border border-[#E5DFD3] shadow-sm flex flex-col sm:flex-row gap-3 items-center justify-between">
         <div className="relative w-full sm:w-80">
@@ -336,7 +375,7 @@ export default function MarketplacePage() {
 
       {/* Listings Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {listings.map((l) => (
+        {visibleListings.map((l) => (
           <div
             key={l.id}
             className="bg-white rounded-2xl p-6 border border-[#E5DFD3] shadow-sm hover:shadow-md transition-all flex flex-col justify-between space-y-4"
@@ -388,7 +427,7 @@ export default function MarketplacePage() {
               <div className="flex items-center gap-1.5 text-xs text-gray-500">
                 <MapPin className="h-3.5 w-3.5 text-[#2D6A4F] shrink-0" />
                 <span className="truncate">
-                  {l.region}, {l.zone} ({l.cooperativeName || "Union"})
+                  {l.region}, {l.zone} ({l.cooperativeName || l.contactPerson})
                 </span>
               </div>
             </div>
@@ -396,7 +435,7 @@ export default function MarketplacePage() {
             <div className="pt-3 border-t border-gray-100">
               <button
                 type="button"
-                onClick={() => setInquiryListing(l)}
+                onClick={() => { setInquiryError(""); setInquiryListing(l); }}
                 className="w-full flex items-center justify-center gap-2 text-xs font-semibold text-white bg-[#40916C] hover:bg-[#2D6A4F] py-2.5 rounded-xl transition-all shadow-sm"
               >
                 <Send className="h-3.5 w-3.5" />
@@ -432,16 +471,17 @@ export default function MarketplacePage() {
                 <CheckCircle2 className="h-10 w-10 text-[#2D6A4F] mx-auto" />
                 <h3 className="text-base font-bold text-gray-900">Inquiry Sent Successfully!</h3>
                 <p className="text-xs text-gray-500">
-                  The cooperative trade manager has received your notice.
+                  Your inquiry is now in the seller’s inbox.
                 </p>
               </div>
             ) : (
               <form onSubmit={handleSendInquiry} className="space-y-3">
+                {inquiryError && <p role="alert" className="text-red-800">{inquiryError}</p>}
                 <div>
                   <label className="text-xs font-semibold text-gray-700 block mb-1">Your Full Name / Company</label>
                   <input
                     type="text"
-                    value={buyerName}
+                    minLength={2} value={buyerName}
                     onChange={(e) => setBuyerName(e.target.value)}
                     placeholder="e.g. Al-Nour Grain Millers"
                     className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
@@ -454,7 +494,7 @@ export default function MarketplacePage() {
                     <label className="text-xs font-semibold text-gray-700 block mb-1">Phone Number</label>
                     <input
                       type="text"
-                      value={buyerPhone}
+                      minLength={7} maxLength={30} value={buyerPhone}
                       onChange={(e) => setBuyerPhone(e.target.value)}
                       placeholder="+251 9..."
                       className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
@@ -477,7 +517,7 @@ export default function MarketplacePage() {
                   <label className="text-xs font-semibold text-gray-700 block mb-1">Inquiry Message</label>
                   <textarea
                     rows={3}
-                    value={buyerMessage}
+                    minLength={5} maxLength={1000} value={buyerMessage}
                     onChange={(e) => setBuyerMessage(e.target.value)}
                     placeholder="Inquire on delivery schedule, payment terms, quality certificates..."
                     className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl p-3 text-xs text-gray-900 focus:outline-none focus:border-[#2D6A4F] resize-none"
@@ -486,10 +526,10 @@ export default function MarketplacePage() {
                 </div>
 
                 <button
-                  type="submit"
+                  type="submit" disabled={sending}
                   className="w-full bg-[#40916C] hover:bg-[#2D6A4F] text-white font-semibold py-3 rounded-xl text-xs transition-all shadow-md shadow-[#2D6A4F]/20"
                 >
-                  Transmit Inquiry to Cooperative
+                  {sending ? "Sending…" : "Send inquiry"}
                 </button>
               </form>
             )}

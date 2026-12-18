@@ -368,7 +368,7 @@ export const apiClient = {
 
     const res = await apiRequest<MarketplaceListing[]>(`/marketplace/listings${query}`);
     if (res.success && res.data) return res.data;
-    return [];
+    throw new Error(res.error?.message || 'Could not load listings.');
   },
 
   async getListing(id: string): Promise<MarketplaceListing | null> {
@@ -383,7 +383,7 @@ export const apiClient = {
       body: JSON.stringify(listing),
     });
     if (res.success && res.data) return res.data;
-    return null;
+    throw new Error(res.error?.message || 'Could not publish this listing.');
   },
 
   async deleteListing(id: string): Promise<boolean> {
@@ -688,7 +688,8 @@ export const apiClient = {
   // Marketplace Inquiry Management
   async getMarketplaceInquiries(): Promise<MarketplaceInquiry[]> {
     const res = await apiRequest<MarketplaceInquiry[]>('/marketplace/inquiries');
-    return res.success && res.data ? res.data : [];
+    if (!res.success) throw new Error('Could not load inquiries.');
+    return res.data || [];
   },
 
   async updateMarketplaceInquiryStatus(

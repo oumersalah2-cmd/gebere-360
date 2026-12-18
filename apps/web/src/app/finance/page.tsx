@@ -26,10 +26,11 @@ export default function FinanceDashboardPage() {
   const [financeData, setFinanceData] = useState<FinanceSummary | null>(null);
 
   // Filters
-  const [selectedCrop, setSelectedCrop] = useState("Teff");
   const [selectedFarm, setSelectedFarm] = useState("All");
-  const [selectedSeason, setSelectedSeason] = useState("Meher 2024");
-  const [trendRange, setTrendRange] = useState("Jan - June");
+  const year = new Date().getFullYear();
+  const [selectedSeason, setSelectedSeason] = useState(`Meher ${year}`);
+  const [refresh, setRefresh] = useState(0);
+  const [reportError, setReportError] = useState(false);
 
   // Segmented Card Tab: "expense" | "harvest"
   const [activeEntryTab, setActiveEntryTab] = useState<"expense" | "harvest">("expense");
@@ -57,42 +58,31 @@ export default function FinanceDashboardPage() {
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Fetch farms and initial finance telemetry
   useEffect(() => {
-    async function loadInitial() {
-      try {
-        const [farmList, fin] = await Promise.all([
-          apiClient.getFarms(),
-          apiClient.getFinanceSummary(),
-        ]);
-        setFarms(farmList);
-        if (farmList.length > 0) {
-          setExpenseFarmId(farmList[0].id);
-          setHarvestFarmId(farmList[0].id);
-        }
-        setFinanceData(fin);
-      } catch (err) {
-        console.error("Failed to load financial records", err);
+    apiClient.getFarms(true).then((items) => {
+      setFarms(items);
+      if (items.length) {
+        setExpenseFarmId(items[0].id);
+        setHarvestFarmId(items[0].id);
       }
-    }
-    loadInitial();
+    }).catch(() => setFormError("Could not load farms. Sign in and retry."));
   }, []);
 
-  // Refresh finance summary when filters change
   useEffect(() => {
-    async function refreshFinance() {
-      try {
-        const fin = await apiClient.getFinanceSummary(
-          selectedFarm !== "All" ? selectedFarm : undefined,
-          selectedSeason
-        );
-        setFinanceData(fin);
-      } catch (err) {
-        console.error("Failed to refresh finance telemetry", err);
-      }
-    }
-    refreshFinance();
-  }, [selectedFarm, selectedSeason]);
+    let current = true;
+    apiClient.getFinanceSummary(selectedFarm === "All" ? undefined : selectedFarm, selectedSeason)
+      .then((summary) => {
+        if (current) { setFinanceData(summary); setReportError(false); }
+      })
+      .catch(() => { if (current) setReportError(true); });
+    return () => { current = false; };
+  }, [selectedFarm, selectedSeason, refresh]);
+
+  function reloadReport() {
+    setReportError(false);
+    setFinanceData(null);
+    setRefresh(value => value + 1);
+  }
 
   // Derived KPI values with fallback to 0 (no hardcoded vanity numbers)
   const totalExpenses = financeData?.totalCost ?? 0;
@@ -128,12 +118,7 @@ export default function FinanceDashboardPage() {
         date: expenseDate || new Date().toISOString().split("T")[0],
       });
 
-      // Refresh real finance summary
-      const fin = await apiClient.getFinanceSummary(
-        selectedFarm !== "All" ? selectedFarm : undefined,
-        selectedSeason
-      );
-      setFinanceData(fin);
+      reloadReport();
       setFormSuccess(`Expense of ${val.toLocaleString()} ETB logged successfully!`);
       setAmount("");
       setExpenseNotes("");
@@ -177,12 +162,7 @@ export default function FinanceDashboardPage() {
         notes: harvestNotes || undefined,
       });
 
-      // Refresh real finance summary
-      const fin = await apiClient.getFinanceSummary(
-        selectedFarm !== "All" ? selectedFarm : undefined,
-        selectedSeason
-      );
-      setFinanceData(fin);
+      reloadReport();
       const estRev = qty * prc;
       setFormSuccess(`Harvest recorded: ${qty} ${harvestUnit} ${harvestCrop} (Revenue: ETB ${estRev.toLocaleString()})!`);
       setHarvestQuantity("");
@@ -225,7 +205,13 @@ export default function FinanceDashboardPage() {
             <select
               value={selectedFarm}
               aria-label="Filter by Farm"
-              onChange={(e) => setSelectedFarm(e.target.value)}
+              onChange={(e) => {
+                setSelectedFarm(e.target.value);
+                const id = e.target.value === "All" ? farms[0]?.id || "" : e.target.value;
+                setExpenseFarmId(id);
+                setHarvestFarmId(id);
+                reloadReport();
+              }}
               className="bg-transparent font-semibold text-[#1A1A2E] focus:outline-none cursor-pointer"
             >
               <option value="All">All Farms</option>
@@ -237,41 +223,26 @@ export default function FinanceDashboardPage() {
             </select>
           </div>
 
-          {/* Crop Selector */}
-          <div className="flex items-center bg-white border border-[#D8D2C4] rounded-xl px-3 py-1.5 text-xs shadow-sm">
-            <span className="text-gray-500 mr-2 font-medium">Crop</span>
-            <select
-              value={selectedCrop}
-              aria-label="Filter by Crop"
-              onChange={(e) => setSelectedCrop(e.target.value)}
-              className="bg-transparent font-semibold text-[#1A1A2E] focus:outline-none cursor-pointer"
-            >
-              <option value="Teff">Teff</option>
-              <option value="Coffee">Coffee</option>
-              <option value="Wheat">Wheat</option>
-              <option value="Barley">Barley</option>
-              <option value="Maize">Maize</option>
-            </select>
-          </div>
-
           {/* Season Selector */}
           <div className="flex items-center bg-white border border-[#D8D2C4] rounded-xl px-3 py-1.5 text-xs shadow-sm">
             <span className="text-gray-500 mr-2 font-medium">Season</span>
             <select
               value={selectedSeason}
               aria-label="Filter by Season"
-              onChange={(e) => setSelectedSeason(e.target.value)}
+              onChange={(e) => { setSelectedSeason(e.target.value); reloadReport(); }}
               className="bg-transparent font-semibold text-[#1A1A2E] focus:outline-none cursor-pointer"
             >
-              <option value="Meher 2024">Meher 2024</option>
-              <option value="Belg 2024">Belg 2024</option>
-              <option value="Meher 2023">Meher 2023</option>
+              {Array.from({ length: Math.max(4, year - 2022) }, (_, i) => year - i)
+                .flatMap(y => [`Meher ${y}`, `Belg ${y}`]).map(season => (
+                  <option key={season}>{season}</option>
+                ))}
             </select>
           </div>
         </div>
       </div>
 
-      {/* Row of 4 Real KPI Cards */}
+      {reportError ? <p role="alert" className="text-red-800">Report unavailable. <button className="underline" onClick={reloadReport}>Retry</button></p>
+        : !financeData ? <p role="status">Loading report…</p> : (
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
 
         {/* KPI 1: Total Expenses */}
@@ -287,15 +258,7 @@ export default function FinanceDashboardPage() {
               </span>
             </div>
           </div>
-          <div className="mt-4 h-10 w-full overflow-hidden">
-            <svg viewBox="0 0 100 25" className="w-full h-full stroke-red-500 fill-none" preserveAspectRatio="none">
-              <path
-                d="M 0 18 Q 20 8, 40 16 T 70 10 T 100 20"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-              />
-            </svg>
-          </div>
+
         </div>
 
         {/* KPI 2: Total Revenue */}
@@ -311,15 +274,7 @@ export default function FinanceDashboardPage() {
               </span>
             </div>
           </div>
-          <div className="mt-4 h-10 w-full overflow-hidden">
-            <svg viewBox="0 0 100 25" className="w-full h-full stroke-emerald-600 fill-none" preserveAspectRatio="none">
-              <path
-                d="M 0 20 Q 25 15, 50 18 T 80 6 T 100 4"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-              />
-            </svg>
-          </div>
+
         </div>
 
         {/* KPI 3: Net Profit */}
@@ -335,15 +290,7 @@ export default function FinanceDashboardPage() {
               </span>
             </div>
           </div>
-          <div className="mt-4 h-10 w-full overflow-hidden">
-            <svg viewBox="0 0 100 25" className={`w-full h-full fill-none ${netProfit >= 0 ? "stroke-[#1B4332]" : "stroke-red-500"}`} preserveAspectRatio="none">
-              <path
-                d="M 0 22 Q 25 20, 50 12 T 75 14 T 100 5"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-              />
-            </svg>
-          </div>
+
         </div>
 
         {/* KPI 4: Profit per Hectare */}
@@ -359,155 +306,30 @@ export default function FinanceDashboardPage() {
               </span>
             </div>
           </div>
-          <div className="mt-4 h-10 w-full overflow-hidden">
-            <svg viewBox="0 0 100 25" className="w-full h-full stroke-teal-600 fill-none" preserveAspectRatio="none">
-              <path
-                d="M 0 19 Q 30 16, 60 12 T 90 7 T 100 4"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-              />
-            </svg>
-          </div>
+
         </div>
 
       </div>
 
+      )}
+
       {/* Main Grid: Visual Breakdown on Left, Unified Record Entry Form on Right */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
-        {/* Left Column (8 cols): Charts & Trends */}
-        <div className="lg:col-span-8 space-y-6">
-
-          {/* Card: Expense Breakdown */}
-          <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 sm:p-7">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-base font-bold text-gray-900">
-                Expense Category Distribution
-              </h2>
-              <span className="text-xs text-gray-500">
-                {financeData?.expenseCount ?? 0} Recorded Incurred Costs
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center justify-center">
-
-              {/* Donut Chart 1 */}
-              <div className="flex flex-col items-center">
-                <div className="relative w-44 h-44">
-                  <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-                    <circle cx="50" cy="50" r="38" fill="none" stroke="#2D6A4F" strokeWidth="18" strokeDasharray="28 72" strokeDashoffset="0" />
-                    <circle cx="50" cy="50" r="38" fill="none" stroke="#8B5E3C" strokeWidth="18" strokeDasharray="24 76" strokeDashoffset="-28" />
-                    <circle cx="50" cy="50" r="38" fill="none" stroke="#D97706" strokeWidth="18" strokeDasharray="20 80" strokeDashoffset="-52" />
-                    <circle cx="50" cy="50" r="38" fill="none" stroke="#CA8A04" strokeWidth="18" strokeDasharray="15 85" strokeDashoffset="-72" />
-                    <circle cx="50" cy="50" r="38" fill="none" stroke="#0D9488" strokeWidth="18" strokeDasharray="13 87" strokeDashoffset="-87" />
-                  </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                    <span className="text-[10px] text-gray-400 font-semibold uppercase">Total</span>
-                    <span className="text-xs font-bold text-gray-800">100%</span>
-                  </div>
-                </div>
-
-                <div className="mt-4 flex flex-wrap justify-center gap-x-4 gap-y-1.5 text-xs text-gray-700">
-                  <span className="flex items-center gap-1.5 font-medium"><span className="h-2.5 w-2.5 rounded-full bg-[#2D6A4F]"></span>Seeds</span>
-                  <span className="flex items-center gap-1.5 font-medium"><span className="h-2.5 w-2.5 rounded-full bg-[#8B5E3C]"></span>Fertilizer</span>
-                  <span className="flex items-center gap-1.5 font-medium"><span className="h-2.5 w-2.5 rounded-full bg-[#D97706]"></span>Labor</span>
-                  <span className="flex items-center gap-1.5 font-medium"><span className="h-2.5 w-2.5 rounded-full bg-[#CA8A04]"></span>Land Prep</span>
-                  <span className="flex items-center gap-1.5 font-medium"><span className="h-2.5 w-2.5 rounded-full bg-[#0D9488]"></span>Protection</span>
-                </div>
+        <section className="lg:col-span-8 space-y-5 rounded-2xl border border-[#E5DFD3] bg-white p-6 shadow-sm">
+          <h2 className="text-lg font-bold text-[#1B4332]">Expense breakdown · {selectedSeason}</h2>
+          {financeData && !reportError && <>
+            <p className="text-sm text-gray-600">{financeData.expenseCount} expenses · {financeData.harvestCount} harvests · {financeData.cultivatedAreaHectares} ha</p>
+            {financeData.categoryBreakdown.filter(item => item.amount > 0).map(item => (
+              <div key={item.category}>
+                <div className="flex justify-between gap-2 text-sm font-semibold"><span>{item.label}</span><span>ETB {item.amount.toLocaleString()} · {item.percentage}%</span></div>
+                <div className="mt-2 h-3 rounded-full bg-stone-100"><div className="h-full rounded-full bg-[#2D6A4F]" style={{ width: item.percentage + "%" }} /></div>
               </div>
-
-              {/* Information Sidebox */}
-              <div className="bg-[#F5F0E8]/70 border border-[#E5DFD3] rounded-2xl p-5 space-y-3">
-                <span className="text-xs font-bold text-gray-800 block">
-                  Ethiopian Farm Economy Notes
-                </span>
-                <p className="text-xs text-gray-600 leading-relaxed">
-                  Inputs recorded in Gebere 360 are benchmarked against official wholesale market rates in Oromia.
-                  Fertilizer and certified seed allocations represent standard highland agronomic practice.
-                </p>
-                <div className="pt-2 border-t border-[#D8D2C4] flex items-center justify-between text-xs font-semibold text-[#1B4332]">
-                  <span>Cultivated Area:</span>
-                  <span>{financeData?.cultivatedAreaHectares ?? 0} ha</span>
-                </div>
-              </div>
-
-            </div>
-          </div>
-
-          {/* Card: Monthly Net Return Trend */}
-          <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 sm:p-7 space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-gray-900">
-                  Seasonal Revenue Trend
-                </h2>
-                <p className="text-xs text-gray-500">
-                  Trajectory of commodity lot returns throughout the season
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setTrendRange("Jan - June")}
-                  className={`px-3 py-1 text-xs font-bold rounded-lg transition-colors ${trendRange === "Jan - June" ? "bg-[#1B4332] text-white" : "bg-[#F5F0E8] text-gray-600 hover:bg-gray-200"
-                    }`}
-                >
-                  Meher Window
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTrendRange("Full Year")}
-                  className={`px-3 py-1 text-xs font-bold rounded-lg transition-colors ${trendRange === "Full Year" ? "bg-[#1B4332] text-white" : "bg-[#F5F0E8] text-gray-600 hover:bg-gray-200"
-                    }`}
-                >
-                  Belg Window
-                </button>
-              </div>
-            </div>
-
-            <div className="relative h-48 w-full pt-4">
-              <div className="absolute inset-0 flex flex-col justify-between text-[10px] text-gray-400 pointer-events-none pb-6">
-                <div className="border-b border-gray-100 flex justify-between"><span>50,000 ETB</span></div>
-                <div className="border-b border-gray-100 flex justify-between"><span>25,000 ETB</span></div>
-                <div className="border-b border-gray-100 flex justify-between"><span>10,000 ETB</span></div>
-                <div className="border-b border-gray-100 flex justify-between"><span>0 ETB</span></div>
-              </div>
-
-              <div className="h-full w-full pb-6 pl-14">
-                <svg viewBox="0 0 500 150" className="w-full h-full overflow-visible" preserveAspectRatio="none">
-                  <defs>
-                    <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stopColor="#2D6A4F" stopOpacity="0.3" />
-                      <stop offset="100%" stopColor="#2D6A4F" stopOpacity="0.0" />
-                    </linearGradient>
-                  </defs>
-                  <path
-                    d="M 0 145 C 80 120, 150 110, 200 95 C 260 70, 320 20, 380 40 C 430 55, 470 30, 500 15 L 500 150 L 0 150 Z"
-                    fill="url(#revenueGrad)"
-                  />
-                  <path
-                    d="M 0 145 C 80 120, 150 110, 200 95 C 260 70, 320 20, 380 40 C 430 55, 470 30, 500 15"
-                    fill="none"
-                    stroke="#1B4332"
-                    strokeWidth="3.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
-
-              <div className="absolute bottom-0 left-14 right-0 flex justify-between text-[11px] font-medium text-gray-500 pt-1">
-                <span>Month 1</span>
-                <span>Month 2</span>
-                <span>Month 3</span>
-                <span>Month 4</span>
-                <span>Month 5</span>
-                <span>Harvest Window</span>
-              </div>
-            </div>
-          </div>
-
-        </div>
+            ))}
+            {!financeData.expenseCount && <p>No expenses recorded for this selection.</p>}
+            <p className="border-t pt-4 text-sm">Cost per hectare · ETB {financeData.costPerHectare.toLocaleString()}</p>
+          </>}
+        </section>
 
         {/* Right Column (4 cols): Accessible Record Entry (Segmented Switcher) */}
         <div className="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 sm:p-7 space-y-5">
@@ -603,7 +425,7 @@ export default function FinanceDashboardPage() {
                     <option value="Fertilizer">Fertilizer (DAP / Urea / NPS)</option>
                     <option value="Seeds">Certified Seeds</option>
                     <option value="Labor">Agricultural Labor</option>
-                    <option value="Land Prep">Land Prep / Tractor Rental</option>
+                    <option value="Land Preparation">Land Prep / Tractor Rental</option>
                     <option value="Crop Protection">Crop Protection</option>
                     <option value="Equipment Rental">Equipment Rental</option>
                     <option value="Irrigation">Irrigation / Fuel</option>
@@ -738,7 +560,7 @@ export default function FinanceDashboardPage() {
                       className="w-full bg-white border border-gray-300 rounded-xl px-3.5 py-2.5 text-sm text-gray-900 appearance-none pr-8 focus:outline-none focus:border-[#2D6A4F] focus:ring-1 focus:ring-[#2D6A4F]"
                     >
                       <option value="Quintals">Quintals (100kg)</option>
-                      <option value="Kilograms">Kilograms (kg)</option>
+                      <option value="kg">Kilograms (kg)</option>
                       <option value="Bags">Bags / Sacks</option>
                     </select>
                     <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />

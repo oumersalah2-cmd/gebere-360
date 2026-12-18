@@ -16,8 +16,6 @@ import {
   ExternalLink,
   ChevronRight,
   RefreshCw,
-  PhoneCall,
-  UserCheck,
   Image as ImageIcon,
   Trash2,
   ScanLine,
@@ -109,12 +107,6 @@ export default function GebereVisionAIPage() {
   const [cropProtectionGuidance, setCropProtectionGuidance] = useState<CropProtectionGuidanceResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [history, setHistory] = useState<DiagnosisHistoryItem[]>([]);
-
-  // Escalation Modal
-  const [showEscalateModal, setShowEscalateModal] = useState(false);
-  const [farmerPhone, setFarmerPhone] = useState("+251 91 123 4567");
-  const [escalateSuccess, setEscalateSuccess] = useState(false);
-  const [escalating, setEscalating] = useState(false);
 
   // Load All-Ethiopia Regions on Mount
   useEffect(() => {
@@ -212,12 +204,7 @@ export default function GebereVisionAIPage() {
           source,
         });
 
-        if (
-          !observedSymptoms ||
-          observedSymptoms === "Yellow-orange powdery pustules under leaves with chlorosis"
-        ) {
-          setObservedSymptoms(`Inspecting ${selectedCrop} leaf for visible foliar discoloration, rust pustules, or lesions.`);
-        }
+        setObservedSymptoms("");
       };
       img.src = e.target?.result as string;
     };
@@ -286,21 +273,13 @@ export default function GebereVisionAIPage() {
     setDiagnosisResult(null);
     setCropProtectionGuidance(null);
 
-    // Multi-phase feedback for farmer transparency
-    setAnalysisPhase("Calibrating leaf lighting & chlorophyll spectrum...");
-    const t1 = setTimeout(() => {
-      setAnalysisPhase("Analyzing foliar morphology & identifying pathogen pustules...");
-    }, 600);
-    const t2 = setTimeout(() => {
-      setAnalysisPhase("Correlating against EIAR & CABI diagnostic knowledge bases...");
-    }, 1300);
-
+    setAnalysisPhase(isCustomPhoto ? "Requesting photo analysis…" : "Checking reported symptoms…");
     try {
       const res = await apiClient.diagnoseCrop({
         crop: selectedCrop,
         region: selectedRegion,
         zone: selectedZone,
-        imageUrl: uploadedImagePreview,
+        imageUrl: isCustomPhoto ? uploadedImagePreview : undefined,
         observedSymptoms,
       });
 
@@ -313,7 +292,7 @@ export default function GebereVisionAIPage() {
         setHistory((prev) => [enrichedResult, ...prev.slice(0, 9)]);
 
         // Fetch verified MoA-registered crop protection products matching this crop & disease
-        if (enrichedResult.status !== "healthy") {
+        if (enrichedResult.method === "image" && enrichedResult.status !== "healthy") {
           apiClient
             .getCropProtectionGuidance(enrichedResult.crop, enrichedResult.diseaseName)
             .then((guidance) => setCropProtectionGuidance(guidance))
@@ -322,8 +301,8 @@ export default function GebereVisionAIPage() {
 
         // Dispatch real notification to header bell
         addNotification({
-          title: `AI Diagnosis: ${enrichedResult.diseaseName}`,
-          message: `${selectedCrop} leaf analyzed in ${selectedZone}, ${selectedRegion} (${enrichedResult.confidenceScore}% confidence).`,
+          title: `Crop check: ${enrichedResult.diseaseName}`,
+          message: `${selectedCrop} · ${enrichedResult.method === "image" ? "Photo analysis" : "Symptom reference"} · ${selectedZone}, ${selectedRegion}`,
           type: "diagnosis",
           link: "/gebere-vision-ai",
         });
@@ -334,43 +313,8 @@ export default function GebereVisionAIPage() {
       console.error("Diagnosis error", err);
       setErrorMessage(err instanceof Error ? err.message : "Failed to complete AI diagnosis. Please check network connection.");
     } finally {
-      clearTimeout(t1);
-      clearTimeout(t2);
       setAnalyzing(false);
       setAnalysisPhase("");
-    }
-  };
-
-  const handleRequestExpert = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!diagnosisResult) return;
-    setEscalating(true);
-
-    try {
-      await apiClient.requestExpertEscalation({
-        diagnosisId: diagnosisResult.id,
-        crop: diagnosisResult.crop,
-        location: `${selectedZone}, ${selectedRegion}`,
-        contactPhone: farmerPhone,
-        notes: `Urgent agronomist verification requested for ${diagnosisResult.diseaseName} (${diagnosisResult.severity} Severity).`,
-      });
-      setEscalateSuccess(true);
-
-      // Dispatch real notification to header bell
-      addNotification({
-        title: "Agronomist Escalation Dispatched",
-        message: `Field visit requested for ${diagnosisResult.diseaseName} in ${selectedZone}, ${selectedRegion}.`,
-        type: "system",
-        link: "/gebere-vision-ai",
-      });
-      setTimeout(() => {
-        setEscalateSuccess(false);
-        setShowEscalateModal(false);
-      }, 2500);
-    } catch (err) {
-      console.error("Escalation failed", err);
-    } finally {
-      setEscalating(false);
     }
   };
 
@@ -394,8 +338,8 @@ export default function GebereVisionAIPage() {
             Gebere Vision AI
           </h1>
           <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed font-sans">
-            Specialized computer-vision crop pathology assistant for Ethiopian farmers.
-            Calibrated against Ethiopian Institute of Agricultural Research (EIAR) and CABI Plantwise diagnostics.
+            Choose a symptom example for reference guidance. Uploaded photos require a connected vision provider.
+            Confirm any suspected disease with a local agricultural expert.
           </p>
 
           {/* Safety & Non-Prescription Advisory */}
@@ -501,7 +445,7 @@ export default function GebereVisionAIPage() {
               <div className="flex items-center justify-between">
                 <label className="text-xs font-bold text-gray-800 flex items-center gap-1.5">
                   <ImageIcon className="h-4 w-4 text-[#2D6A4F]" />
-                  <span>Selected Leaf Specimen for Neural Analysis</span>
+                  <span>Crop preview</span>
                 </label>
                 {isCustomPhoto && (
                   <button
@@ -531,7 +475,7 @@ export default function GebereVisionAIPage() {
                         <RefreshCw className="h-5 w-5 animate-spin text-emerald-400" />
                         <div className="text-left">
                           <div className="text-xs font-extrabold tracking-wide uppercase text-white">
-                            Neural Vision Scanning Active
+                            Checking crop
                           </div>
                           <div className="text-[11px] text-emerald-300 font-mono">
                             {analysisPhase || "Scanning foliar tissue..."}
@@ -648,7 +592,7 @@ export default function GebereVisionAIPage() {
             {/* Quick-Pick Sample Leaf Images */}
             <div className="space-y-2 pt-2">
               <label className="text-xs font-bold text-gray-700 block">
-                Or Select From Verified EIAR Diagnostic Samples
+                Symptom examples · photos are illustrative
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 {SAMPLE_FIELD_IMAGES.map((s) => (
@@ -711,12 +655,12 @@ export default function GebereVisionAIPage() {
               {analyzing ? (
                 <>
                   <RefreshCw className="h-4 w-4 animate-spin" />
-                  <span>Scanning with Gebere Vision AI Neural Models...</span>
+                  <span>Checking crop…</span>
                 </>
               ) : (
                 <>
                   <Sparkles className="h-4 w-4" />
-                  <span>Run AI Disease Analysis</span>
+                  <span>{isCustomPhoto ? "Analyze photo" : "Check symptoms"}</span>
                 </>
               )}
             </button>
@@ -738,7 +682,7 @@ export default function GebereVisionAIPage() {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex flex-col justify-between p-3.5">
                   <div className="flex items-center justify-between">
                     <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-lg border border-white/20">
-                      AI Diagnosed Specimen: {diagnosisResult.crop}
+                      Crop: {diagnosisResult.crop}
                     </span>
                     <span
                       className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold shadow-sm ${
@@ -763,7 +707,7 @@ export default function GebereVisionAIPage() {
                       <span>{diagnosisResult.diseaseName}</span>
                     </div>
                     <div className="text-[10px] text-gray-300 font-mono mt-0.5">
-                      EIAR Confidence: {diagnosisResult.confidenceScore}% • {selectedZone}, {selectedRegion}
+                      {diagnosisResult.method === "image" ? "Photo analysis" : "Symptom reference"} • {selectedZone}, {selectedRegion}
                     </div>
                   </div>
                 </div>
@@ -796,31 +740,10 @@ export default function GebereVisionAIPage() {
                 </span>
               </div>
 
-              {/* Confidence & Reliability Context */}
-              <div className="bg-[#F5F0E8] rounded-2xl p-4 border border-[#E5DFD3] space-y-2.5">
-                <div className="flex justify-between items-center text-xs">
-                  <span className="font-bold text-[#1B4332]">AI Match Likelihood</span>
-                  <span className="font-extrabold text-base text-[#2D6A4F]">
-                    {diagnosisResult.confidenceScore}%
-                  </span>
-                </div>
-                <div className="w-full bg-gray-200 h-2.5 rounded-full overflow-hidden">
-                  <div
-                    className="bg-[#2D6A4F] h-full rounded-full transition-all duration-700"
-                    style={{ width: `${diagnosisResult.confidenceScore}%` }}
-                  ></div>
-                </div>
-
-                {/* Explicit Uncertainty Advisory */}
-                <div className="pt-1.5 border-t border-gray-200/80 text-[11px] text-gray-700 leading-relaxed">
-                  <span className="font-bold text-gray-900">Field Scout Advisory: </span>
-                  This score indicates visual pattern similarity with historical reference datasets. Under real field conditions, foliar symptoms can overlap between fungal pathogens, viral complexes, and soil deficiencies. <strong>Always confirm diagnoses with your Kebele Development Agent (DA) before purchasing chemical inputs.</strong>
-                </div>
-
-                <div className="text-[10px] text-gray-500 flex justify-between pt-0.5">
-                  <span>Location: {selectedZone}, {selectedRegion}</span>
-                  <span>Model: EIAR/CABI v2.4 (Pilot Advisory)</span>
-                </div>
+              <div role="status" className="rounded-2xl bg-[#F5F0E8] p-4 text-sm">
+                {diagnosisResult.method === "image"
+                  ? "Preliminary AI photo assessment. Confirm with a local agronomist."
+                  : "Possible symptom match only. No photograph was analyzed. Confirm with a local agronomist."}
               </div>
 
               {/* Quarantine Alert Warning if Critical */}
@@ -880,7 +803,7 @@ export default function GebereVisionAIPage() {
               )}
 
               {/* Verified Agricultural Medicines & Crop Protection Integration */}
-              {diagnosisResult.status !== "healthy" && (
+              {diagnosisResult.method === "image" && diagnosisResult.status !== "healthy" && (
                 <div className="space-y-3 pt-3 border-t border-gray-100">
                   <div className="flex items-center justify-between">
                     <h4 className="text-xs font-bold text-gray-900 uppercase tracking-wide flex items-center gap-1.5">
@@ -957,15 +880,7 @@ export default function GebereVisionAIPage() {
 
               {/* Action Buttons */}
               <div className="pt-2 space-y-2.5">
-                <button
-                  type="button"
-                  onClick={() => setShowEscalateModal(true)}
-                  className="w-full flex items-center justify-center gap-2 bg-[#1B4332] hover:bg-[#2D6A4F] text-white font-bold py-3 rounded-xl text-xs transition-all shadow-sm"
-                >
-                  <PhoneCall className="h-3.5 w-3.5" />
-                  <span>Request Woreda Agronomist Field Visit</span>
-                </button>
-
+                <p className="text-sm">Contact your local Woreda extension office directly for a field visit.</p>
                 <a
                   href="https://t.me/gebere_vision_bot"
                   target="_blank"
@@ -985,18 +900,9 @@ export default function GebereVisionAIPage() {
                 <Sparkles className="h-8 w-8" />
               </div>
               <h3 className="text-base font-bold text-gray-900">
-                AI Diagnostic Scan Ready
+                Review your crop
               </h3>
-              <p className="text-xs text-gray-500 leading-relaxed max-w-xs mx-auto">
-                Select your crop, region, and upload a leaf photograph on the left panel, then press &quot;Run AI Disease Analysis&quot;.
-              </p>
-              <div className="pt-4 border-t border-gray-100 flex items-center justify-center gap-4 text-[11px] text-gray-400">
-                <span>⚡ Instant Analysis</span>
-                <span>•</span>
-                <span>🔬 EIAR Calibrated</span>
-                <span>•</span>
-                <span>🌱 100% Deterministic</span>
-              </div>
+              <p className="text-sm text-gray-600">Select a crop and enter symptoms, or upload a photo for image analysis when available.</p>
             </div>
           )}
 
@@ -1033,7 +939,7 @@ export default function GebereVisionAIPage() {
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
               <Clock className="h-4 w-4 text-[#2D6A4F]" />
-              <span>Recent AI Field Diagnostic Scans ({history.length})</span>
+              <span>Recent crop checks ({history.length})</span>
             </h3>
             <span className="text-xs text-gray-400 font-sans">Synced with Regional Field Database</span>
           </div>
@@ -1060,7 +966,7 @@ export default function GebereVisionAIPage() {
                     {item.diseaseName || item.diseaseIdentified || "Diagnostic Scan"}
                   </div>
                   <div className="text-[10px] text-gray-500">
-                    {item.crop} • {item.region || "Ethiopia"} • {item.confidenceScore || item.confidence || 95}%
+                    {item.crop} • {item.region || "Ethiopia"}
                   </div>
                 </div>
                 <span
@@ -1074,60 +980,6 @@ export default function GebereVisionAIPage() {
                 </span>
               </div>
             ))}
-          </div>
-        </div>
-      )}
-
-      {/* Escalation to Extension Agronomist Modal */}
-      {showEscalateModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 space-y-4 shadow-2xl relative animate-fade-in">
-            <div className="flex items-center gap-2.5 text-[#1B4332]">
-              <UserCheck className="h-5 w-5 text-[#2D6A4F]" />
-              <h3 className="text-base font-bold text-gray-900">Request Agronomist Assistance</h3>
-            </div>
-
-            <p className="text-xs text-gray-600 leading-relaxed">
-              We will forward your diagnosis report for <strong>{diagnosisResult?.diseaseName}</strong> to the
-              nearest Woreda Agricultural Extension Office in <strong>{selectedZone}, {selectedRegion}</strong>.
-            </p>
-
-            {escalateSuccess && (
-              <div className="bg-emerald-50 border border-emerald-200 text-[#1B4332] text-xs font-bold p-3 rounded-xl flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#2D6A4F]" />
-                <span>Request dispatched to local Extension Agronomist!</span>
-              </div>
-            )}
-
-            <form onSubmit={handleRequestExpert} className="space-y-3">
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-gray-700">Farmer Phone Number</label>
-                <input
-                  type="text"
-                  value={farmerPhone}
-                  onChange={(e) => setFarmerPhone(e.target.value)}
-                  className="w-full bg-[#F5F0E8] border border-gray-300 rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
-                  required
-                />
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowEscalateModal(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-100"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={escalating}
-                  className="bg-[#2D6A4F] hover:bg-[#1B4332] text-white px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-sm"
-                >
-                  {escalating ? "Dispatching..." : "Submit Dispatch Request"}
-                </button>
-              </div>
-            </form>
           </div>
         </div>
       )}
