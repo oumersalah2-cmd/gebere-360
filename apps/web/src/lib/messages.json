@@ -632,5 +632,14 @@
   "No clear assessment. Upload a sharp, well-lit close-up of the affected plant.": ["Bu’aan ifa miti. Suuraa ifaa dhihootti kaafame olkaa’i.", "ግልጽ ውጤት የለም። በቂ ብርሃን ያለው የቅርብ ፎቶ ይስቀሉ።"],
   "No clear symptom match. Describe the visible signs or seek a field assessment.": ["Mallattoon wal simu hin argamne. Ibsa dabali ykn ogeessa gaafadhu.", "ተዛማጅ ምልክት አልተገኘም። ተጨማሪ ይግለጹ ወይም የማሳ ግምገማ ይጠይቁ።"],
   "Could not reach the Node.js API server.": ["Tajaajilatti wal qunnamuu hin dandeenye.", "አገልግሎቱን ማግኘት አልተቻለም።"],
-  "of total seasonal spend": ["baasii waqtii waliigalaa keessaa", "ከወቅቱ ጠቅላላ ወጪ"]
+  "of total seasonal spend": ["baasii waqtii waliigalaa keessaa", "ከወቅቱ ጠቅላላ ወጪ"],
+  "Delete plot": ["Lafa haqi", "ማሳውን ይሰርዙ"],
+  "This cannot be undone.": ["Kun gara duubaatti hin deebi’u.", "ይህን መቀልበስ አይቻልም።"],
+  "Pre-harvest interval": ["Yeroo haamaa dura eegamu", "ከመከር በፊት የሚጠበቅ ጊዜ"],
+  "days": ["guyyoota", "ቀናት"],
+  "Expense recorded": ["Baasiin galmaa’eera", "ወጪ ተመዝግቧል"],
+  "Harvest recorded": ["Oomishni galmaa’eera", "ምርት ተመዝግቧል"],
+  "Revenue": ["Galii", "ገቢ"],
+  "Jimma": ["Jimmaa", "ጅማ"],
+  "Maize rust (type uncertain)": ["Waagii boqqolloo (gosti hin mirkanoofne)", "የበቆሎ ዝገት (ዓይነቱ አልተረጋገጠም)"]
 }

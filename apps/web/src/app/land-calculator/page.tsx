@@ -118,7 +118,7 @@ export default function LandCalculatorPage() {
     const w = parseFloat(widthInput);
 
     if (isNaN(l) || l <= 0 || isNaN(w) || w <= 0) {
-      alert("Please enter positive, valid length and width dimensions.");
+      alert(copy("Please enter positive, valid length and width dimensions."));
       return;
     }
 
@@ -132,7 +132,7 @@ export default function LandCalculatorPage() {
       setCalculationResult(res);
       setSaveError(null);
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Calculation failed");
+      alert(copy(err instanceof Error ? err.message : "Calculation failed"));
     }
   };
 
@@ -179,7 +179,7 @@ export default function LandCalculatorPage() {
   };
 
   const handleDeletePlot = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete plot "${name}"? This action cannot be undone.`)) {
+    if (!confirm(`${copy("Delete plot")} "${name}"? ${copy("This cannot be undone.")}`)) {
       return;
     }
     try {
@@ -187,10 +187,10 @@ export default function LandCalculatorPage() {
       if (success) {
         setSavedPlots((prev) => prev.filter((p) => p.id !== id));
       } else {
-        alert("Could not delete plot. Please try again.");
+        alert(copy("Could not delete plot. Please try again."));
       }
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Failed to delete plot.");
+      alert(copy(err instanceof Error ? err.message : "Failed to delete plot."));
     }
   };
 
@@ -217,10 +217,10 @@ export default function LandCalculatorPage() {
         setSavedPlots((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
         setEditingPlot(null);
       } else {
-        alert("Could not update plot.");
+        alert(copy("Could not update plot."));
       }
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Failed to update plot.");
+      alert(copy(err instanceof Error ? err.message : "Failed to update plot."));
     } finally {
       setEditLoading(false);
     }
@@ -406,7 +406,7 @@ export default function LandCalculatorPage() {
             {saveError && (
               <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700">
                 <AlertCircle className="h-4 w-4 text-red-500 flex-shrink-0" />
-                <span>{saveError}</span>
+                <span>{copy(saveError)}</span>
               </div>
             )}
 

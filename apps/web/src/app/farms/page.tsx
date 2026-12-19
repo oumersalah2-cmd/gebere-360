@@ -183,17 +183,17 @@ export default function MyFarmPage() {
         setFarmPlots((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
         setEditingPlot(null);
       } else {
-        alert("Could not update plot.");
+        alert(copy("Could not update plot."));
       }
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Failed to update plot.");
+      alert(copy(err instanceof Error ? err.message : "Failed to update plot."));
     } finally {
       setEditLoading(false);
     }
   };
 
   const handleDeletePlot = async (id: string, name: string) => {
-    if (!confirm(`Are you sure you want to delete plot "${name}"? This action cannot be undone.`)) {
+    if (!confirm(`${copy("Delete plot")} "${name}"? ${copy("This cannot be undone.")}`)) {
       return;
     }
     try {
@@ -201,10 +201,10 @@ export default function MyFarmPage() {
       if (success) {
         setFarmPlots((prev) => prev.filter((p) => p.id !== id));
       } else {
-        alert("Could not delete plot.");
+        alert(copy("Could not delete plot."));
       }
     } catch (err: unknown) {
-      alert(err instanceof Error ? err.message : "Failed to delete plot.");
+      alert(copy(err instanceof Error ? err.message : "Failed to delete plot."));
     }
   };
 
@@ -232,7 +232,7 @@ export default function MyFarmPage() {
         {saveError && (
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-100 text-red-800 text-xs font-semibold animate-fade-in">
             <AlertCircle className="h-4 w-4 text-red-600" />
-            <span>{saveError}</span>
+            <span>{copy(saveError)}</span>
           </div>
         )}
       </div>

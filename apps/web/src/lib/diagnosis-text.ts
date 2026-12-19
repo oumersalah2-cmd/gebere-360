@@ -1,0 +1,23 @@
+import type { Language } from "./i18n";
+
+// Keep canonical catalogue keys untouched. Localize aliases in generated prose too.
+const terms: [RegExp, string, string][] = [
+  [/\b(?:maize|corn) rust \(type uncertain\)/gi, "Waagii boqqolloo (gosti hin mirkanoofne)", "የበቆሎ ዝገት (ዓይነቱ አልተረጋገጠም)"],
+  [/\b(?:maize |corn )?common (?:maize |corn )?rust\b/gi, "Waagii baramaa", "የተለመደ ዝገት"],
+  [/\bsouthern (?:maize |corn )?rust\b/gi, "Waagii kibbaa", "የደቡብ ዝገት"],
+  [/\b(?:maize |corn )?gr[ae]y leaf spot(?: of maize)?\b/gi, "Tuqaa daalacha baalaa", "ግራጫ የቅጠል ነጠብጣብ"],
+  [/\bnorthern (?:corn |maize )?leaf blight\b/gi, "Gubaa baala boqqolloo kaabaa", "የሰሜን በቆሎ ቅጠል ቃጠሎ"],
+  [/\b(?:maize|corn) rust\b/gi, "Waagii boqqolloo", "የበቆሎ ዝገት"],
+  [/\bpustules?\b/gi, "dhiita’uu xixiqqaa", "ትንንሽ እብጠቶች"],
+  [/\blesions?\b/gi, "madaa", "ቁስሎች"],
+  [/\bfungicides?\b/gi, "qoricha fangasii", "ፀረ ፈንገስ"],
+  [/\bcrop rotation\b/gi, "midhaan wal jijjiiranii facaasuu", "ሰብል ማፈራረቅ"],
+];
+
+export function diagnosisText(value: string, language: Language) {
+  if (language === "en") return value;
+  for (const [pattern, om, am] of terms) {
+    value = value.replace(pattern, language === "om" ? om : am);
+  }
+  return value;
+}

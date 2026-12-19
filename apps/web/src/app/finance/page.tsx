@@ -120,7 +120,7 @@ export default function FinanceDashboardPage() {
       });
 
       reloadReport();
-      setFormSuccess(`Expense of ${val.toLocaleString()} ETB logged successfully!`);
+      setFormSuccess(`${copy("Expense recorded")} · ${val.toLocaleString()} ${copy("ETB")}`);
       setAmount("");
       setExpenseNotes("");
       setTimeout(() => setFormSuccess(null), 3500);
@@ -165,7 +165,7 @@ export default function FinanceDashboardPage() {
 
       reloadReport();
       const estRev = qty * prc;
-      setFormSuccess(`Harvest recorded: ${qty} ${harvestUnit} ${harvestCrop} (Revenue: ETB ${estRev.toLocaleString()})!`);
+      setFormSuccess(`${copy("Harvest recorded")} · ${qty} ${copy(harvestUnit)} ${copy(harvestCrop)} · ${copy("Revenue")} ${copy("ETB")} ${estRev.toLocaleString()}`);
       setHarvestQuantity("");
       setHarvestPrice("");
       setHarvestBuyer("");
@@ -371,14 +371,14 @@ export default function FinanceDashboardPage() {
           {formSuccess && (
             <div className="bg-emerald-50 border border-emerald-200 text-[#1B4332] text-xs font-semibold p-3 rounded-xl flex items-center gap-2 animate-fade-in">
               <CheckCircle2 className="h-4 w-4 text-[#2D6A4F] shrink-0" />
-              <span>{formSuccess}</span>
+              <span>{copy(formSuccess)}</span>
             </div>
           )}
 
           {formError && (
             <div className="bg-red-50 border border-red-200 text-red-800 text-xs font-semibold p-3 rounded-xl flex items-center gap-2 animate-fade-in">
               <AlertCircle className="h-4 w-4 text-red-600 shrink-0" />
-              <span>{formError}</span>
+              <span>{copy(formError)}</span>
             </div>
           )}
 

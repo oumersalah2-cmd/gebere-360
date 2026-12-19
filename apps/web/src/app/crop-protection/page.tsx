@@ -1189,7 +1189,7 @@ export default function CropProtectionPage() {
               <form onSubmit={handleCreateListing} className="space-y-3.5 text-xs">
                 {newListingError && (
                   <div className="bg-red-50 text-red-700 p-2.5 rounded-xl border border-red-200">
-                    {newListingError}
+                    {copy(newListingError)}
                   </div>
                 )}
 

@@ -484,7 +484,7 @@ export default function MarketplacePage() {
               </div>
             ) : (
               <form onSubmit={handleSendInquiry} className="space-y-3">
-                {inquiryError && <p role="alert" className="text-red-800">{inquiryError}</p>}
+                {inquiryError && <p role="alert" className="text-red-800">{copy(inquiryError)}</p>}
                 <div>
                   <label className="text-xs font-semibold text-gray-700 block mb-1">{copy("Your Full Name / Company")}</label>
                   <input

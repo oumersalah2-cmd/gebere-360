@@ -125,7 +125,7 @@ function Editor({
             onClick={async () => {
               if (
                 !confirm(
-                  'Share this plot boundary and sample ID with the soil provider? Map estimates are not laboratory measurements.',
+                  copy('Share this plot boundary and sample ID with the soil provider? Map estimates are not laboratory measurements.'),
                 )
               )
                 return;
@@ -266,7 +266,7 @@ function Editor({
           <button
             type="button"
             onClick={() => {
-              if (window.confirm('Delete this plan, soil review and any pre-order?'))
+              if (window.confirm(copy('Delete this plan, soil review and any pre-order?')))
                 void submit({
                   action: 'cancel',
                   id: plan.id,

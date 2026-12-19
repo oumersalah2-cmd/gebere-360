@@ -27,3 +27,15 @@ it('only preserves small JPEGs without extra metadata', () => {
   assert.ok(!plainJpeg(jpeg('', 'trailing')));
   assert.ok(!plainJpeg('data:image/png;base64,abc'));
 });
+
+import { diagnosisText } from '../lib/diagnosis-text.ts';
+it('translates embedded maize aliases while preserving uncertainty and scientific names', () => {
+  const sample = 'Gray Leaf Spot, common rust (Puccinia sorghi), Northern corn leaf blight, Maize rust (type uncertain)';
+  assert.equal(diagnosisText(sample, 'en'), sample);
+  for (const lang of ['am','om']) {
+    const output = diagnosisText(sample, lang);
+    assert.doesNotMatch(output, /spot|rust|blight|uncertain/i);
+    assert.match(output, /Puccinia sorghi/);
+    assert.match(output, lang === 'om' ? /hin mirkanoofne/ : /አልተረጋገጠም/);
+  }
+});

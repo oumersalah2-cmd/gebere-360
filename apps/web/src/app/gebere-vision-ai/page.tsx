@@ -1,4 +1,5 @@
 "use client";
+import { diagnosisText } from "@/lib/diagnosis-text";
 import { plainJpeg } from "@/lib/photo";
 import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect, useRef } from "react";
@@ -70,6 +71,7 @@ const SYMPTOM_EXAMPLES: SymptomExample[] = [
 export default function GebereVisionAIPage() {
   const copy = useCopy();
   const { language, addNotification } = useApp();
+  const localize = (value: string) => diagnosisText(copy(value), language);
   const t = translations[language] || translations.en;
   // Cascading Location (All Ethiopia)
   const [regions, setRegions] = useState<EthiopiaRegionSummary[]>([]);
@@ -296,8 +298,8 @@ export default function GebereVisionAIPage() {
 
         // Dispatch real notification to header bell
         addNotification({
-          title: `${copy("Crop assessment")}: ${enrichedResult.localizedName || copy(enrichedResult.diseaseName)}`,
-          message: `${copy(selectedCrop)} · ${copy(enrichedResult.method === "image" ? "Photo analysis" : "Symptom reference")} · ${[selectedZone, copy(selectedRegion)].filter(Boolean).join(", ")}`,
+          title: `${copy("Crop assessment")}: ${localize(enrichedResult.localizedName || enrichedResult.diseaseName)}`,
+          message: `${copy(selectedCrop)} · ${copy(enrichedResult.method === "image" ? "Photo analysis" : "Symptom reference")} · ${[copy(selectedZone), copy(selectedRegion)].filter(Boolean).join(", ")}`,
           type: "diagnosis",
           link: "/gebere-vision-ai",
         });
@@ -358,7 +360,7 @@ export default function GebereVisionAIPage() {
             {photoMode ? <>
               {isCustomPhoto ? <div className="photo-preview">
                 <NextImage unoptimized width={960} height={600} src={uploadedImagePreview} alt={copy("Selected crop for analysis")}/>
-                <div><span>{photoName}</span>
+                <div><span>{copy(photoName)}</span>
                 <button type="button" onClick={clearInput}><Trash2 size={16}/> {tr("Remove","Haqi","አስወግድ")}</button></div>
               </div> :
               <div onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}
@@ -491,7 +493,7 @@ export default function GebereVisionAIPage() {
           {diagnosisResult ? (
             <div className="bg-white rounded-3xl shadow-md border border-[#E5DFD3] p-6 sm:p-7 space-y-5 animate-fade-in">
               
-              <p className="text-sm font-semibold text-[#306044]">{copy(diagnosisResult.crop)} · {copy(diagnosisResult.method === "image" ? "Photo analysis" : "Symptom reference")} · {[selectedZone, selectedRegion].filter(Boolean).join(", ")}</p>
+              <p className="text-sm font-semibold text-[#306044]">{copy(diagnosisResult.crop)} · {copy(diagnosisResult.method === "image" ? "Photo analysis" : "Symptom reference")} · {[copy(selectedZone), copy(selectedRegion)].filter(Boolean).join(", ")}</p>
               {/* Status Header */}
               <div className="flex items-start justify-between">
                 <div>
@@ -499,10 +501,10 @@ export default function GebereVisionAIPage() {
                     {copy("Preliminary assessment")}
                   </span>
                   <h3 className="text-xl font-extrabold text-[#1A1A2E] mt-0.5">
-                    {diagnosisResult.localizedName || copy(diagnosisResult.diseaseName)}
+                    {localize(diagnosisResult.localizedName || diagnosisResult.diseaseName)}
                   </h3>
                   <p className="text-xs text-gray-500 italic">
-                    {diagnosisResult.scientificName}
+                    {diagnosisResult.scientificName === "N/A" ? "—" : diagnosisResult.scientificName}
                   </p>
                 </div>
 
@@ -531,7 +533,7 @@ export default function GebereVisionAIPage() {
                   <ShieldAlert className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
                   <div className="text-xs text-red-900 leading-relaxed">
                     <span className="font-bold block mb-0.5">{copy("Suggested precautions:")}</span>
-                    {diagnosisResult.quarantineWarning}
+                    {localize(diagnosisResult.quarantineWarning)}
                   </div>
                 </div>
               )}
@@ -545,7 +547,7 @@ export default function GebereVisionAIPage() {
                   {diagnosisResult.diagnosticIndicators.map((ind, i) => (
                     <li key={i} className="flex items-start gap-2">
                       <CheckCircle2 className="h-3.5 w-3.5 text-[#2D6A4F] flex-shrink-0 mt-0.5" />
-                      <span>{copy(ind)}</span>
+                      <span>{localize(ind)}</span>
                     </li>
                   ))}
                 </ul>
@@ -559,7 +561,7 @@ export default function GebereVisionAIPage() {
                 <ul className="space-y-2 text-xs text-gray-600">
                   {diagnosisResult.approvedManagementAdvice.map((adv, i) => (
                     <li key={i} className="bg-[#F5F0E8] p-2.5 rounded-xl border border-[#E5DFD3] leading-relaxed">
-                      {copy(adv)}
+                      {localize(adv)}
                     </li>
                   ))}
                 </ul>
@@ -574,7 +576,7 @@ export default function GebereVisionAIPage() {
                   <ul className="space-y-1.5 text-xs text-emerald-800">
                     {diagnosisResult.organicTreatments.map((tr, i) => (
                       <li key={i} className="bg-emerald-50 p-2 rounded-xl border border-emerald-100 leading-relaxed">
-                        🌱 {copy(tr)}
+                        🌱 {localize(tr)}
                       </li>
                     ))}
                   </ul>
@@ -614,9 +616,9 @@ export default function GebereVisionAIPage() {
                     <div className="space-y-2">
                       <div className="text-[11px] font-semibold text-gray-600">
                         {language === "om"
-                          ? `Qorichoota eeyyamaman ${diagnosisResult.crop} tiif:`
+                          ? `Qorichoota eeyyamaman ${copy(diagnosisResult.crop)} tiif:`
                           : language === "am"
-                          ? `ለ${diagnosisResult.crop} የተፈቀዱ መድኃኒቶች:`
+                          ? `ለ${copy(diagnosisResult.crop)} የተፈቀዱ መድኃኒቶች:`
                           : `MoA Registered Products for ${diagnosisResult.crop}:`}
                       </div>
                       {cropProtectionGuidance.registeredProducts.map((prod) => (
@@ -630,7 +632,7 @@ export default function GebereVisionAIPage() {
                               {prod.activeIngredient.split("(")[0]}
                             </div>
                             <div className="text-[10px] text-emerald-800 font-medium font-mono">
-                              {copy("Reg:")} {prod.registrationNumber} • PHI: {prod.withholdingPeriodDays}d
+                              {copy("Reg:")} {prod.registrationNumber} • {copy("Pre-harvest interval")} {prod.withholdingPeriodDays} {copy("days")}
                             </div>
                           </div>
 
@@ -703,7 +705,7 @@ export default function GebereVisionAIPage() {
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-gray-900">
-                    {copy(item.localizedName || item.diseaseName || item.diseaseIdentified || "Diagnostic Scan")}
+                    {localize(item.localizedName || item.diseaseName || item.diseaseIdentified || "Diagnostic Scan")}
                   </div>
                   <div className="text-[10px] text-gray-500">
                     {copy(item.crop)} • {copy(item.region || "Ethiopia")}
