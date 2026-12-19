@@ -215,6 +215,7 @@ export default function GebereVisionAIPage() {
   const handleSelectSample = (sample: SampleImage) => {
     setIsCustomPhoto(false);
     setPhotoMetadata(null);
+    setErrorMessage(null);
     setUploadError(null);
     setDiagnosisResult(null);
     setSelectedSample(sample.id);
@@ -223,28 +224,27 @@ export default function GebereVisionAIPage() {
     setUploadedImagePreview(sample.imageUrl);
   };
 
+  const showCropExample = (crop: string) => {
+    const sample = SAMPLE_FIELD_IMAGES.find((s) => s.crop.toLowerCase() === crop.toLowerCase());
+    setSelectedSample(sample?.id ?? "");
+    setUploadedImagePreview(sample?.imageUrl ?? "");
+    setObservedSymptoms(sample?.symptoms ?? "");
+  };
+
   const handleClearCustomPhoto = () => {
     setIsCustomPhoto(false);
     setPhotoMetadata(null);
+    setErrorMessage(null);
     setUploadError(null);
-    const sample = SAMPLE_FIELD_IMAGES.find((s) => s.crop.toLowerCase() === selectedCrop.toLowerCase()) || SAMPLE_FIELD_IMAGES[0];
     setDiagnosisResult(null);
-    setSelectedSample(sample.id);
-    setUploadedImagePreview(sample.imageUrl);
-    setObservedSymptoms(sample.symptoms);
+    showCropExample(selectedCrop);
   };
 
   const handleCropChange = (crop: string) => {
     setDiagnosisResult(null);
+    setErrorMessage(null);
     setSelectedCrop(crop);
-    if (!isCustomPhoto) {
-      const match = SAMPLE_FIELD_IMAGES.find((s) => s.crop.toLowerCase() === crop.toLowerCase());
-      if (match) {
-        setSelectedSample(match.id);
-        setUploadedImagePreview(match.imageUrl);
-        setObservedSymptoms(match.symptoms);
-      }
-    }
+    if (!isCustomPhoto) showCropExample(crop);
   };
 
   const handleDragOver = (e: React.DragEvent) => {
@@ -267,8 +267,8 @@ export default function GebereVisionAIPage() {
   };
 
   const handleRunDiagnosis = async () => {
-    if (!uploadedImagePreview) {
-      setUploadError("Please select a sample or upload a leaf photo first.");
+    if (!isCustomPhoto && !observedSymptoms.trim()) {
+      setUploadError("Describe the symptoms or upload a leaf photo first.");
       return;
     }
 
@@ -464,11 +464,15 @@ export default function GebereVisionAIPage() {
               </div>
 
               <div className="relative rounded-2xl overflow-hidden border-2 border-[#D8D2C4] bg-[#1A1A2E] aspect-[16/9] sm:aspect-[21/9] flex items-center justify-center group shadow-inner">
-                <NextImage unoptimized width={960} height={600}
-                  src={uploadedImagePreview}
-                  alt="Selected crop leaf for AI inspection"
-                  className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                />
+                {(uploadedImagePreview) ? (
+                  <NextImage unoptimized width={960} height={600}
+                    src={uploadedImagePreview}
+                    alt="Selected crop leaf for AI inspection"
+                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                ) : (
+                  <span className="text-sm text-white">No photo selected</span>
+                )}
 
                 {/* Laser Scanning Animation Overlay when Analyzing */}
                 {analyzing && (
@@ -562,6 +566,7 @@ export default function GebereVisionAIPage() {
                         capture="environment"
                         onChange={(e) => {
                           const file = e.target.files?.[0];
+                          e.target.value = "";
                           if (file) processImageFile(file, "camera");
                         }}
                         className="hidden"
@@ -577,6 +582,7 @@ export default function GebereVisionAIPage() {
                         accept="image/*"
                         onChange={(e) => {
                           const file = e.target.files?.[0];
+                          e.target.value = "";
                           if (file) processImageFile(file, "upload");
                         }}
                         className="hidden"
@@ -679,11 +685,15 @@ export default function GebereVisionAIPage() {
               
               {/* Diagnosed Specimen Photo Card */}
               <div className="relative rounded-2xl overflow-hidden aspect-[16/10] bg-gray-900 border border-[#E5DFD3] shadow-sm">
-                <NextImage unoptimized width={960} height={600}
-                  src={diagnosisResult.imageUrl || uploadedImagePreview}
-                  alt="Analyzed Crop Specimen"
-                  className="w-full h-full object-cover"
-                />
+                {(diagnosisResult.imageUrl || uploadedImagePreview) ? (
+                  <NextImage unoptimized width={960} height={600}
+                    src={diagnosisResult.imageUrl || uploadedImagePreview}
+                    alt="Analyzed Crop Specimen"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span className="text-sm text-white">No photo selected</span>
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent flex flex-col justify-between p-3.5">
                   <div className="flex items-center justify-between">
                     <span className="bg-black/60 backdrop-blur-md text-white text-[10px] font-bold px-2.5 py-1 rounded-lg border border-white/20">
@@ -756,7 +766,7 @@ export default function GebereVisionAIPage() {
                 <div className="bg-red-50 border border-red-200 rounded-2xl p-3.5 flex items-start gap-3">
                   <ShieldAlert className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
                   <div className="text-xs text-red-900 leading-relaxed">
-                    <span className="font-bold block mb-0.5">National Phytosanitary Alert:</span>
+                    <span className="font-bold block mb-0.5">Suggested precautions:</span>
                     {diagnosisResult.quarantineWarning}
                   </div>
                 </div>
