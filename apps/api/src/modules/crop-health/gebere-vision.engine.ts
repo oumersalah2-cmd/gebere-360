@@ -46,8 +46,29 @@ non-disease damage. If one disease is supported, give its single common name and
 put alternatives in diagnosticIndicators. If evidence is inadequate, return
 {"status":"inconclusive"}. Do not treat flecks, glare or background as lesions.`;
 
+const textList = { type: 'array', items: { type: 'string' } };
+const photoSchema = {
+  type: 'object',
+  properties: {
+    status: { type: 'string', enum: ['healthy', 'disease_detected', 'inconclusive'] },
+    observedSymptoms: textList,
+    diagnosticIndicators: textList,
+    diseaseName: { type: 'string' },
+    localizedName: { type: 'string' },
+    scientificName: { type: 'string' },
+    severity: { type: 'string', enum: ['None', 'Low', 'Moderate', 'High', 'Critical'] },
+    approvedManagementAdvice: textList,
+    organicTreatments: textList,
+    quarantineWarning: { type: 'string' },
+    extensionOfficeEscalationRecommended: { type: 'boolean' },
+  },
+  required: ['status'],
+};
+class RetryableVisionError extends Error {}
+
 const visionResponse = z.object({
   status: z.enum(['healthy', 'disease_detected', 'inconclusive']),
+  localizedName: z.string().trim().optional(),
   diseaseName: z.string().trim().min(1).optional(),
   scientificName: z.string().nullish(),
   confidenceScore: z.number().min(0).max(100).nullish(),
@@ -290,12 +311,21 @@ export class GebereVisionAIEngine {
 
     if (!req.imageUrl) return this.diagnoseOfflineEIAR(req);
     if (apiKey?.trim() && process.env.NODE_ENV !== 'test') {
-      try {
-        const result = await this.diagnoseWithGemini(req, apiKey.trim());
-        if (result) return result;
-      } catch (error) {
-        if (error instanceof AppError) throw error;
-        console.warn('Crop image analysis provider unavailable.');
+      // Retry the provider only, before the route writes a single history entry.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const result = await this.diagnoseWithGemini(req, apiKey.trim());
+          if (!result) break;
+          return result;
+        } catch (error) {
+          if (error instanceof AppError) throw error;
+          const retryable = error instanceof RetryableVisionError || error instanceof SyntaxError ||
+            error instanceof z.ZodError || error instanceof TypeError ||
+            (error instanceof Error && ['TimeoutError', 'AbortError'].includes(error.name));
+          console.warn('Vision provider attempt failed', attempt + 1, error instanceof Error ? error.name : 'unknown');
+          if (!retryable || attempt === 1) break;
+          await new Promise(resolve => setTimeout(resolve, 300));
+        }
       }
     }
     throw new AppError('Photo analysis is unavailable. Choose a symptom example or consult a local agronomist.', 503, 'VISION_UNAVAILABLE');
@@ -386,20 +416,11 @@ Analyze this crop specimen:
 - Regional Agroecological Zone: ${req.region || 'Ethiopian Highlands / Rift Valley'}
 - Observed field symptoms: ${req.observedSymptoms || 'Foliar leaf visual inspection'}
 
-Return a valid JSON object matching this schema:
-{
-  "status": "healthy" | "disease_detected",
-  "observedSymptoms": string[],
-  "diagnosticIndicators": string[],
-  "diseaseName": string,
-  "scientificName": string,
-  "confidenceScore": number (0 to 100, or null if unknown),
-  "severity": "None" | "Low" | "Moderate" | "High" | "Critical",
-  "approvedManagementAdvice": string[],
-  "organicTreatments": string[],
-  "quarantineWarning": string | null,
-  "extensionOfficeEscalationRecommended": boolean
-}
+For a conclusive assessment, populate every field except quarantineWarning when irrelevant.
+Keep diseaseName in English for catalogue matching and scientificName in Latin.
+Write localizedName and ALL observations, indicators, precautions and advice in
+${req.language === 'om' ? 'Afaan Oromoo (Latin script)' : req.language === 'am' ? 'Amharic (Ethiopic script)' : 'English'}.
+Keep each list concise. Report only visible signs and never invent a confidence score.
 
 Strict Agronomic & Safety Guidelines:
 1. Ground advice strictly in Ethiopian agricultural practices (e.g., EIAR recommended certified resistant varieties like 74110/74112 for coffee, Kingbird/Utuba for wheat, DZ-01-354 for teff).
@@ -408,7 +429,7 @@ Strict Agronomic & Safety Guidelines:
 
     const model = encodeURIComponent(geminiModel());
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      signal: AbortSignal.timeout(25000),
+      signal: AbortSignal.timeout(12500),
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
@@ -416,24 +437,28 @@ Strict Agronomic & Safety Guidelines:
           ...(maize ? [...maizeReferences, { text: 'Assess ONLY the following user specimen.' }] : []),
           { inlineData: imagePart }, { text: prompt },
         ] }],
-        generationConfig: { temperature: 0.2, responseMimeType: 'application/json' },
+        generationConfig: { temperature: 0.2, responseMimeType: 'application/json', responseJsonSchema: photoSchema },
       }),
     });
     if (!response.ok) {
       console.warn('Gemini image request failed with status', response.status);
       if (response.status === 429) throw new AppError('Photo analysis is busy. Try again later.', 429, 'VISION_QUOTA');
+      if (response.status >= 500 || response.status === 408) throw new RetryableVisionError();
       return null;
     }
     const data = await response.json();
     const parts = data.candidates?.[0]?.content?.parts;
     const text = parts?.filter((part: { thought?: boolean }) => !part.thought)
       .map((part: { text?: string }) => part.text || '').join('');
-    if (!text) return null;
+    if (!text) {
+      if (data.promptFeedback?.blockReason || data.candidates?.[0]?.finishReason === 'SAFETY') return null;
+      throw new RetryableVisionError();
+    }
     const parsed = visionResponse.parse(JSON.parse(text));
     if (parsed.status === 'inconclusive') {
       throw new AppError('No clear assessment. Upload a sharp, well-lit close-up of the affected plant.', 422, 'VISION_INCONCLUSIVE');
     }
-    if (!parsed.diseaseName) return null;
+    if (!parsed.diseaseName) throw new RetryableVisionError();
     return {
       ...parsed,
       status: parsed.status,

@@ -57,3 +57,27 @@ test('maize differential is crop-specific and does not override an inconclusive 
   }
   assert.doesNotMatch(prompts[2], /Puccinia sorghi/);
 });
+
+test('one submission recovers transient provider failures and requests localized structured output', async t => {
+  const previous = { ...process.env };
+  t.after(() => { process.env = previous; });
+  process.env.NODE_ENV = 'development';
+  process.env.GEMINI_API_KEY = 'local-test-only';
+  const input = { crop: 'Coffee', language: 'om', imageUrl: 'data:image/jpeg;base64,/9j/2Q==' };
+  const success = () => Response.json({ candidates: [{ content: { parts: [
+    { text: JSON.stringify({status:'healthy', diseaseName:'Healthy coffee', localizedName:'Buna fayyaa'}) },
+  ] } }] });
+  const requests = [];
+  const provider = t.mock.method(global, 'fetch', async (_, options) => {
+    requests.push(JSON.parse(options.body));
+    return requests.length === 1 ? new Response(null, {status:503}) : success();
+  });
+  const result = await GebereVisionAIEngine.analyzeCrop(input);
+  assert.equal(result.localizedName, 'Buna fayyaa');
+  assert.equal(requests.length, 2);
+  assert.match(requests[0].contents[0].parts.at(-1).text, /Afaan Oromoo/);
+  assert.deepEqual(requests[0].generationConfig.responseJsonSchema.required, ['status']);
+  provider.mock.mockImplementation(async () => new Response(null, {status:403}));
+  await assert.rejects(GebereVisionAIEngine.analyzeCrop(input), {code:'VISION_UNAVAILABLE'});
+  assert.equal(provider.mock.callCount(), 3);
+});

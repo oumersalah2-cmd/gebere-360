@@ -37,6 +37,7 @@ function validateCropImage(imageUrl?: string): void {
 }
 
 const DiagnosisRequestSchema = z.object({
+  language: z.enum(['en', 'om', 'am']).optional(),
   crop: z.string().min(1, 'Crop name is required'),
   region: z.string().optional(),
   zone: z.string().optional(),

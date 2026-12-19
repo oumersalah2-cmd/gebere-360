@@ -355,6 +355,7 @@ export interface EthiopiaRegionSummary {
 }
 
 export interface DiagnosisRequestInput {
+  language?: 'en' | 'om' | 'am';
   crop: string;
   region?: string;
   zone?: string;
@@ -363,6 +364,7 @@ export interface DiagnosisRequestInput {
 }
 
 export interface DiagnosisResult {
+  localizedName?: string;
   id: string;
   timestamp: string;
   crop: string;
