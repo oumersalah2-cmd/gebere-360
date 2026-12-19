@@ -2,6 +2,8 @@ import type { Language } from "./i18n";
 
 // Keep canonical catalogue keys untouched. Localize aliases in generated prose too.
 const terms: [RegExp, string, string][] = [
+  [/\bhealthy (?:maize|corn)(?: stand)?\b/gi, "Boqqolloo fayyaa qabu", "ጤናማ በቆሎ"],
+  [/\bkebele\b/gi, "ganda", "ቀበሌ"],
   [/\b(?:maize|corn) rust \(type uncertain\)/gi, "Waagii boqqolloo (gosti hin mirkanoofne)", "የበቆሎ ዝገት (ዓይነቱ አልተረጋገጠም)"],
   [/\b(?:maize |corn )?common (?:maize |corn )?rust\b/gi, "Waagii baramaa", "የተለመደ ዝገት"],
   [/\bsouthern (?:maize |corn )?rust\b/gi, "Waagii kibbaa", "የደቡብ ዝገት"],

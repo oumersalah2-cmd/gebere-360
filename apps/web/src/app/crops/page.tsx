@@ -151,7 +151,7 @@ export default function CropsCatalogPage() {
                           <Sprout className="h-5 w-5 text-amber-200 flex-shrink-0" />
                           <div>
                             <div className="text-[10px] text-amber-100 font-medium">{copy("Growing Season")}</div>
-                            <div className="text-xs sm:text-sm font-bold">{crop.growingSeasonMonths}</div>
+                            <div className="text-xs sm:text-sm font-bold">{copy(crop.growingSeasonMonths)}</div>
                           </div>
                         </div>
 
@@ -167,7 +167,7 @@ export default function CropsCatalogPage() {
                       {/* Stage Progress Bar from Image 3 */}
                       <div className="space-y-1.5 pt-1">
                         <div className="flex justify-between items-center text-xs">
-                          <span className="font-semibold text-gray-800">{crop.currentGrowthStage}</span>
+                          <span className="font-semibold text-gray-800">{copy(crop.currentGrowthStage)}</span>
                           <span className="text-gray-500 font-medium">{crop.progressPercent}%</span>
                         </div>
                         <div className="w-full bg-gray-100 h-2.5 rounded-full overflow-hidden border border-gray-200">
@@ -187,7 +187,7 @@ export default function CropsCatalogPage() {
                               key={use}
                               className="bg-[#F5F0E8] text-[#1B4332] text-xs font-semibold px-3 py-1 rounded-lg border border-[#E5DFD3]"
                             >
-                              {use}
+                              {copy(use)}
                             </span>
                           ))}
                         </div>
@@ -202,8 +202,8 @@ export default function CropsCatalogPage() {
                         {crop.farmingActivities.map((act, i) => (
                           <div key={i} className="bg-[#F5F0E8] rounded-xl p-3 text-xs border border-[#E5DFD3]">
                             <div className="flex items-center justify-between font-bold text-[#1B4332]">
-                              <span>{act.phase}</span>
-                              <span className="text-[10px] bg-white px-2 py-0.5 rounded-md text-gray-600 border border-gray-200">{act.timing}</span>
+                              <span>{copy(act.phase)}</span>
+                              <span className="text-[10px] bg-white px-2 py-0.5 rounded-md text-gray-600 border border-gray-200">{copy(act.timing)}</span>
                             </div>
                             <p className="text-gray-600 mt-1 leading-relaxed">{copy(act.description)}</p>
                           </div>
@@ -231,7 +231,7 @@ export default function CropsCatalogPage() {
                         <div className="flex justify-between items-center">
                           <span className="text-gray-500">{copy("Target Zones:")}</span>
                           <span className="font-semibold text-[#1B4332] text-right truncate max-w-[200px]">
-                            {crop.primaryGrowingZones.join(", ")}
+                            {crop.primaryGrowingZones.map(zone => copy(zone)).join(", ")}
                           </span>
                         </div>
                       </div>
@@ -261,10 +261,10 @@ export default function CropsCatalogPage() {
                           <div key={i} className="bg-[#F5F0E8] rounded-xl p-3 text-xs border border-[#E5DFD3] flex justify-between items-center">
                             <div>
                               <div className="font-bold text-gray-900">{copy(v.name)}</div>
-                              <div className="text-[10px] text-gray-500">{copy("Maturity:")} {v.maturityDays}</div>
+                              <div className="text-[10px] text-gray-500">{copy("Maturity:")} {copy(v.maturityDays)}</div>
                             </div>
                             <div className="text-right font-semibold text-[#2D6A4F]">
-                              {v.yieldPotentialQuintalsPerHa}
+                              {copy(v.yieldPotentialQuintalsPerHa)}
                             </div>
                           </div>
                         ))}
@@ -284,7 +284,7 @@ export default function CropsCatalogPage() {
                           <span className="text-gray-500">{copy("Price Trend:")}</span>
                           <span className="inline-flex items-center gap-1 font-semibold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-md text-[11px]">
                             <TrendingUp className="h-3 w-3" />
-                            <span>{crop.marketTrend}</span>
+                            <span>{copy(crop.marketTrend)}</span>
                           </span>
                         </div>
                         <p className="text-[10px] text-gray-500 pt-1">
@@ -321,7 +321,7 @@ export default function CropsCatalogPage() {
                     <div>
                       <span className="text-[10px] text-gray-500 block">{copy("Market Price Indicator")}</span>
                       <span className="text-xs sm:text-sm font-bold text-[#2D6A4F]">
-                        {crop.benchmarkMarketPriceETBPerKg} {copy("ETB/kg -")} {crop.marketTrend}
+                        {crop.benchmarkMarketPriceETBPerKg} {copy("ETB/kg -")} {copy(crop.marketTrend)}
                       </span>
                     </div>
                   </div>
@@ -372,7 +372,7 @@ export default function CropsCatalogPage() {
                 </p>
                 <div className="flex gap-2 mt-1">
                   <span className="bg-emerald-100 text-[#1B4332] text-[10px] font-bold px-2.5 py-0.5 rounded-full">
-                    {selectedCropModal.growingSeasonMonths}
+                    {copy(selectedCropModal.growingSeasonMonths)}
                   </span>
                   <span className="bg-amber-100 text-amber-900 text-[10px] font-bold px-2.5 py-0.5 rounded-full">
                     {selectedCropModal.idealElevationMeters}
@@ -390,7 +390,7 @@ export default function CropsCatalogPage() {
               <div className="flex flex-wrap gap-2">
                 {selectedCropModal.primaryGrowingZones.map((z) => (
                   <span key={z} className="bg-[#F5F0E8] text-[#1B4332] border border-[#E5DFD3] text-xs font-semibold px-3 py-1 rounded-xl">
-                    📍 {z}
+                    📍 {copy(z)}
                   </span>
                 ))}
               </div>
@@ -403,10 +403,10 @@ export default function CropsCatalogPage() {
                   <div key={i} className="bg-[#F5F0E8] rounded-xl p-3 text-xs border border-[#E5DFD3] space-y-1">
                     <div className="flex justify-between items-center font-bold text-gray-900">
                       <span>{copy(v.name)}</span>
-                      <span className="text-[#2D6A4F]">{v.yieldPotentialQuintalsPerHa}</span>
+                      <span className="text-[#2D6A4F]">{copy(v.yieldPotentialQuintalsPerHa)}</span>
                     </div>
                     <div className="text-gray-500 text-[11px]">
-                      {copy("Days to maturity:")} {v.maturityDays} {copy("• Zones:")} {v.recommendedZones.join(", ")}
+                      {copy("Days to maturity:")} {copy(v.maturityDays)} {copy("• Zones:")} {v.recommendedZones.map(zone => copy(zone)).join(", ")}
                     </div>
                   </div>
                 ))}

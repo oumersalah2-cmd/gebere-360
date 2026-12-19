@@ -39,3 +39,10 @@ it('translates embedded maize aliases while preserving uncertainty and scientifi
     assert.match(output, lang === 'om' ? /hin mirkanoofne/ : /አልተረጋገጠም/);
   }
 });
+
+it('translates crop calendar and growth information', () => {
+  for (const key of ['8–9 months', 'Harvest & Processing', 'Grain Filling', 'Flowering Stage',
+    '3–4.5 months', 'Vegetative Growth', 'Stem Elongation', 'Farming Activities', 'Rising']) {
+    assert.ok(messages[key], key);
+  }
+});
