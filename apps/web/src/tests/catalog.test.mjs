@@ -16,3 +16,14 @@ it('covers the photo workflow and all severity levels', () => {
     assert.ok(messages[key], key);
   }
 });
+
+import { plainJpeg } from '../lib/photo.ts';
+it('only preserves small JPEGs without extra metadata', () => {
+  const jpeg = (extra = '', tail = '') => 'data:image/jpeg;base64,' +
+    btoa('\xff\xd8\xff\xe0\x00\x10JFIF\x00' + extra + '\xff\xd9' + tail);
+  assert.ok(plainJpeg(jpeg()));
+  assert.ok(!plainJpeg(jpeg('\xff\xe1Exif')));
+  assert.ok(!plainJpeg(jpeg('\xff\xfecomment')));
+  assert.ok(!plainJpeg(jpeg('', 'trailing')));
+  assert.ok(!plainJpeg('data:image/png;base64,abc'));
+});

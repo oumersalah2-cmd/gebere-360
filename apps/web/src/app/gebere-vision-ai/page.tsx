@@ -1,4 +1,5 @@
 "use client";
+import { plainJpeg } from "@/lib/photo";
 import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -176,7 +177,10 @@ export default function GebereVisionAIPage() {
         }
 
         ctx.drawImage(img, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.93);
+        const original = reader.result;
+        const dataUrl = typeof original === "string" && img.width === width &&
+          img.height === height && plainJpeg(original)
+          ? original : canvas.toDataURL("image/jpeg", 0.93);
         if (!dataUrl.startsWith("data:image/jpeg;base64,")) {
           setUploadError("Could not process image on canvas.");
           return;
@@ -275,6 +279,8 @@ export default function GebereVisionAIPage() {
       if (res) {
         const enrichedResult: DiagnosisResult = {
           ...res,
+          localizedName: copy(res.diseaseName) !== res.diseaseName
+            ? copy(res.diseaseName) : res.localizedName,
           imageUrl: uploadedImagePreview,
         };
         setDiagnosisResult(enrichedResult);
@@ -291,7 +297,7 @@ export default function GebereVisionAIPage() {
         // Dispatch real notification to header bell
         addNotification({
           title: `${copy("Crop assessment")}: ${enrichedResult.localizedName || copy(enrichedResult.diseaseName)}`,
-          message: `${copy(selectedCrop)} · ${copy(enrichedResult.method === "image" ? "Photo analysis" : "Symptom reference")} · ${selectedZone}, ${selectedRegion}`,
+          message: `${copy(selectedCrop)} · ${copy(enrichedResult.method === "image" ? "Photo analysis" : "Symptom reference")} · ${[selectedZone, copy(selectedRegion)].filter(Boolean).join(", ")}`,
           type: "diagnosis",
           link: "/gebere-vision-ai",
         });
