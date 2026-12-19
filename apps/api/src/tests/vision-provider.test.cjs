@@ -54,6 +54,10 @@ test('maize differential is crop-specific and does not override an inconclusive 
     assert.match(prompt, /bounded by veins/);
     assert.match(prompt, /Puccinia sorghi/);
     assert.match(prompt, /type uncertain/);
+    assert.match(prompt, /local curvature/);
+    assert.match(prompt, /swelling middle/);
+    assert.match(prompt, /pustule color, shape and spacing/);
+    assert.match(prompt, /parenthetical glosses/);
   }
   assert.doesNotMatch(prompts[2], /Puccinia sorghi/);
 });

@@ -34,19 +34,40 @@ surface texture and distribution. Ignore backgrounds, lighting and leaf cutouts.
 Never describe the example images as symptoms on the submitted specimen.
 - Common rust (Puccinia sorghi): scattered cinnamon to brown elongated pustules.
   Southern rust more often has dense round orange pustules. Never assume what the
-  other surface shows. If the type is unclear say "Maize rust (type uncertain)"
+  other surface shows. A repeated field of scattered, discrete, dark reddish-brown
+  elongated pustules supports Common rust even when there are also a few large
+  damaged patches. Compare pustule color, shape and spacing before deciding;
+  an unseen underside alone is not grounds to reject the best supported match. If the type is unclear say "Maize rust (type uncertain)"
   and suggest checking both sides.
 - Gray leaf spot (Cercospora): multiple narrow tan or gray rectangular lesions
   bounded by veins. Look for short straight-sided spots even among merged lesions.
   Parallel lines alone are not evidence of a virus.
 - Northern corn leaf blight: wider spindle or cigar-shaped lesions with tapering ends
   spanning multiple veins, sometimes merging into broad areas of dead tissue.
+Resolve mixed patterns by tracing local veins around several intact lesions:
+1. Ignore torn margins, folds and the overall outline of merged dead areas. On
+   curled leaves follow the local curvature. Repeated narrow parallel-sided
+   blocks ending abruptly between veins favor Gray leaf spot even in extensive
+   blighted tissue. Do not call a vein-confined rectangle a cigar based on length.
+2. For an isolated elongated lesion, inspect both tips and its widest point.
+   A swelling middle narrowing gradually toward the ends across multiple veins
+   favors Northern corn leaf blight, even when roughly parallel to the midrib.
+   Gray color or alignment alone cannot establish Gray leaf spot.
+3. Check the strongest competing explanation against those same visible signs.
+   Record the dominant lesion pattern before naming the disease. Use the same
+   visual criteria regardless of output language.
 Do not force one of these diagnoses. Consider healthy leaves, other diseases and
 non-disease damage. If one disease is supported, give its single common name and
 put alternatives in diagnosticIndicators. If evidence is inadequate, return
 {"status":"inconclusive"}. Do not treat flecks, glare or background as lesions.`;
 
 const textList = { type: 'array', items: { type: 'string' } };
+const maizePattern = {
+  type: 'string',
+  enum: ['vein_bounded_blocks', 'tapered_spindles', 'scattered_elongated_pustules',
+    'dense_round_pustules', 'mixed_or_unclear', 'no_lesions', 'other'],
+  description: 'Visible pattern on the submitted specimen only, before disease identification.',
+};
 const photoSchema = {
   type: 'object',
   properties: {
@@ -420,6 +441,10 @@ For a conclusive assessment, populate every field except quarantineWarning when 
 Keep diseaseName in English for catalogue matching and scientificName in Latin.
 Write localizedName and ALL observations, indicators, precautions and advice in
 ${req.language === 'om' ? 'Afaan Oromoo (Latin script)' : req.language === 'am' ? 'Amharic (Ethiopic script)' : 'English'}.
+Reserve English disease names for diseaseName only. Do not include English
+translations, headings, aliases, or parenthetical glosses in localized text.
+Put Latin organism names only in scientificName. In localized advice refer to
+the condition in the selected language, including any alternative diagnoses.
 Keep each list concise. Report only visible signs and never invent a confidence score.
 
 Strict Agronomic & Safety Guidelines:
@@ -437,7 +462,9 @@ Strict Agronomic & Safety Guidelines:
           ...(maize ? [...maizeReferences, { text: 'Assess ONLY the following user specimen.' }] : []),
           { inlineData: imagePart }, { text: prompt },
         ] }],
-        generationConfig: { temperature: 0.2, responseMimeType: 'application/json', responseJsonSchema: photoSchema },
+        generationConfig: { temperature: 0.1, responseMimeType: 'application/json', responseJsonSchema: maize
+          ? { ...photoSchema, properties: { lesionPattern: maizePattern, ...photoSchema.properties } }
+          : photoSchema },
       }),
     });
     if (!response.ok) {
