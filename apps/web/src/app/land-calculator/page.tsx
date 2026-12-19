@@ -171,7 +171,7 @@ export default function LandCalculatorPage() {
       }
     } catch (err: unknown) {
       console.error("Failed to save plot:", err);
-      setSaveError(err instanceof Error ? err.message : "Failed to save plot to database.");
+      setSaveError(err instanceof Error ? err.message : "Could not save this plot.");
     } finally {
       setSaveLoading(false);
     }
@@ -548,7 +548,7 @@ export default function LandCalculatorPage() {
 
         {loadingPlots ? (
           <div className="py-8 text-center text-xs text-gray-500">
-            Loading saved plots from database...
+            Loading plots…
           </div>
         ) : savedPlots.length === 0 ? (
           <div className="py-10 text-center rounded-xl bg-[#F5F0E8]/50 border border-dashed border-[#D8D2C4] space-y-2">

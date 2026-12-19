@@ -87,9 +87,9 @@ export default function LoginPage() {
           </div>
 
           {/* Center Brand Title & Tagline */}
-          <div className="my-8 text-center space-y-3">
+          <div className="auth-brand my-8 text-center space-y-3">
             <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white font-sans">
-              Gebere 360
+              <Link href="/">Gebere 360</Link>
             </h1>
             <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed max-w-xs mx-auto">
               Know Your Farm. Control Your Costs.
@@ -101,7 +101,7 @@ export default function LoginPage() {
           {/* Farmer Terraced Fields Illustration */}
           <div className="rounded-2xl overflow-hidden shadow-lg border border-white/10 bg-emerald-950/40">
             <Image
-              src="/images/grains-collage.png"
+              src="/images/ethiopian_farmer_terrace.jpg"
               alt="Ethiopian farmer cultivating terraced crop fields"
               width={735}
               height={1103}

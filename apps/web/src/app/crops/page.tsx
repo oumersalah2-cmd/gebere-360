@@ -58,10 +58,10 @@ export default function CropsCatalogPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-[#1A1A2E] tracking-tight">
-            Crops Intelligence
+            Crop guide
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            Dynamic agronomic catalogue for Oromia priority crops: Coffee, Teff, Wheat, and Barley.
+            Explore growing seasons, varieties and care for coffee, teff, wheat and barley.
           </p>
         </div>
 
@@ -70,14 +70,14 @@ export default function CropsCatalogPage() {
           className="inline-flex items-center gap-2 bg-[#2D6A4F] hover:bg-[#1B4332] text-white px-4 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm self-start sm:self-auto"
         >
           <Sprout className="h-4 w-4" />
-          <span>Disease Diagnosis & Symptoms</span>
+          <span>Check crop health</span>
         </Link>
       </div>
 
       {loading ? (
         <div className="py-20 text-center space-y-3">
           <div className="animate-spin h-8 w-8 border-4 border-[#2D6A4F] border-t-transparent rounded-full mx-auto"></div>
-          <p className="text-xs text-gray-500">Loading verified crop intelligence from API...</p>
+          <p className="text-xs text-gray-500">Loading crops…</p>
         </div>
       ) : (
         /* 2x2 Grid matching Image 3 */
@@ -192,7 +192,7 @@ export default function CropsCatalogPage() {
 
                   {currentTab === "Farming Activities" && (
                     <div className="space-y-3 animate-fade-in min-h-[180px]">
-                      <span className="text-xs font-bold text-gray-800">Verified Agronomic Phases</span>
+                      <span className="text-xs font-bold text-gray-800">Growth stages</span>
                       <div className="space-y-2">
                         {crop.farmingActivities.map((act, i) => (
                           <div key={i} className="bg-[#F5F0E8] rounded-xl p-3 text-xs border border-[#E5DFD3]">
@@ -269,7 +269,7 @@ export default function CropsCatalogPage() {
 
                   {currentTab === "Market Info" && (
                     <div className="space-y-3 animate-fade-in min-h-[180px]">
-                      <span className="text-xs font-bold text-gray-800">Regional Commodity Pricing</span>
+                      <span className="text-xs font-bold text-gray-800">Local prices</span>
                       <div className="bg-[#F5F0E8] rounded-xl p-4 border border-[#E5DFD3] space-y-2.5 text-xs">
                         <div className="flex justify-between items-center">
                           <span className="text-gray-500">Benchmark Price:</span>
@@ -294,14 +294,14 @@ export default function CropsCatalogPage() {
                       <span className="text-xs font-bold text-gray-800">Pathology & Extension Guidance</span>
                       <div className="bg-[#F5F0E8] rounded-xl p-3.5 border border-[#E5DFD3] text-xs space-y-2">
                         <p className="text-gray-600 leading-relaxed">
-                          Verified disease prevention guidelines curated from the Ministry of Agriculture and CABI Plantwise for {crop.nameEnglish}.
+                          Check a photo or describe symptoms for a preliminary assessment.
                         </p>
                         <Link
                           href="/gebere-vision-ai"
                           className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2D6A4F] hover:underline pt-1"
                         >
                           <ShieldCheck className="h-3.5 w-3.5" />
-                          <span>Check crop health with Gebere Vision AI for {crop.nameEnglish} →</span>
+                          <span>Open Gebere Vision AI →</span>
                         </Link>
                       </div>
                     </div>
@@ -392,7 +392,7 @@ export default function CropsCatalogPage() {
             </div>
 
             <div className="space-y-3">
-              <h4 className="text-sm font-bold text-gray-900">Verified Crop Varieties & Yield Potentials</h4>
+              <h4 className="text-sm font-bold text-gray-900">Varieties and expected yield</h4>
               <div className="space-y-2">
                 {selectedCropModal.varieties.map((v, i) => (
                   <div key={i} className="bg-[#F5F0E8] rounded-xl p-3 text-xs border border-[#E5DFD3] space-y-1">

@@ -331,15 +331,15 @@ export default function Planning() {
   return (
     <div className={styles.root}>
       <header>
-        <small>GEBERE360 / SEASONAL PLANNING</small>
-        <h1>
+
+        <h1 className="text-white">
           {language === 'am'
             ? 'ግብዓቶችና የአፈር ምክር'
             : language === 'om'
               ? 'Galteewwanii fi gorsa biyyee'
               : 'Inputs & soil advice'}
         </h1>
-        <p>Plan by plot. Review recommendations. Request supplies.</p>
+        <p>Choose a plot to review recommendations and request supplies.</p>
       </header>
       <p role="status">{message}</p>
       {view && (

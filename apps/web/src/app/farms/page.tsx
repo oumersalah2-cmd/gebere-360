@@ -154,7 +154,7 @@ export default function MyFarmPage() {
       setTimeout(() => setSuccessNotice(false), 3000);
     } catch (err: unknown) {
       console.error("Failed to save farm", err);
-      setSaveError(err instanceof Error ? err.message : "Failed to save farm to database. Please try again.");
+      setSaveError(err instanceof Error ? err.message : "Could not save this farm. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -670,7 +670,7 @@ export default function MyFarmPage() {
 
         {loadingPlots ? (
           <div className="py-8 text-center text-xs text-gray-500">
-            Loading farm plots from database...
+            Loading plots…
           </div>
         ) : farmPlots.length === 0 ? (
           <div className="py-10 text-center rounded-xl bg-[#F5F0E8]/50 border border-dashed border-[#D8D2C4] space-y-2">

@@ -212,7 +212,7 @@ export default function MarketplacePage() {
       {isCreating && (
         <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E5DFD3] shadow-md space-y-5 animate-fade-in">
           <h2 className="text-base font-bold text-gray-900">
-            Post Harvest Listing for B2B Buyers
+            List your produce
           </h2>
 
           <form onSubmit={handleCreateListing} className="grid grid-cols-1 sm:grid-cols-3 gap-4">

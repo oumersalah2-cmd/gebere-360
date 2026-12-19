@@ -4,25 +4,19 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  Calculator,
-  Home,
   Sprout,
-  LayoutDashboard,
-  Wallet,
-  ShoppingBag,
   Settings,
-  HelpCircle,
+  Grid2X2,
   Bell,
   User,
   Menu,
   X,
-  Sparkles,
   CheckCheck,
-  ShieldCheck,
   Globe,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useSession } from "@/lib/use-session";
+import { farmNavigation } from "@/lib/farm-navigation";
 import { Language } from "@/lib/i18n";
 
 interface AppLayoutProps {
@@ -43,6 +37,10 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const signedIn = useSession();
+  const menuRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (sidebarOpen) document.querySelector<HTMLElement>("#app-navigation [aria-current], #app-navigation nav a")?.focus();
+  }, [sidebarOpen]);
   const [showNotifications, setShowNotifications] = useState(false);
   const notifRef = useRef<HTMLDivElement | null>(null);
 
@@ -52,6 +50,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
   useEffect(() => {
     function close(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        if (menuRef.current?.getAttribute("aria-expanded") === "true") menuRef.current.focus();
         setSidebarOpen(false);
         setShowNotifications(false);
       }
@@ -75,67 +74,20 @@ export default function AppLayout({ children }: AppLayoutProps) {
     };
   }, [showNotifications]);
 
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 1024px)");
+    const reset = () => setSidebarOpen(false);
+    desktop.addEventListener("change", reset);
+    return () => desktop.removeEventListener("change", reset);
+  }, []);
+
   if (pathname === "/") return children;
 
   if (isAuthRoute) {
-    return <main className="min-h-screen bg-[#1B4332]">{children}</main>;
+    return <main className="auth-shell min-h-screen bg-[#1B4332]">{children}</main>;
   }
 
-  const navItems = [
-    {
-      name: language === "om" ? "Daashboordii" : language === "am" ? "ዳሽቦርድ" : "Dashboard",
-      href: "/dashboard",
-      icon: LayoutDashboard,
-    },
-    {
-      name: language === "om" ? "Maasii Koo" : language === "am" ? "ማሳዬ" : "My Farm",
-      href: "/farms",
-      icon: Home,
-    },
-    {
-      name: language === "om" ? "Shakallii Lafaa" : language === "am" ? "የመሬት ስሌት" : "Land Calculator",
-      href: "/land-calculator",
-      icon: Calculator,
-    },
-    {
-      name: language === "om" ? "Oomishaalee" : language === "am" ? "ሰብሎች" : "Crops",
-      href: "/crops",
-      icon: Sprout,
-    },
-    {
-      name: "Gebere Vision AI",
-      href: "/gebere-vision-ai",
-      icon: Sparkles,
-      badge: language === "om" ? "Gargaaraa AI" : language === "am" ? "የAI ረዳት" : "AI Assistant",
-    },
-    {
-      name: language === "om" ? "Eegumsa Oomishaa" : language === "am" ? "የሰብል ጥበቃ" : "Crop Protection",
-      href: "/crop-protection",
-      icon: ShieldCheck,
-      badge: language === "om" ? "Qoricha" : language === "am" ? "መድኃኒቶች" : "Medicines",
-    },
-    {
-      name: language === "om" ? "Fayinaansii" : language === "am" ? "ፋይናንስ" : "Finance Dashboard",
-      href: "/finance",
-      icon: LayoutDashboard,
-    },
-    {
-      name: language === "om" ? "Baasiiwwan" : language === "am" ? "ወጪዎች" : "Expenses",
-      href: "/expenses",
-      icon: Wallet,
-    },
-    {
-      name: language === "om" ? "Gabaa" : language === "am" ? "ገበያ" : "Markets",
-      href: "/marketplace",
-      icon: ShoppingBag,
-    },
-    {
-      name: language === "om" ? "Karoora Galtee" : language === "am" ? "የግብዓት ዕቅድ" : "Input Planning",
-      href: "/planning",
-      icon: LayoutDashboard,
-    },
-  ];
-
+  const {navItems,groups} = farmNavigation(language);
   const bottomNavItems = [
     {
       name: language === "om" ? "Qindaa'ina" : language === "am" ? "ቅንብሮች" : "Settings",
@@ -143,49 +95,16 @@ export default function AppLayout({ children }: AppLayoutProps) {
       icon: Settings,
     },
     {
-      name: language === "om" ? "Gargaarsa" : language === "am" ? "እርዳታ" : "Help",
+      name: language === "om" ? "Meeshaalee hunda" : language === "am" ? "ሁሉም መሣሪያዎች" : "All tools",
       href: "/features",
-      icon: HelpCircle,
+      icon: Grid2X2,
     },
   ];
 
   return (
-    <div className="min-h-screen bg-[#f6f8f3] flex flex-col lg:flex-row font-sans text-[#1A1A2E]">
+    <div className="workspace min-h-screen bg-[#f5f7f1] flex flex-col lg:flex-row font-sans text-[#1A1A2E]">
       
-      {/* Mobile Top Header */}
-      <div className="lg:hidden h-16 shrink-0 bg-[#1B4332] text-white px-4 py-3 flex items-center justify-between sticky top-0 z-50 shadow-md">
-        <Link href="/" onClick={() => setSidebarOpen(false)} className="flex items-center gap-2">
-          <div className="h-8 w-8 rounded-full bg-[#2D6A4F] flex items-center justify-center text-white font-bold">
-            <Sprout className="h-5 w-5" />
-          </div>
-          <span className="font-bold text-lg tracking-tight">Gebere 360</span>
-        </Link>
-
-        <div className="flex items-center gap-2">
-          {/* Mobile Language Selector */}
-          <select
-            value={language}
-            aria-label="Language"
-            onChange={(e) => setLanguage(e.target.value as Language)}
-            className="bg-white/15 border border-white/20 text-white rounded-lg px-2 py-1 text-xs font-bold focus:outline-none"
-          >
-            <option value="om" className="text-gray-900">🌳 ORM</option>
-            <option value="am" className="text-gray-900">🇪🇹 አማ</option>
-            <option value="en" className="text-gray-900">🇬🇧 EN</option>
-          </select>
-
-          <button
-            aria-label="Navigation menu"
-            aria-expanded={sidebarOpen}
-            aria-controls="app-navigation"
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="p-1.5 rounded-lg bg-white/10 text-white"
-          >
-            {sidebarOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-          </button>
-        </div>
-      </div>
-
+      <a className="skip-link" href="#workspace-main">{{en:"Skip to content",om:"Gara qabiyyeetti",am:"ወደ ይዘቱ"}[language]}</a>
       {/* Left Sidebar (Deep Forest Green #1B4332) */}
       {sidebarOpen && (
         <button aria-label="Close navigation" onClick={() => setSidebarOpen(false)} className="fixed inset-x-0 top-16 bottom-0 z-30 bg-black/35 lg:hidden" />
@@ -193,9 +112,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
       <aside id="app-navigation"
         className={`${
           sidebarOpen ? "visible translate-x-0" : "invisible -translate-x-full"
-        } lg:visible lg:translate-x-0 fixed lg:sticky top-16 lg:top-0 left-0 h-[calc(100dvh-4rem)] lg:h-dvh w-64 max-w-full overflow-y-auto gap-5 bg-[#123c2c] text-white p-4 flex flex-col justify-between z-40 transition-transform duration-200 ease-in-out flex-shrink-0`}
+        } lg:visible lg:translate-x-0 fixed lg:sticky top-16 lg:top-0 left-0 h-[calc(100dvh-4rem)] lg:h-dvh w-64 max-w-full overflow-y-auto gap-4 bg-[#103e32] text-white p-4 flex flex-col justify-between z-40 transition-transform duration-200 ease-in-out flex-shrink-0`}
       >
-        <div className="space-y-8">
+        <div className="space-y-4">
           {/* Brand Logo & Name */}
           <Link href="/" onClick={() => setSidebarOpen(false)} className="flex items-center gap-3 px-2 group">
             <div className="h-10 w-10 rounded-full bg-[#2D6A4F] border border-emerald-400/30 flex items-center justify-center text-white shadow-md">
@@ -217,8 +136,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
               const isActive = pathname === item.href;
               const Icon = item.icon;
               return (
+                <React.Fragment key={item.href}>
+                {groups[item.href] && <h2 className="nav-group">{groups[item.href]}</h2>}
                 <Link
-                  key={item.href}
                   href={item.href}
                   aria-current={isActive ? "page" : undefined}
                   onClick={() => setSidebarOpen(false)}
@@ -233,13 +153,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     <span>{item.name}</span>
                   </div>
                 </Link>
+                </React.Fragment>
               );
             })}
           </nav>
         </div>
 
         {/* Bottom Settings & Help */}
-        <div className="pt-6 border-t border-white/10 space-y-1">
+        <div className="pt-3 border-t border-white/10 space-y-1">
           {bottomNavItems.map((item) => {
             const isActive = pathname === item.href;
             const Icon = item.icon;
@@ -261,9 +182,6 @@ export default function AppLayout({ children }: AppLayoutProps) {
             );
           })}
           
-          <div className="pt-2 px-3 text-[11px] text-white/70">
-            v1.0.0 • Ethiopia
-          </div>
         </div>
       </aside>
 
@@ -271,7 +189,13 @@ export default function AppLayout({ children }: AppLayoutProps) {
       <div className="flex-1 flex flex-col min-w-0 min-h-screen">
         
         {/* Top Header Bar on Warm Cream Background */}
-        <header className="relative flex items-center gap-3 border-b border-[#dfe6da] bg-white px-4 py-3 sm:px-8">
+        <header className="workspace-bar relative flex items-center gap-3 border-b border-[#dfe6da] bg-white px-4 py-3 sm:px-8">
+          <button type="button" ref={menuRef} className="lg:hidden" aria-label="Navigation menu" aria-expanded={sidebarOpen}
+            aria-controls="app-navigation" onClick={() => {setSidebarOpen(!sidebarOpen); setShowNotifications(false);}}>
+            {sidebarOpen ? <X/> : <Menu/>}
+          </button>
+          <Link href="/" className="lg:hidden font-bold tracking-tight whitespace-nowrap">Gebere 360</Link>
+          <div className="hidden lg:flex gap-3 items-center">
           <Link href="/" className="text-sm font-semibold text-[#346947] hover:underline">
             {language === "om" ? "Fuula duraa" : language === "am" ? "መነሻ" : "Home"}
           </Link>
@@ -279,11 +203,12 @@ export default function AppLayout({ children }: AppLayoutProps) {
           <span className="truncate text-sm font-medium text-gray-600">
             {[...navItems, ...bottomNavItems].find(item => item.href === pathname)?.name ?? "Gebere 360"}
           </span>
+          </div>
           {/* Right Header Controls: Language Switcher, Notifications, Profile */}
           <div className="ml-auto flex items-center gap-2">
             
             {/* Desktop Language Switcher (Afaan Oromoo / አማርኛ / English) */}
-            <div className="hidden lg:flex items-center bg-white border border-[#D8D2C4] rounded-xl px-2.5 py-1 text-xs shadow-sm">
+            <div className="language-control flex items-center bg-white border border-[#D8D2C4] rounded-xl px-2.5 py-1 text-xs shadow-sm">
               <Globe className="h-3.5 w-3.5 text-gray-500 mr-1.5" />
               <select
                 value={language}
@@ -291,9 +216,9 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 onChange={(e) => setLanguage(e.target.value as Language)}
                 className="bg-transparent font-bold text-[#1B4332] focus:outline-none cursor-pointer text-xs"
               >
-                <option value="om">🌳 Afaan Oromoo</option>
-                <option value="am">🇪🇹 አማርኛ</option>
-                <option value="en">🇬🇧 English</option>
+                <option value="om">Afaan Oromoo</option>
+                <option value="am">አማርኛ</option>
+                <option value="en">English</option>
               </select>
             </div>
 
@@ -301,16 +226,16 @@ export default function AppLayout({ children }: AppLayoutProps) {
             <div className="sm:relative" ref={notifRef}>
               <button
                 type="button"
-                onClick={() => setShowNotifications(!showNotifications)}
+                onClick={() => {setShowNotifications(!showNotifications); setSidebarOpen(false);}}
                 className="p-2 rounded-xl bg-white border border-[#D8D2C4] text-gray-600 hover:text-[#1B4332] shadow-sm relative transition-colors"
                 aria-expanded={showNotifications}
-                title="Notifications"
+                aria-label="Notifications" title="Notifications"
               >
                 <Bell className="h-4 w-4" />
                 
                 {/* Dynamic Unread Signal - Renders ONLY when unreadNotificationsCount > 0 */}
                 {unreadNotificationsCount > 0 && (
-                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm animate-pulse">
+                  <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold flex items-center justify-center shadow-sm ">
                     {unreadNotificationsCount}
                   </span>
                 )}
@@ -414,18 +339,18 @@ export default function AppLayout({ children }: AppLayoutProps) {
               )}
             </div>
 
-            <Link href={signedIn ? "/profile" : "/auth/login"}
+            <Link onClick={() => setSidebarOpen(false)} aria-label={signedIn ? "Profile" : "Sign in"} href={signedIn ? "/profile" : "/auth/login"}
               className="flex shrink-0 items-center gap-2 rounded-full bg-[#17442f] px-4 py-2 text-sm font-semibold text-white hover:bg-[#326647]">
               <User size={16} />
-              {signedIn
+              <span className="hidden sm:inline">{signedIn
                 ? language === "om" ? "Eenyummaa" : language === "am" ? "መገለጫ" : "Profile"
-                : language === "om" ? "Seeni" : language === "am" ? "ይግቡ" : "Sign in"}
+                : language === "om" ? "Seeni" : language === "am" ? "ይግቡ" : "Sign in"}</span>
             </Link>
           </div>
         </header>
 
         {/* Page Content Body on Warm Cream Canvas */}
-        <main className="min-w-0 flex-1 p-4 sm:p-8">
+        <main inert={sidebarOpen} id="workspace-main" tabIndex={-1} className="min-w-0 flex-1 p-4 sm:p-7 xl:p-9">
           {children}
         </main>
 

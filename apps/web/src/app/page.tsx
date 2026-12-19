@@ -44,11 +44,11 @@ export default function Home() {
       </header>
       <main>
         <section className={styles.hero}>
-          <Image className={styles.art} src="/images/ethiopian_farmer_terrace.jpg" alt="" fill priority sizes="(max-width: 760px) 100vw, 64vw"/>
+          <Image className={styles.art} src="/images/ethiopian_farmer_terrace.jpg" alt="" fill priority sizes="100vw"/>
           <div className={styles.copy}>
             <div className={styles.label}><span/>{tr("Built for Ethiopian farmers","Qonnaan bultoota Itoophiyaaf","ለኢትዮጵያ አርሶ አደሮች")}</div>
-            <h1>{tr("Know your farm.","Maasii kee beeki.","ማሳዎን ይወቁ።")}<br/><em>{tr("Grow smarter.","Ogummaan qoti.","በጥበብ ያምርቱ።")}</em></h1>
-            <p>{tr("Manage your fields, check crop health, and track profits in one place, from planting to market.","Sanyii facaasuu irraa hanga gabaatti maasii kee bulchi, fayyaa midhaanii sakatta’i, bu’aa kees bakka tokkotti hordofi.","ከዘር እስከ ገበያ ማሳዎን ያስተዳድሩ፣ የሰብልዎን ጤና ይመርምሩ፣ ትርፍዎንም በአንድ ቦታ ይከታተሉ።")}</p>
+            <h1>{tr("Know your farm.","Maasii kee beeki.","ማሳዎን ይወቁ።")}<br/><em>{tr("Grow with purpose.","Ogummaan qoti.","በጥበብ ያምርቱ።")}</em></h1>
+            <p>{tr("Measure your land, check a crop photo and follow every birr from planting to harvest.","Sanyii facaasuu irraa hanga gabaatti maasii kee bulchi, fayyaa midhaanii sakatta’i, bu’aa kees bakka tokkotti hordofi.","ከዘር እስከ ገበያ ማሳዎን ያስተዳድሩ፣ የሰብልዎን ጤና ይመርምሩ፣ ትርፍዎንም በአንድ ቦታ ይከታተሉ።")}</p>
             <div className={styles.actions}>
               <Link href={signedIn ? "/dashboard" : "/auth/register"}>{signedIn ? dashboard : tr("Get started","Jalqabi","ይጀምሩ")}<ArrowRight size={18}/></Link>
               <Link href="/gebere-vision-ai"><ScanLine size={19}/>{tr("Scan a crop","Midhaan sakatta’i","ሰብል ይቃኙ")}</Link>

@@ -68,10 +68,10 @@ export default function ProfitCalculatorPage() {
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold text-[#1A1A2E] tracking-tight">
-          Harvest Profit Simulator
+          Profit calculator
         </h1>
         <p className="text-xs text-gray-500 mt-1">
-          Interactive yield scenario planner, unit economics, and profit-per-hectare modeling in ETB.
+          Change your expected yield, selling price or costs to estimate profit per hectare.
         </p>
       </div>
 

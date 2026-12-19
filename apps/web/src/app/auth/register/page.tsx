@@ -112,12 +112,12 @@ export default function RegisterPage() {
           </div>
 
           {/* Center Brand Title & Tagline */}
-          <div className="my-8 text-center space-y-3">
+          <div className="auth-brand my-8 text-center space-y-3">
             <div className="flex items-center justify-center gap-2 text-[#d9f99d]">
               <Wheat className="h-6 w-6" />
               <span className="text-xs font-bold uppercase tracking-[0.2em]">{topLanguage}</span>
             </div>
-            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white font-sans">Gebere 360</h1>
+            <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white font-sans"><Link href="/">Gebere 360</Link></h1>
             <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed max-w-xs mx-auto">
               Know Your Farm. Control Your Costs.
               <br />

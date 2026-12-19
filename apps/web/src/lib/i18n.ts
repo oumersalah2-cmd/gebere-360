@@ -17,11 +17,11 @@ export const translations = {
   en: {
     // Top Banner
     badge: 'Official Ethiopian MoA / EAA Registry & Verified Oromia Suppliers',
-    title: 'Crop Protection & Agricultural Medicines',
+    title: 'Crop protection',
     subtitle:
-      'Discover registered fungicides, insecticides, herbicides, seed protectants, and biological controls approved for Ethiopia. Compare prices from verified dealers across Oromia woredas, view safe application labels, and cross-reference with Gebere Vision AI.',
+      'Look up crop protection products, review safety information and compare local suppliers.',
     regionalNote: 'Serving Farmers Across All Zones of Oromia',
-    aiDiagnoseBtn: 'Diagnose Leaf Disease with AI',
+    aiDiagnoseBtn: 'Check a crop photo',
     listDealerBtn: 'List as Authorized Agro-Dealer',
 
     // Stats
@@ -489,29 +489,29 @@ export const platformTranslations = {
       measuredPlots: 'Measured Plots',
     },
     farms: {
-      title: 'My Registered Farms',
-      subtitle: 'Manage farm parcels, planting & harvesting dates, and field activities across Ethiopia.',
-      addFarm: 'Register New Farm',
+      title: 'My farms',
+      subtitle: 'Manage your plots, planting dates and harvests.',
+      addFarm: 'Add farm',
     },
     land: {
-      title: 'Land-Area & Valuation Calculator',
-      subtitle: 'Measure rectangular plots or draw map boundaries with instant hectare and ETB valuation.',
+      title: 'Land calculator',
+      subtitle: 'Enter dimensions or draw a boundary to estimate area and land value.',
       rectangularTab: 'Rectangular Plot',
       polygonTab: 'Map Polygon',
       calculateBtn: 'Calculate Area',
       saveBtn: 'Save Land Record',
     },
     finance: {
-      title: 'Financial Analytics & Profit/Loss',
-      subtitle: 'Monitor input costs, harvest revenues, and net farm profitability in ETB.',
-      expensesTitle: 'Farm Expense Ledger',
+      title: 'Farm finances',
+      subtitle: 'See what you earned, spent and kept in birr.',
+      expensesTitle: 'Expenses',
       expensesSubtitle: 'Record seeds, fertilizers, pesticides, labor, irrigation, and transport costs.',
       addExpense: 'Log Expense',
       addHarvest: 'Record Harvest',
     },
     marketplace: {
-      title: 'Agricultural B2B Marketplace',
-      subtitle: 'Connect verified Ethiopian farmers and cooperatives directly with buyers.',
+      title: 'Marketplace',
+      subtitle: 'Browse harvests or list your produce for sale.',
       listProduce: 'List Produce',
       searchPlaceholder: 'Search commodity, variety, or woreda...',
     },

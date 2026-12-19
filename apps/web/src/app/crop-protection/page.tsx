@@ -25,7 +25,7 @@ import {
   CropProtectionListing,
 } from "@gebere/shared";
 import { useApp } from "@/context/AppContext";
-import { Language, SUPPORTED_LANGUAGES, translations } from "@/lib/i18n";
+import { Language, translations } from "@/lib/i18n";
 
 // Helper to provide natural localized product information in Afaan Oromoo, Amharic, and English
 function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
@@ -236,7 +236,7 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
 }
 
 export default function CropProtectionPage() {
-  const { language, setLanguage, addNotification } = useApp();
+  const { language, addNotification } = useApp();
   const t = translations[language] || translations.en;
 
   // State
@@ -470,39 +470,7 @@ export default function CropProtectionPage() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-8 pb-16">
-      {/* 1. Header Banner with In-Banner Language Switcher */}
-      <div className="bg-gradient-to-r from-[#1B4332] via-[#2D6A4F] to-[#1B4332] text-white rounded-3xl p-6 sm:p-10 shadow-xl relative overflow-hidden border border-emerald-500/20">
-        <div className="absolute right-0 top-0 w-96 h-96 bg-emerald-400/10 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20"></div>
-
-        {/* Top bar with Language Switcher inside Banner */}
-        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div className="inline-flex items-center gap-2 bg-emerald-500/20 border border-emerald-400/30 px-3.5 py-1.5 rounded-full text-xs font-semibold text-emerald-200">
-            <ShieldCheck className="h-4 w-4 text-emerald-300" />
-            <span>{t.badge}</span>
-          </div>
-
-          {/* Language Selector Buttons */}
-          <div className="flex items-center bg-black/25 backdrop-blur-md p-1 rounded-2xl border border-white/20">
-            {SUPPORTED_LANGUAGES.map((langOpt) => {
-              const isActive = language === langOpt.code;
-              return (
-                <button
-                  key={langOpt.code}
-                  onClick={() => setLanguage(langOpt.code)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
-                    isActive
-                      ? "bg-white text-[#1B4332] shadow-sm font-extrabold"
-                      : "text-white/80 hover:text-white hover:bg-white/10"
-                  }`}
-                >
-                  <span>{langOpt.flag}</span>
-                  <span>{langOpt.nativeLabel}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
+      <div className="rounded-3xl bg-[#103e32] p-6 text-white sm:p-8">
         <div className="relative z-10 max-w-3xl space-y-4">
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
             {t.title}

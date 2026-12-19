@@ -49,7 +49,7 @@ export default function DashboardPage() {
   ] as const;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-7 text-[#153f2e]">
+    <div className="farm-overview mx-auto max-w-6xl space-y-7 text-[#153f2e]">
       <section className="rounded-3xl bg-[#153f2e] bg-[linear-gradient(90deg,#123c2c_12%,#123c2cf5_40%,#123c2c22),url('/images/ethiopian_farmer_terrace.jpg')] bg-cover bg-[center_34%] p-6 text-white sm:p-9">
         <h1 className="font-serif text-4xl tracking-tight sm:text-5xl">{tr("Farm overview","Haala maasii","የእርሻ አጠቃላይ እይታ")}</h1>
         <p className="mt-3 max-w-sm text-sm leading-relaxed">{tr("Track your land, spending and harvest income across all farms.","Lafa, baasii fi galii midhaanii maasii hunda irraa hordofi.","የሁሉንም እርሻዎች መሬት፣ ወጪና የምርት ገቢ ይከታተሉ።")}</p>
@@ -76,10 +76,10 @@ export default function DashboardPage() {
       ) : <p role="status">{tr("Loading farm records…","Galmeen maasii fe’amaa jira…","የእርሻ መረጃ በመጫን ላይ…")}</p>)}
       <section>
         <h2 className="mb-4 font-serif text-3xl">{tr("Farm tools","Meeshaalee qonnaa","የእርሻ መሣሪያዎች")}</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="farm-actions grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {actions.map(([Icon, label, href]) => (
-            <Link key={href} href={href} className="flex items-center gap-4 rounded-2xl border border-[#dce5da] bg-white p-4 font-semibold hover:border-green-700">
-              <Icon className="rounded-xl bg-[#eaf3dc] p-3" size={46}/>{label}<ArrowUpRight className="ml-auto" size={18}/>
+            <Link key={href} href={href} className="relative flex flex-col items-start gap-4 rounded-2xl border border-[#dce5da] bg-white p-4 font-semibold hover:border-green-700">
+              <Icon className="rounded-xl bg-[#eaf3dc] p-3" size={46}/>{label}<ArrowUpRight className="absolute top-5 right-5" size={18}/>
             </Link>
           ))}
         </div>
