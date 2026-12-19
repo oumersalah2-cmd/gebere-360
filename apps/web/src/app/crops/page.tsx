@@ -66,7 +66,7 @@ export default function CropsCatalogPage() {
         </div>
 
         <Link
-          href="/crop-health"
+          href="/gebere-vision-ai"
           className="inline-flex items-center gap-2 bg-[#2D6A4F] hover:bg-[#1B4332] text-white px-4 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm self-start sm:self-auto"
         >
           <Sprout className="h-4 w-4" />
@@ -297,11 +297,11 @@ export default function CropsCatalogPage() {
                           Verified disease prevention guidelines curated from the Ministry of Agriculture and CABI Plantwise for {crop.nameEnglish}.
                         </p>
                         <Link
-                          href="/crop-health"
+                          href="/gebere-vision-ai"
                           className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2D6A4F] hover:underline pt-1"
                         >
                           <ShieldCheck className="h-3.5 w-3.5" />
-                          <span>Inspect Disease Profiles for {crop.nameEnglish} →</span>
+                          <span>Check crop health with Gebere Vision AI for {crop.nameEnglish} →</span>
                         </Link>
                       </div>
                     </div>

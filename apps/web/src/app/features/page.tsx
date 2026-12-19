@@ -58,18 +58,17 @@ export default function FeaturesPage() {
       linkText: "Explore Marketplace",
     },
     {
-      title: "Crop Health & Bot Synchronization",
+      title: "Crop Health",
       icon: HeartPulse,
-      tag: "AI Telemetry",
-      desc: "Bridge the field and platform. Connected directly with our existing Telegram Bot (@gebere_vision_bot) to deliver crop diagnostics in Amharic, Afaan Oromo, English, and Arabic.",
+      tag: "Gebere Vision AI",
+      desc: "Upload a crop photo or describe symptoms for a preliminary assessment.",
       bullets: [
-        "Decoupled CropDiagnosisService interface for external AI inference",
-        "Webhook endpoint for real-time Telegram Bot telemetry ingestion",
-        "Curated symptom guides without dangerous fabricated chemical dosages",
-        "Upcoming direct web camera diagnosis module interface",
+        "Take a photo or choose an existing image",
+        "Review visible symptoms and suggested next steps",
+        "Confirm suspected diseases with a local agronomist",
       ],
-      link: "/crop-health",
-      linkText: "View Crop Health",
+      link: "/gebere-vision-ai",
+      linkText: "Open Gebere Vision AI",
     },
   ];
 
