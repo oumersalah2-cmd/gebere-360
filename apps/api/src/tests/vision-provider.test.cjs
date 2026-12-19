@@ -30,3 +30,26 @@ test('vision provider receives the uploaded bytes and missing confidence is not 
   provider.mock.mockImplementation(async () => Response.json({ candidates: [] }));
   await assert.rejects(GebereVisionAIEngine.analyzeCrop(input), { code: 'VISION_UNAVAILABLE' });
 });
+
+test('maize differential is crop-specific and does not override an inconclusive image', async (t) => {
+  const previous = { ...process.env };
+  t.after(() => { process.env = previous; });
+  process.env.GEMINI_API_KEY = 'local-test-only';
+  process.env.NODE_ENV = "development";
+  const prompts = [];
+  t.mock.method(global, 'fetch', async (_, options) => {
+    prompts.push(JSON.parse(options.body).contents[0].parts[1].text);
+    return Response.json({ candidates: [{ content: { parts: [{ text: '{"status":"inconclusive"}' }] } }] });
+  });
+  for (const crop of ['Maize', 'corn', 'Coffee']) {
+    await assert.rejects(GebereVisionAIEngine.analyzeCrop({
+      crop, imageUrl: 'data:image/jpeg;base64,/9j/2Q==',
+    }), { code: 'VISION_INCONCLUSIVE' });
+  }
+  for (const prompt of prompts.slice(0, 2)) {
+    assert.match(prompt, /bounded by veins/);
+    assert.match(prompt, /Puccinia sorghi/);
+    assert.match(prompt, /type uncertain/);
+  }
+  assert.doesNotMatch(prompts[2], /Puccinia sorghi/);
+});
