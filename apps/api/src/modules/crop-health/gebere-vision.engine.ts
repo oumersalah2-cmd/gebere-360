@@ -14,17 +14,22 @@ const maizeGuidance = `
 For maize, inspect the whole leaf and individual lesions before naming a condition.
 Report only visible evidence in observedSymptoms. In diagnosticIndicators, give the
 most discriminating signs and a practical way to check the closest alternative.
-- Gray leaf spot (Cercospora): look for multiple flat tan to gray-brown rectangles
-  with parallel sides bounded by veins and often blunt ends. Early spots may be small.
-  Distinguish dead tissue from fine pale or yellow streaks on living tissue.
-  Parallel orientation alone does not establish maize streak virus.
+Compare the dominant lesions by outline and width, not color alone:
+- Northern corn leaf blight (Exserohilum turcicum): look for one or a few prominent
+  elongated tan lesions with curved sides, tapering ends, or a darker border. They
+  can run lengthwise along the leaf while spanning many fine veins. Large merged
+  blighted areas may have wavy edges. Look at intact margins elsewhere on the leaf.
+- Gray leaf spot (Cercospora): look for repeated small, narrow, flat rectangular
+  lesions bounded by veins with straight parallel sides and abrupt ends. Require
+  evidence of this pattern. A long gray patch, an isolated spindle, leaf veins
+  visible through dead tissue, or alignment with veins alone is insufficient.
+  Pale streaks without dead tissue are a different sign. Do not infer a virus
+  just from parallel streaks. When shape is obscured, request another photo.
 - Common rust (Puccinia sorghi): look for scattered, raised, elongated cinnamon or
   dark brown pustules with split epidermis. Southern rust tends to be more crowded,
   small, round and orange. Never infer the unseen leaf surface. If rust is clear but
   type is uncertain, report "Maize rust (type uncertain)" and ask for close-ups of
   both sides. Pustules on both surfaces support common rust.
-- Northern corn leaf blight: larger elongated, tapered cigar-shaped dead patches
-  crossing veins, unlike narrow rectangular gray leaf spot lesions.
 Do not force one of these diagnoses. Consider healthy leaves, other diseases and
 non-disease damage. If one disease is supported, give its single common name and
 put alternatives in diagnosticIndicators. If evidence is inadequate, return
@@ -372,12 +377,12 @@ Analyze this crop specimen:
 Return a valid JSON object matching this schema:
 {
   "status": "healthy" | "disease_detected",
+  "observedSymptoms": string[],
+  "diagnosticIndicators": string[],
   "diseaseName": string,
   "scientificName": string,
   "confidenceScore": number (0 to 100, or null if unknown),
   "severity": "None" | "Low" | "Moderate" | "High" | "Critical",
-  "observedSymptoms": string[],
-  "diagnosticIndicators": string[],
   "approvedManagementAdvice": string[],
   "organicTreatments": string[],
   "quarantineWarning": string | null,

@@ -47,6 +47,7 @@ test('maize differential is crop-specific and does not override an inconclusive 
     }), { code: 'VISION_INCONCLUSIVE' });
   }
   for (const prompt of prompts.slice(0, 2)) {
+    assert.match(prompt, /tapering ends/);
     assert.match(prompt, /bounded by veins/);
     assert.match(prompt, /Puccinia sorghi/);
     assert.match(prompt, /type uncertain/);
