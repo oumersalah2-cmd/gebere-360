@@ -38,7 +38,10 @@ test('maize differential is crop-specific and does not override an inconclusive 
   process.env.NODE_ENV = "development";
   const prompts = [];
   t.mock.method(global, 'fetch', async (_, options) => {
-    prompts.push(JSON.parse(options.body).contents[0].parts[1].text);
+    const parts = JSON.parse(options.body).contents[0].parts;
+    assert.equal(parts.at(-2).inlineData.data, '/9j/2Q==');
+    assert.equal(parts.filter(part => part.inlineData).length, prompts.length < 2 ? 4 : 1);
+    prompts.push(parts.at(-1).text);
     return Response.json({ candidates: [{ content: { parts: [{ text: '{"status":"inconclusive"}' }] } }] });
   });
   for (const crop of ['Maize', 'corn', 'Coffee']) {

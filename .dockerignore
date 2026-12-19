@@ -8,6 +8,7 @@ apps/api/*
 !apps/api/package.json
 !apps/api/tsconfig.json
 !apps/api/src/
+!apps/api/maize-references/
 !apps/api/prisma/
 !apps/web/
 apps/web/*
