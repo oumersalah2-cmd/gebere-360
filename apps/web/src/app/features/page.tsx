@@ -1,11 +1,12 @@
 "use client";
-
+import { useCopy } from "@/lib/use-copy";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { farmNavigation } from "@/lib/farm-navigation";
 
 export default function FeaturesPage() {
+  const copy = useCopy();
   const { language } = useApp();
   const { navItems, groups } = farmNavigation(language);
   return (
@@ -15,11 +16,11 @@ export default function FeaturesPage() {
         const index = navItems.findIndex(item => item.href === start);
         const next = navItems.findIndex((item,i) => i > index && groups[item.href]);
         return <section key={start}>
-          <h2 className="mb-3 text-lg font-semibold">{title}</h2>
+          <h2 className="mb-3 text-lg font-semibold">{copy(title)}</h2>
           <div className="farm-actions grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {navItems.slice(index, next === -1 ? undefined : next).map(({href, name, icon: Icon}) =>
               <Link key={href} href={href} className="relative flex flex-col items-start gap-5 rounded-2xl border border-[#dce5da] bg-white p-5 font-semibold">
-                <Icon size={46} className="rounded-xl p-3 bg-[#eaf3dc]"/>{name}
+                <Icon size={46} className="rounded-xl p-3 bg-[#eaf3dc]"/>{copy(name)}
                 <ArrowUpRight size={18} className="absolute top-5 right-5"/>
               </Link>
             )}

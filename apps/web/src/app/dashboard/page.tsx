@@ -1,5 +1,5 @@
 "use client";
-
+import { useCopy } from "@/lib/use-copy";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Map, ScanLine, Sprout, Store, Wallet, Wheat, ChartNoAxesCombined, MapPinned } from "lucide-react";
@@ -18,6 +18,7 @@ async function getOverview() {
 }
 
 export default function DashboardPage() {
+  const copy = useCopy();
   const { language } = useApp();
   const t = platformTranslations[language].dashboard;
   const tr = (en: string, om: string, am: string) => ({ en, om, am })[language];
@@ -61,8 +62,8 @@ export default function DashboardPage() {
         <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {metrics.map(([Icon, label, value, unit, detail]) => (
             <Link key={label} href={unit === "ha" ? "/farms" : detail} className="min-w-0 rounded-2xl border border-[#dce5da] bg-white p-5 hover:border-green-700">
-              <div className="flex items-center gap-2 text-sm font-medium"><Icon size={18}/>{label}</div>
-              <div className="mt-4 text-2xl font-bold tracking-tight wrap-anywhere tabular-nums">{value} <span className="text-sm font-medium text-gray-600">{unit}</span></div>
+              <div className="flex items-center gap-2 text-sm font-medium"><Icon size={18}/>{copy(label)}</div>
+              <div className="mt-4 text-2xl font-bold tracking-tight wrap-anywhere tabular-nums">{value} <span className="text-sm font-medium text-gray-600">{copy(unit)}</span></div>
               {unit === "ha" && <p className="mt-1 text-xs text-gray-600">{detail}</p>}
             </Link>
           ))}
@@ -79,7 +80,7 @@ export default function DashboardPage() {
         <div className="farm-actions grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {actions.map(([Icon, label, href]) => (
             <Link key={href} href={href} className="relative flex flex-col items-start gap-4 rounded-2xl border border-[#dce5da] bg-white p-4 font-semibold hover:border-green-700">
-              <Icon className="rounded-xl bg-[#eaf3dc] p-3" size={46}/>{label}<ArrowUpRight className="absolute top-5 right-5" size={18}/>
+              <Icon className="rounded-xl bg-[#eaf3dc] p-3" size={46}/>{copy(label)}<ArrowUpRight className="absolute top-5 right-5" size={18}/>
             </Link>
           ))}
         </div>

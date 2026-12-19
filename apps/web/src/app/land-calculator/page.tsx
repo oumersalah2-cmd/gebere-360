@@ -1,5 +1,5 @@
 "use client";
-
+import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
@@ -46,6 +46,7 @@ const PRIORITY_CROPS = [
 ];
 
 export default function LandCalculatorPage() {
+  const copy = useCopy();
   const { language } = useApp();
   const tLand = platformTranslations[language].land;
   const [activeTab, setActiveTab] = useState<"rectangular" | "map">("rectangular");
@@ -232,10 +233,10 @@ export default function LandCalculatorPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-[#1A1A2E] tracking-tight">
-            {tLand.title}
+            {copy(tLand.title)}
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            {tLand.subtitle}
+            {copy(tLand.subtitle)}
           </p>
         </div>
 
@@ -250,7 +251,7 @@ export default function LandCalculatorPage() {
                 : "text-gray-600 hover:text-gray-900"
             }`}
           >
-            Rectangular Formula
+            {copy("Rectangular Formula")}
           </button>
           <button
             type="button"
@@ -262,7 +263,7 @@ export default function LandCalculatorPage() {
             }`}
           >
             <Compass className="h-3.5 w-3.5" />
-            <span>Interactive GPS Map</span>
+            <span>{copy("Interactive GPS Map")}</span>
           </button>
         </div>
       </div>
@@ -278,7 +279,7 @@ export default function LandCalculatorPage() {
                 
                 {/* Length Input */}
                 <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-gray-800">Length</label>
+                  <label className="text-sm font-semibold text-gray-800">{copy("Length")}</label>
                   <div className="flex rounded-xl border border-gray-300 overflow-hidden focus-within:border-[#2D6A4F] focus-within:ring-1 focus-within:ring-[#2D6A4F]">
                     <input
                       type="number"
@@ -286,7 +287,7 @@ export default function LandCalculatorPage() {
                       min="0"
                       value={lengthInput}
                       onChange={(e) => setLengthInput(e.target.value)}
-                      placeholder="e.g. 100"
+                      placeholder={copy("e.g. 100")}
                       className="w-full bg-white px-4 py-3 text-base text-gray-900 focus:outline-none"
                       required
                     />
@@ -296,9 +297,9 @@ export default function LandCalculatorPage() {
                         onChange={(e) => setLengthUnit(e.target.value as MeasurementUnit)}
                         className="bg-transparent text-sm font-medium text-gray-700 pr-5 focus:outline-none cursor-pointer appearance-none"
                       >
-                        <option value="meters">Meters</option>
-                        <option value="feet">Feet</option>
-                        <option value="kilometers">Kilometers</option>
+                        <option value="meters">{copy("Meters")}</option>
+                        <option value="feet">{copy("Feet")}</option>
+                        <option value="kilometers">{copy("Kilometers")}</option>
                       </select>
                       <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-500 pointer-events-none" />
                     </div>
@@ -307,7 +308,7 @@ export default function LandCalculatorPage() {
 
                 {/* Width Input */}
                 <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-gray-800">Width</label>
+                  <label className="text-sm font-semibold text-gray-800">{copy("Width")}</label>
                   <div className="flex rounded-xl border border-gray-300 overflow-hidden focus-within:border-[#2D6A4F] focus-within:ring-1 focus-within:ring-[#2D6A4F]">
                     <input
                       type="number"
@@ -315,7 +316,7 @@ export default function LandCalculatorPage() {
                       min="0"
                       value={widthInput}
                       onChange={(e) => setWidthInput(e.target.value)}
-                      placeholder="e.g. 100"
+                      placeholder={copy("e.g. 100")}
                       className="w-full bg-white px-4 py-3 text-base text-gray-900 focus:outline-none"
                       required
                     />
@@ -325,9 +326,9 @@ export default function LandCalculatorPage() {
                         onChange={(e) => setWidthUnit(e.target.value as MeasurementUnit)}
                         className="bg-transparent text-sm font-medium text-gray-700 pr-5 focus:outline-none cursor-pointer appearance-none"
                       >
-                        <option value="feet">Feet</option>
-                        <option value="meters">Meters</option>
-                        <option value="kilometers">Kilometers</option>
+                        <option value="feet">{copy("Feet")}</option>
+                        <option value="meters">{copy("Meters")}</option>
+                        <option value="kilometers">{copy("Kilometers")}</option>
                       </select>
                       <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-500 pointer-events-none" />
                     </div>
@@ -341,7 +342,7 @@ export default function LandCalculatorPage() {
                 type="submit"
                 className="w-full bg-[#40916C] hover:bg-[#2D6A4F] text-white font-semibold py-3 rounded-xl text-sm transition-all shadow-md shadow-[#2D6A4F]/20 active:scale-[0.99]"
               >
-                Calculate
+                {copy("Calculate")}
               </button>
             </form>
 
@@ -355,7 +356,7 @@ export default function LandCalculatorPage() {
                     {calculationResult ? calculationResult.squareMeters.toFixed(2) : "3977.06"}
                   </div>
                   <div className="text-xs font-medium text-emerald-100/90 mt-0.5">
-                    Square Meters
+                    {copy("Square Meters")}
                   </div>
                 </div>
 
@@ -364,7 +365,7 @@ export default function LandCalculatorPage() {
                     {calculationResult ? calculationResult.hectares.toFixed(4) : "0.024"}
                   </div>
                   <div className="text-xs font-medium text-emerald-100/90 mt-0.5">
-                    Hectares
+                    {copy("Hectares")}
                   </div>
                 </div>
 
@@ -373,28 +374,28 @@ export default function LandCalculatorPage() {
                     {calculationResult ? calculationResult.acres.toFixed(3) : "0.677"}
                   </div>
                   <div className="text-xs font-medium text-emerald-100/90 mt-0.5">
-                    Acres
+                    {copy("Acres")}
                   </div>
                 </div>
               </div>
 
               {/* Rectangular Visual Diagram */}
               <div className="my-6 py-4 px-6 bg-[#23533E] rounded-xl border border-white/20 flex flex-col items-center justify-center relative">
-                <div className="text-[10px] text-white/80 font-medium mb-1">Length</div>
+                <div className="text-[10px] text-white/80 font-medium mb-1">{copy("Length")}</div>
                 <div className="w-full h-18 border-2 border-dashed border-white/70 rounded bg-[#2D6A4F]/60 flex items-center justify-between px-2 relative">
-                  <span className="text-[10px] text-white/80 -rotate-90">Width</span>
+                  <span className="text-[10px] text-white/80 -rotate-90">{copy("Width")}</span>
                   <div className="h-2 w-2 border-t-2 border-r-2 border-white absolute top-0 right-0"></div>
                   <div className="h-2 w-2 border-b-2 border-r-2 border-white absolute bottom-0 right-0"></div>
                   <div className="h-2 w-2 border-t-2 border-l-2 border-white absolute top-0 left-0"></div>
                   <div className="h-2 w-2 border-b-2 border-l-2 border-white absolute bottom-0 left-0"></div>
-                  <span className="text-[10px] text-white/60 mx-auto">90° Perpendicular</span>
+                  <span className="text-[10px] text-white/60 mx-auto">{copy("90° Perpendicular")}</span>
                 </div>
-                <div className="text-[10px] text-white/80 font-medium mt-1">Length</div>
+                <div className="text-[10px] text-white/80 font-medium mt-1">{copy("Length")}</div>
               </div>
 
               {/* Subtext Disclaimer */}
               <p className="text-[11px] text-emerald-100/80 leading-normal italic">
-                Rectangular estimates only — not legally certified.
+                {copy("Rectangular estimates only — not legally certified.")}
               </p>
             </div>
 
@@ -413,13 +414,13 @@ export default function LandCalculatorPage() {
               <div className="flex items-center justify-between p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-[#1B4332]">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-[#2D6A4F] flex-shrink-0" />
-                  <span className="font-semibold">Plot saved successfully to your farm registry!</span>
+                  <span className="font-semibold">{copy("Plot saved successfully to your farm registry!")}</span>
                 </div>
                 <Link
                   href="/farms"
                   className="font-medium text-[#2D6A4F] hover:underline flex items-center gap-1"
                 >
-                  <span>View on My Farm</span>
+                  <span>{copy("View on My Farm")}</span>
                   <ExternalLink className="h-3 w-3" />
                 </Link>
               </div>
@@ -428,28 +429,28 @@ export default function LandCalculatorPage() {
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
               {/* Plot Name */}
               <div className="sm:col-span-4 space-y-1">
-                <label className="text-xs font-semibold text-gray-700">Plot Name</label>
+                <label className="text-xs font-semibold text-gray-700">{copy("Plot Name")}</label>
                 <input
                   type="text"
                   value={plotName}
                   onChange={(e) => setPlotName(e.target.value)}
-                  placeholder="e.g. Bale North Field"
+                  placeholder={copy("e.g. Bale North Field")}
                   className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
                 />
               </div>
 
               {/* Farm Selector */}
               <div className="sm:col-span-3 space-y-1">
-                <label className="text-xs font-semibold text-gray-700">Assign to Farm</label>
+                <label className="text-xs font-semibold text-gray-700">{copy("Assign to Farm")}</label>
                 <select
                   value={selectedFarmId}
                   onChange={(e) => setSelectedFarmId(e.target.value)}
                   className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-2.5 py-2 text-xs text-gray-800 focus:outline-none focus:border-[#2D6A4F]"
                 >
-                  <option value="">General (No Farm Selected)</option>
+                  <option value="">{copy("General (No Farm Selected)")}</option>
                   {farms.map((f) => (
                     <option key={f.id} value={f.id}>
-                      {f.name} ({f.region})
+                      {f.name} ({copy(f.region)})
                     </option>
                   ))}
                 </select>
@@ -457,7 +458,7 @@ export default function LandCalculatorPage() {
 
               {/* Crop Selector */}
               <div className="sm:col-span-3 space-y-1">
-                <label className="text-xs font-semibold text-gray-700">Crop Cultivated</label>
+                <label className="text-xs font-semibold text-gray-700">{copy("Crop Cultivated")}</label>
                 <select
                   value={selectedCrop}
                   onChange={(e) => setSelectedCrop(e.target.value)}
@@ -465,7 +466,7 @@ export default function LandCalculatorPage() {
                 >
                   {PRIORITY_CROPS.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.icon} {c.name}
+                      {c.icon} {copy(c.name)}
                     </option>
                   ))}
                 </select>
@@ -480,7 +481,7 @@ export default function LandCalculatorPage() {
                   className="w-full inline-flex items-center justify-center gap-1.5 bg-[#1B4332] hover:bg-[#2D6A4F] text-white px-4 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm active:scale-[0.98] disabled:opacity-60"
                 >
                   <Save className="h-3.5 w-3.5" />
-                  <span>{saveLoading ? "Saving..." : "Save Plot"}</span>
+                  <span>{copy(saveLoading ? "Saving..." : "Save Plot")}</span>
                 </button>
               </div>
             </div>
@@ -491,10 +492,10 @@ export default function LandCalculatorPage() {
         <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-gray-900">
-              Interactive OpenStreetMap GPS Polygon Measurement
+              {copy("Interactive OpenStreetMap GPS Polygon Measurement")}
             </h2>
             <span className="text-xs text-gray-500">
-              Click nodes or select presets to compute spherical area
+              {copy("Click nodes or select presets to compute spherical area")}
             </span>
           </div>
 
@@ -509,7 +510,7 @@ export default function LandCalculatorPage() {
               <div>
                 <div className="text-2xl font-bold">{mapResult.result?.squareMeters.toFixed(2)} m²</div>
                 <div className="text-xs text-emerald-100">
-                  {mapResult.result?.hectares.toFixed(4)} Hectares • {mapResult.result?.acres.toFixed(3)} Acres
+                  {mapResult.result?.hectares.toFixed(4)} {copy("Hectares •")} {mapResult.result?.acres.toFixed(3)} {copy("Acres")}
                 </div>
               </div>
               <button
@@ -517,7 +518,7 @@ export default function LandCalculatorPage() {
                 onClick={handleSavePlot}
                 className="bg-white text-[#1B4332] font-semibold px-4 py-2 rounded-xl text-xs hover:bg-gray-100 transition-colors"
               >
-                Save Map Polygon
+                {copy("Save Map Polygon")}
               </button>
             </div>
           )}
@@ -530,10 +531,10 @@ export default function LandCalculatorPage() {
           <div>
             <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
               <Layers className="h-5 w-5 text-[#2D6A4F]" />
-              <span>Saved Plots Registry ({savedPlots.length})</span>
+              <span>{copy("Saved Plots Registry (")}{savedPlots.length})</span>
             </h3>
             <p className="text-xs text-gray-500 mt-0.5">
-              Agricultural plots measured and linked to your registered farm estates.
+              {copy("Agricultural plots measured and linked to your registered farm estates.")}
             </p>
           </div>
 
@@ -541,21 +542,21 @@ export default function LandCalculatorPage() {
             href="/farms"
             className="text-xs font-semibold text-[#2D6A4F] hover:underline flex items-center gap-1"
           >
-            <span>Go to My Farm</span>
+            <span>{copy("Go to My Farm")}</span>
             <ExternalLink className="h-3.5 w-3.5" />
           </Link>
         </div>
 
         {loadingPlots ? (
           <div className="py-8 text-center text-xs text-gray-500">
-            Loading plots…
+            {copy("Loading plots…")}
           </div>
         ) : savedPlots.length === 0 ? (
           <div className="py-10 text-center rounded-xl bg-[#F5F0E8]/50 border border-dashed border-[#D8D2C4] space-y-2">
             <Sprout className="h-8 w-8 text-[#2D6A4F] mx-auto opacity-70" />
-            <p className="text-sm font-semibold text-gray-700">No plots recorded yet</p>
+            <p className="text-sm font-semibold text-gray-700">{copy("No plots recorded yet")}</p>
             <p className="text-xs text-gray-500 max-w-sm mx-auto">
-              Enter field dimensions above and click &quot;Save Plot&quot; to register your first measured plot.
+              {copy("Enter field dimensions above and click \"Save Plot\" to register your first measured plot.")}
             </p>
           </div>
         ) : (
@@ -563,13 +564,13 @@ export default function LandCalculatorPage() {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-[#E5DFD3] text-gray-500 font-semibold">
-                  <th className="pb-3 pr-4">Plot Name</th>
-                  <th className="pb-3 px-4">Farm</th>
-                  <th className="pb-3 px-4">Crop</th>
-                  <th className="pb-3 px-4">Method</th>
-                  <th className="pb-3 px-4">Dimensions / Area</th>
-                  <th className="pb-3 px-4">Hectares</th>
-                  <th className="pb-3 pl-4 text-right">Actions</th>
+                  <th className="pb-3 pr-4">{copy("Plot Name")}</th>
+                  <th className="pb-3 px-4">{copy("Farm")}</th>
+                  <th className="pb-3 px-4">{copy("Crop")}</th>
+                  <th className="pb-3 px-4">{copy("Method")}</th>
+                  <th className="pb-3 px-4">{copy("Dimensions / Area")}</th>
+                  <th className="pb-3 px-4">{copy("Hectares")}</th>
+                  <th className="pb-3 pl-4 text-right">{copy("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5DFD3]/60 text-gray-800">
@@ -582,11 +583,11 @@ export default function LandCalculatorPage() {
                         {plot.plotName}
                       </td>
                       <td className="py-3 px-4 text-gray-600">
-                        {assignedFarm ? assignedFarm.name : "Unassigned"}
+                        {copy(assignedFarm ? assignedFarm.name : "Unassigned")}
                       </td>
                       <td className="py-3 px-4">
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-[#1B4332] border border-emerald-200">
-                          {cropObj?.icon || "🌱"} {plot.crop || "Teff"}
+                          {cropObj?.icon || "🌱"} {copy(plot.crop || "Teff")}
                         </span>
                       </td>
                       <td className="py-3 px-4 capitalize text-gray-600">
@@ -605,7 +606,7 @@ export default function LandCalculatorPage() {
                           <button
                             type="button"
                             onClick={() => openEditModal(plot)}
-                            title="Edit Plot"
+                            title={copy("Edit Plot")}
                             className="p-1.5 text-gray-500 hover:text-[#2D6A4F] hover:bg-emerald-50 rounded-lg transition-colors"
                           >
                             <Edit2 className="h-3.5 w-3.5" />
@@ -613,7 +614,7 @@ export default function LandCalculatorPage() {
                           <button
                             type="button"
                             onClick={() => handleDeletePlot(plot.id, plot.plotName)}
-                            title="Delete Plot"
+                            title={copy("Delete Plot")}
                             className="p-1.5 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -636,7 +637,7 @@ export default function LandCalculatorPage() {
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
                 <Edit2 className="h-4 w-4 text-[#2D6A4F]" />
-                <span>Edit Plot Details</span>
+                <span>{copy("Edit Plot Details")}</span>
               </h3>
               <button
                 type="button"
@@ -649,7 +650,7 @@ export default function LandCalculatorPage() {
 
             <form onSubmit={handleUpdatePlot} className="space-y-4 text-xs">
               <div className="space-y-1">
-                <label className="font-semibold text-gray-700">Plot Name</label>
+                <label className="font-semibold text-gray-700">{copy("Plot Name")}</label>
                 <input
                   type="text"
                   value={editName}
@@ -660,23 +661,23 @@ export default function LandCalculatorPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-gray-700">Farm Assignment</label>
+                <label className="font-semibold text-gray-700">{copy("Farm Assignment")}</label>
                 <select
                   value={editFarmId}
                   onChange={(e) => setEditFarmId(e.target.value)}
                   className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-[#2D6A4F]"
                 >
-                  <option value="">General (No Farm Selected)</option>
+                  <option value="">{copy("General (No Farm Selected)")}</option>
                   {farms.map((f) => (
                     <option key={f.id} value={f.id}>
-                      {f.name} ({f.region})
+                      {f.name} ({copy(f.region)})
                     </option>
                   ))}
                 </select>
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-gray-700">Crop Cultivated</label>
+                <label className="font-semibold text-gray-700">{copy("Crop Cultivated")}</label>
                 <select
                   value={editCrop}
                   onChange={(e) => setEditCrop(e.target.value)}
@@ -684,14 +685,14 @@ export default function LandCalculatorPage() {
                 >
                   {PRIORITY_CROPS.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.icon} {c.name}
+                      {c.icon} {copy(c.name)}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-gray-700">Notes / Survey Details</label>
+                <label className="font-semibold text-gray-700">{copy("Notes / Survey Details")}</label>
                 <textarea
                   value={editNotes}
                   onChange={(e) => setEditNotes(e.target.value)}
@@ -706,14 +707,14 @@ export default function LandCalculatorPage() {
                   onClick={() => setEditingPlot(null)}
                   className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-100"
                 >
-                  Cancel
+                  {copy("Cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={editLoading}
                   className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#2D6A4F] hover:bg-[#1B4332] text-white shadow-sm"
                 >
-                  {editLoading ? "Updating..." : "Save Changes"}
+                  {copy(editLoading ? "Updating..." : "Save Changes")}
                 </button>
               </div>
             </form>

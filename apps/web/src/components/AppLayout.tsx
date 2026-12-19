@@ -1,5 +1,5 @@
 "use client";
-
+import { useCopy } from "@/lib/use-copy";
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -24,6 +24,7 @@ interface AppLayoutProps {
 }
 
 export default function AppLayout({ children }: AppLayoutProps) {
+  const copy = useCopy();
   const pathname = usePathname();
   const {
     language,
@@ -107,7 +108,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
       <a className="skip-link" href="#workspace-main">{{en:"Skip to content",om:"Gara qabiyyeetti",am:"ወደ ይዘቱ"}[language]}</a>
       {/* Left Sidebar (Deep Forest Green #1B4332) */}
       {sidebarOpen && (
-        <button aria-label="Close navigation" onClick={() => setSidebarOpen(false)} className="fixed inset-x-0 top-16 bottom-0 z-30 bg-black/35 lg:hidden" />
+        <button aria-label={copy("Close navigation")} onClick={() => setSidebarOpen(false)} className="fixed inset-x-0 top-16 bottom-0 z-30 bg-black/35 lg:hidden" />
       )}
       <aside id="app-navigation"
         className={`${
@@ -125,7 +126,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 Gebere 360
               </span>
               <span className="text-[10px] text-emerald-100/80 font-medium">
-                {language === "om" ? "Hojii qonnaa" : language === "am" ? "የእርሻ ሥራ" : "Farm workspace"}
+                {copy(language === "om" ? "Hojii qonnaa" : language === "am" ? "የእርሻ ሥራ" : "Farm workspace")}
               </span>
             </div>
           </Link>
@@ -150,7 +151,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 >
                   <div className="flex items-center gap-3.5">
                     <Icon className={`h-4 w-4 ${isActive ? "text-emerald-200" : "text-emerald-300/80"}`} />
-                    <span>{item.name}</span>
+                    <span>{copy(item.name)}</span>
                   </div>
                 </Link>
                 </React.Fragment>
@@ -177,7 +178,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 }`}
               >
                 <Icon className="h-4 w-4 text-emerald-300/70" />
-                <span>{item.name}</span>
+                <span>{copy(item.name)}</span>
               </Link>
             );
           })}
@@ -190,14 +191,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
         
         {/* Top Header Bar on Warm Cream Background */}
         <header className="workspace-bar relative flex items-center gap-3 border-b border-[#dfe6da] bg-white px-4 py-3 sm:px-8">
-          <button type="button" ref={menuRef} className="lg:hidden" aria-label="Navigation menu" aria-expanded={sidebarOpen}
+          <button type="button" ref={menuRef} className="lg:hidden" aria-label={copy("Navigation menu")} aria-expanded={sidebarOpen}
             aria-controls="app-navigation" onClick={() => {setSidebarOpen(!sidebarOpen); setShowNotifications(false);}}>
             {sidebarOpen ? <X/> : <Menu/>}
           </button>
           <Link href="/" className="lg:hidden font-bold tracking-tight whitespace-nowrap">Gebere 360</Link>
           <div className="hidden lg:flex gap-3 items-center">
           <Link href="/" className="text-sm font-semibold text-[#346947] hover:underline">
-            {language === "om" ? "Fuula duraa" : language === "am" ? "መነሻ" : "Home"}
+            {copy(language === "om" ? "Fuula duraa" : language === "am" ? "መነሻ" : "Home")}
           </Link>
           <span className="text-gray-300">/</span>
           <span className="truncate text-sm font-medium text-gray-600">
@@ -212,7 +213,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
               <Globe className="h-3.5 w-3.5 text-gray-500 mr-1.5" />
               <select
                 value={language}
-                aria-label="Language selector"
+                aria-label={copy("Language selector")}
                 onChange={(e) => setLanguage(e.target.value as Language)}
                 className="bg-transparent font-bold text-[#1B4332] focus:outline-none cursor-pointer text-xs"
               >
@@ -229,7 +230,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 onClick={() => {setShowNotifications(!showNotifications); setSidebarOpen(false);}}
                 className="p-2 rounded-xl bg-white border border-[#D8D2C4] text-gray-600 hover:text-[#1B4332] shadow-sm relative transition-colors"
                 aria-expanded={showNotifications}
-                aria-label="Notifications" title="Notifications"
+                aria-label={copy("Notifications")} title={copy("Notifications")}
               >
                 <Bell className="h-4 w-4" />
                 
@@ -248,11 +249,11 @@ export default function AppLayout({ children }: AppLayoutProps) {
                     <div className="flex items-center gap-2">
                       <Bell className="h-4 w-4 text-[#2D6A4F]" />
                       <span className="text-xs font-extrabold text-[#1A1A2E]">
-                        Notifications
+                        {copy("Notifications")}
                       </span>
                       {unreadNotificationsCount > 0 && (
                         <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
-                          {unreadNotificationsCount} unread
+                          {unreadNotificationsCount} {copy("unread")}
                         </span>
                       )}
                     </div>
@@ -263,7 +264,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                         className="text-[11px] font-semibold text-[#2D6A4F] hover:underline flex items-center gap-1"
                       >
                         <CheckCheck className="h-3 w-3" />
-                        <span>Mark all as read</span>
+                        <span>{copy("Mark all as read")}</span>
                       </button>
                     )}
                   </div>
@@ -271,7 +272,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                   <div className="max-h-80 overflow-y-auto divide-y divide-gray-100">
                     {notifications.length === 0 ? (
                       <div className="p-6 text-center text-xs text-gray-400">
-                        No notifications yet. You&apos;re all caught up!
+                        {copy("No notifications yet. You're all caught up!")}
                       </div>
                     ) : (
                       notifications.map((n) => (
@@ -297,14 +298,14 @@ export default function AppLayout({ children }: AppLayoutProps) {
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between">
                               <span className="text-xs font-bold text-gray-900 truncate">
-                                {n.title}
+                                {copy(n.title)}
                               </span>
                               {!n.read && (
                                 <span className="h-2 w-2 rounded-full bg-emerald-600 flex-shrink-0"></span>
                               )}
                             </div>
                             <p className="text-[11px] text-gray-600 mt-0.5 leading-snug">
-                              {n.message}
+                              {copy(n.message)}
                             </p>
                             <div className="flex items-center justify-between mt-1.5 pt-1 text-[10px] text-gray-400">
                               <span>{new Date(n.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
@@ -318,7 +319,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                                     }}
                                     className="font-bold text-[#2D6A4F] hover:underline"
                                   >
-                                    View &rarr;
+                                    {copy("View →")}
                                   </Link>
                                 )}
                                 <button
@@ -326,7 +327,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                                   onClick={() => dismissNotification(n.id)}
                                   className="text-gray-400 hover:text-red-500"
                                 >
-                                  Dismiss
+                                  {copy("Dismiss")}
                                 </button>
                               </div>
                             </div>
@@ -339,12 +340,12 @@ export default function AppLayout({ children }: AppLayoutProps) {
               )}
             </div>
 
-            <Link onClick={() => setSidebarOpen(false)} aria-label={signedIn ? "Profile" : "Sign in"} href={signedIn ? "/profile" : "/auth/login"}
+            <Link onClick={() => setSidebarOpen(false)} aria-label={copy(signedIn ? "Profile" : "Sign in")} href={signedIn ? "/profile" : "/auth/login"}
               className="flex shrink-0 items-center gap-2 rounded-full bg-[#17442f] px-4 py-2 text-sm font-semibold text-white hover:bg-[#326647]">
               <User size={16} />
-              <span className="hidden sm:inline">{signedIn
+              <span className="hidden sm:inline">{copy(signedIn
                 ? language === "om" ? "Eenyummaa" : language === "am" ? "መገለጫ" : "Profile"
-                : language === "om" ? "Seeni" : language === "am" ? "ይግቡ" : "Sign in"}</span>
+                : language === "om" ? "Seeni" : language === "am" ? "ይግቡ" : "Sign in")}</span>
             </Link>
           </div>
         </header>

@@ -1,3 +1,5 @@
+
+import { useCopy } from "@/lib/use-copy";
 import { useEffect, useRef, useState } from 'react';
 import { districtKey, type Demand, type PlanningView } from '@gebere/shared';
 import { Field, Lines, readLines, type Submit } from './fields';
@@ -88,6 +90,7 @@ function download(rows: Demand[]) {
   URL.revokeObjectURL(link.href);
 }
 export function Operations({ view, submit }: { view: PlanningView; submit: Submit }) {
+  const copy = useCopy();
   const [filter, setFilter] = useState('');
   const rows = (view.demand ?? []).filter((row) =>
     districtKey(row).includes(filter.toLowerCase().trim()),
@@ -98,12 +101,12 @@ export function Operations({ view, submit }: { view: PlanningView; submit: Submi
     <>
       {view.demand && (
         <button onClick={() => setReviewing(!reviewing)}>
-          {reviewing ? 'EABC operations' : 'Agronomist workspace'}
+          {copy(reviewing ? 'EABC operations' : 'Agronomist workspace')}
         </button>
       )}
       {!reviewing && (
         <>
-          <h2>Input orders</h2>
+          <h2>{copy("Input orders")}</h2>
           {view.requests?.map((order) => {
             const decide = (status: string) => {
               if (
@@ -116,32 +119,30 @@ export function Operations({ view, submit }: { view: PlanningView; submit: Submi
             return (
               <article key={order.id}>
                 <strong>
-                  {order.woreda} / {order.kebele} · {order.crop} · {order.season} {order.year}
+                  {order.woreda} / {order.kebele} · {copy(order.crop)} · {copy(order.season)} {order.year}
                 </strong>
                 <p>
-                  {order.id} · {order.status ?? 'Requested'}
+                  {order.id} · {copy(order.status ?? 'Requested')}
                 </p>
                 <p>{order.lines.map((line) => line.product + ' ' + line.kg + ' kg').join(' · ')}</p>
                 <section>
-                  {!order.status && <button onClick={() => decide('approved')}>Approve</button>}
+                  {!order.status && <button onClick={() => decide('approved')}>{copy("Approve")}</button>}
                   {order.status === 'approved' && (
-                    <button onClick={() => decide('fulfilled')}>Fulfill & deduct stock</button>
+                    <button onClick={() => decide('fulfilled')}>{copy("Fulfill & deduct stock")}</button>
                   )}
                   {(!order.status || order.status === 'approved') && (
-                    <button onClick={() => decide('rejected')}>Reject</button>
+                    <button onClick={() => decide('rejected')}>{copy("Reject")}</button>
                   )}
                 </section>
               </article>
             );
           })}
-          <h2>District demand · kg</h2>
+          <h2>{copy("District demand · kg")}</h2>
           <p>
-            Open orders plus tentative demand scaled by past conversion. Three or more years use
-            linear regression, otherwise the prior ratio or 100% without history. Stock is allocated
-            per crop, product and season.
+            {copy("Open orders plus tentative demand scaled by past conversion. Three or more years use linear regression, otherwise the prior ratio or 100% without history. Stock is allocated per crop, product and season.")}
           </p>
           <label>
-            Search district, crop, product or season
+            {copy("Search district, crop, product or season")}
             <input
               type="search"
               value={filter}
@@ -149,35 +150,34 @@ export function Operations({ view, submit }: { view: PlanningView; submit: Submi
             />
           </label>
           {rows.length ? (
-            <button onClick={() => download(rows)}>Download CSV</button>
+            <button onClick={() => download(rows)}>{copy("Download CSV")}</button>
           ) : (
-            <p>No matching demand.</p>
+            <p>{copy("No matching demand.")}</p>
           )}
           <p>
-            Set district centers below to map demand. Orange indicates a stock gap. Missing stock
-            defaults to zero.
+            {copy("Set district centers below to map demand. Orange indicates a stock gap. Missing stock defaults to zero.")}
           </p>
           {rows.some((row) => row.center) && <DistrictMap rows={rows} />}
           {rows.map((row) => (
             <article key={districtKey(row)}>
               <strong>
-                {row.region} / {row.zone} / {row.woreda} · {row.season} {row.year}
+                {copy(row.region)} / {row.zone} / {row.woreda} · {copy(row.season)} {row.year}
               </strong>
               <h2>
-                {row.crop} · {row.kind} / {row.product}
+                {copy(row.crop)} · {row.kind} / {row.product}
               </h2>
               <p>
-                {row.plots} plots · Tentative {row.intent} · Confirmed {row.orders} · Forecast{' '}
+                {row.plots} {copy("plots · Tentative")} {row.intent} {copy("· Confirmed")} {row.orders} {copy("· Forecast")}{' '}
                 {row.forecast.toFixed(2)} kg
               </p>
               <meter min={0} max={peak} value={row.forecast} style={{ width: '100%' }} />
               <p>
-                Stock {row.stock} kg · {row.stock >= row.forecast ? 'Surplus' : 'Shortage'}{' '}
+                {copy("Stock")} {row.stock} kg · {copy(row.stock >= row.forecast ? 'Surplus' : 'Shortage')}{' '}
                 {Math.abs(row.stock - row.forecast).toFixed(2)} kg
               </p>
               <details>
-                <summary>Update allocation, history and map</summary>
-                <p>Forecast method: {row.method}</p>
+                <summary>{copy("Update allocation, history and map")}</summary>
+                <p>{copy("Forecast method:")} {copy(row.method)}</p>
                 {view.services?.includes('inventory') && (
                   <button
                     onClick={async () => {
@@ -202,7 +202,7 @@ export function Operations({ view, submit }: { view: PlanningView; submit: Submi
                         });
                     }}
                   >
-                    Import EABC allocation
+                    {copy("Import EABC allocation")}
                   </button>
                 )}
                 <form
@@ -243,10 +243,10 @@ export function Operations({ view, submit }: { view: PlanningView; submit: Submi
                         value={row[key]}
                       />
                     ))}
-                    <Field optional name="lat" title="District latitude" value={row.center?.[0]} />
-                    <Field optional name="lng" title="District longitude" value={row.center?.[1]} />
+                    <Field optional name="lat" title={copy("District latitude")} value={row.center?.[0]} />
+                    <Field optional name="lng" title={copy("District longitude")} value={row.center?.[1]} />
                   </section>
-                  <button>Update district</button>
+                  <button>{copy("Update district")}</button>
                 </form>
               </details>
             </article>
@@ -255,20 +255,19 @@ export function Operations({ view, submit }: { view: PlanningView; submit: Submi
       )}
       {reviewing && (
         <>
-          <h2>Soil review queue</h2>
+          <h2>{copy("Soil review queue")}</h2>
           <p>
-            Only transcribe verified agronomist guidance. Confirm sample, units and local
-            recommendations first.
+            {copy("Only transcribe verified agronomist guidance. Confirm sample, units and local recommendations first.")}
           </p>
           {view.queue?.map((plan) => (
             <article key={plan.revision}>
               <details>
                 <summary>
-                  {plan.woreda} · {plan.kebele} · {plan.crop} · {plan.season} {plan.year} /{' '}
-                  {plan.review ? 'Reviewed' : 'Pending'}
+                  {plan.woreda} · {plan.kebele} · {copy(plan.crop)} · {copy(plan.season)} {plan.year} /{' '}
+                  {copy(plan.review ? 'Reviewed' : 'Pending')}
                 </summary>
                 <p>
-                  {plan.region} / {plan.zone} · {plan.area} ha · Previous: {plan.previous}
+                  {copy(plan.region)} / {plan.zone} · {plan.area} {copy("ha · Previous:")} {plan.previous}
                 </p>
                 {Object.entries(plan.soil ?? {}).map(([key, value]) => (
                   <p key={key}>
@@ -311,7 +310,7 @@ export function Operations({ view, submit }: { view: PlanningView; submit: Submi
                     )}
                   </section>
                   <Lines review lines={plan.review?.items} />
-                  <button>Publish verified advice</button>
+                  <button>{copy("Publish verified advice")}</button>
                 </form>
               </details>
             </article>

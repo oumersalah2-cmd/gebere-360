@@ -1,5 +1,5 @@
 "use client";
-
+import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
@@ -236,6 +236,7 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
 }
 
 export default function CropProtectionPage() {
+  const copy = useCopy();
   const { language, addNotification } = useApp();
   const t = translations[language] || translations.en;
 
@@ -473,10 +474,10 @@ export default function CropProtectionPage() {
       <div className="rounded-3xl bg-[#103e32] p-6 text-white sm:p-8">
         <div className="relative z-10 max-w-3xl space-y-4">
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-white leading-tight">
-            {t.title}
+            {copy(t.title)}
           </h1>
           <p className="text-emerald-100/95 text-sm sm:text-base leading-relaxed">
-            {t.subtitle}
+            {copy(t.subtitle)}
           </p>
           <div className="text-xs text-emerald-200/80 font-medium italic">
             {t.regionalNote}
@@ -529,7 +530,7 @@ export default function CropProtectionPage() {
             <MapPin className="h-6 w-6" />
           </div>
           <div>
-            <div className="text-xl font-bold text-gray-900">5+ Zones</div>
+            <div className="text-xl font-bold text-gray-900">{copy("5+ Zones")}</div>
             <div className="text-xs text-gray-500 font-medium">{t.statCoverage}</div>
           </div>
         </div>
@@ -539,7 +540,7 @@ export default function CropProtectionPage() {
             <CheckCircle2 className="h-6 w-6" />
           </div>
           <div>
-            <div className="text-xl font-bold text-gray-900">100% Verified</div>
+            <div className="text-xl font-bold text-gray-900">{copy("100% Verified")}</div>
             <div className="text-xs text-gray-500 font-medium">{t.statVerified}</div>
           </div>
         </div>
@@ -586,7 +587,7 @@ export default function CropProtectionPage() {
                       : "bg-[#F5F0E8] text-gray-700 hover:bg-[#EAE4D9]"
                   }`}
                 >
-                  {crop.label}
+                  {copy(crop.label)}
                 </button>
               );
             })}
@@ -608,7 +609,7 @@ export default function CropProtectionPage() {
                       : "text-gray-600 hover:bg-gray-100"
                   }`}
                 >
-                  {cat.label}
+                  {copy(cat.label)}
                 </button>
               );
             })}
@@ -640,12 +641,12 @@ export default function CropProtectionPage() {
       ) : error ? (
         <div className="bg-red-50 border border-red-200 rounded-3xl p-6 text-center space-y-3">
           <AlertTriangle className="h-8 w-8 text-red-600 mx-auto" />
-          <h3 className="text-sm font-bold text-red-900">{error}</h3>
+          <h3 className="text-sm font-bold text-red-900">{copy(error)}</h3>
           <button
             onClick={loadData}
             className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all"
           >
-            Retry Connection
+            {copy("Retry Connection")}
           </button>
         </div>
       ) : products.length === 0 ? (
@@ -705,7 +706,7 @@ export default function CropProtectionPage() {
                     </h3>
                     {product.tradeName !== locInfo.tradeName && (
                       <div className="text-[11px] text-gray-500 font-medium">
-                        Label: {product.tradeName}
+                        {copy("Label:")} {product.tradeName}
                       </div>
                     )}
                     <div className="mt-1 text-xs text-gray-700 font-mono bg-gray-50 px-2.5 py-1 rounded-lg border border-gray-100">
@@ -767,7 +768,7 @@ export default function CropProtectionPage() {
                       <div>
                         <div className="text-xs text-gray-500 font-medium">{t.localOffersFrom}</div>
                         <div className="text-sm font-bold text-[#1B4332]">
-                          {product.minPriceAmount.toLocaleString()} ETB
+                          {product.minPriceAmount.toLocaleString()} {copy("ETB")}
                         </div>
                       </div>
                     ) : (
@@ -835,14 +836,14 @@ export default function CropProtectionPage() {
                       selectedProduct.category}
                   </span>
                   <span className="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200 font-mono">
-                    Reg: {selectedProduct.registrationNumber}
+                    {copy("Reg:")} {selectedProduct.registrationNumber}
                   </span>
                 </div>
                 <h2 className="text-2xl font-bold text-gray-900">
                   {getLocalizedProductInfo(selectedProduct, language).tradeName}
                 </h2>
                 <p className="text-xs text-gray-500 font-medium">
-                  {selectedProduct.brandName} • Formulation: {selectedProduct.formulation}
+                  {selectedProduct.brandName} {copy("• Formulation:")} {selectedProduct.formulation}
                 </p>
               </div>
 
@@ -907,7 +908,7 @@ export default function CropProtectionPage() {
                     </div>
                   ))
                 ) : (
-                  <p className="text-xs text-gray-500 italic">Label application details available on request.</p>
+                  <p className="text-xs text-gray-500 italic">{copy("Label application details available on request.")}</p>
                 )}
               </div>
             </div>
@@ -1083,7 +1084,7 @@ export default function CropProtectionPage() {
                     required
                     value={inquiryName}
                     onChange={(e) => setInquiryName(e.target.value)}
-                    placeholder="e.g. Abebe Demisse"
+                    placeholder={copy("e.g. Abebe Demisse")}
                     className="w-full bg-[#FAF7F2] border border-[#E5DFD3] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"
                   />
                 </div>
@@ -1114,7 +1115,7 @@ export default function CropProtectionPage() {
                   <div>
                     <label className="block font-semibold text-gray-700 mb-1">{t.totalEstLabel}</label>
                     <div className="bg-gray-100 border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-gray-900">
-                      {(inquiryQuantity * inquiryListing.priceAmount).toLocaleString()} ETB
+                      {(inquiryQuantity * inquiryListing.priceAmount).toLocaleString()} {copy("ETB")}
                     </div>
                   </div>
                 </div>
@@ -1125,7 +1126,7 @@ export default function CropProtectionPage() {
                     rows={2}
                     value={inquiryMessage}
                     onChange={(e) => setInquiryMessage(e.target.value)}
-                    placeholder="e.g. When will stock be available for pickup at the Bishoftu depot?"
+                    placeholder={copy("e.g. When will stock be available for pickup at the Bishoftu depot?")}
                     className="w-full bg-[#FAF7F2] border border-[#E5DFD3] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"
                   />
                 </div>
@@ -1219,7 +1220,7 @@ export default function CropProtectionPage() {
                       required
                       value={newListingSupplierName}
                       onChange={(e) => setNewListingSupplierName(e.target.value)}
-                      placeholder="e.g. Ada'a Union Ag-Inputs"
+                      placeholder={copy("e.g. Ada'a Union Ag-Inputs")}
                       className="w-full bg-[#FAF7F2] border border-[#E5DFD3] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"
                     />
                   </div>
@@ -1229,7 +1230,7 @@ export default function CropProtectionPage() {
                       type="text"
                       value={newListingStoreName}
                       onChange={(e) => setNewListingStoreName(e.target.value)}
-                      placeholder="e.g. Central Depot #2"
+                      placeholder={copy("e.g. Central Depot #2")}
                       className="w-full bg-[#FAF7F2] border border-[#E5DFD3] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"
                     />
                   </div>
@@ -1243,7 +1244,7 @@ export default function CropProtectionPage() {
                       required
                       value={newListingPackageSize}
                       onChange={(e) => setNewListingPackageSize(e.target.value)}
-                      placeholder="e.g. 1 Litre bottle or 1 kg pouch"
+                      placeholder={copy("e.g. 1 Litre bottle or 1 kg pouch")}
                       className="w-full bg-[#FAF7F2] border border-[#E5DFD3] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"
                     />
                   </div>
@@ -1282,7 +1283,7 @@ export default function CropProtectionPage() {
                       required
                       value={newListingWoreda}
                       onChange={(e) => setNewListingWoreda(e.target.value)}
-                      placeholder="e.g. Bishoftu or Sinana"
+                      placeholder={copy("e.g. Bishoftu or Sinana")}
                       className="w-full bg-[#FAF7F2] border border-[#E5DFD3] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"
                     />
                   </div>
@@ -1295,7 +1296,7 @@ export default function CropProtectionPage() {
                       type="text"
                       value={newListingLicense}
                       onChange={(e) => setNewListingLicense(e.target.value)}
-                      placeholder="e.g. ETH-OR-AG-2024-0891"
+                      placeholder={copy("e.g. ETH-OR-AG-2024-0891")}
                       className="w-full bg-[#FAF7F2] border border-[#E5DFD3] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"
                     />
                   </div>

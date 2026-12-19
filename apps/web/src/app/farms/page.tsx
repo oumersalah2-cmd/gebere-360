@@ -1,11 +1,8 @@
 "use client";
-
+import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import {
-  MapPin,
-  CloudSun,
   Check,
   CheckCircle2,
   Layers,
@@ -30,6 +27,7 @@ const PRIORITY_CROPS = [
 ];
 
 export default function MyFarmPage() {
+  const copy = useCopy();
   const { language } = useApp();
   const t = platformTranslations[language];
   const [farmName, setFarmName] = useState("");
@@ -217,17 +215,17 @@ export default function MyFarmPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-[#1A1A2E] tracking-tight">
-            {t.farms.title}
+            {copy(t.farms.title)}
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            {t.farms.subtitle}
+            {copy(t.farms.subtitle)}
           </p>
         </div>
 
         {successNotice && (
           <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-100 text-[#1B4332] text-xs font-semibold animate-fade-in">
             <CheckCircle2 className="h-4 w-4 text-[#2D6A4F]" />
-            <span>Farm Profile Saved Successfully!</span>
+            <span>{copy("Farm Profile Saved Successfully!")}</span>
           </div>
         )}
 
@@ -245,7 +243,7 @@ export default function MyFarmPage() {
         </p>
       )}
       {farms.length > 0 && (
-        <ul aria-label={t.farms.title} className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul aria-label={copy(t.farms.title)} className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {farms.map((farm) => (
             <li key={farm.id} className="rounded-xl border border-[#E5DFD3] bg-white p-4">
               <div className="flex items-start justify-between gap-3 text-[#1B4332]">
@@ -263,18 +261,18 @@ export default function MyFarmPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         
         {/* Left Column: Farm Configuration Card */}
-        <div className="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 sm:p-8">
+        <div className="lg:col-span-12 bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 sm:p-8">
           <form onSubmit={handleStartFarm} className="space-y-5">
             <h2 className="text-lg font-bold text-[#1B4332]">{t.farms.addFarm}</h2>
             
             {/* Farm Name */}
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-gray-800">Farm Name</label>
+              <label className="text-sm font-semibold text-gray-800">{copy("Farm Name")}</label>
               <input
                 type="text"
                 value={farmName}
                 onChange={(e) => setFarmName(e.target.value)}
-                placeholder="Enter farm name..."
+                placeholder={copy("Enter farm name...")}
                 className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#2D6A4F] focus:ring-1 focus:ring-[#2D6A4F] transition-all"
                 required
               />
@@ -284,7 +282,7 @@ export default function MyFarmPage() {
             <div className="space-y-3">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-gray-800">Region (All Ethiopia)</label>
+                  <label className="text-sm font-semibold text-gray-800">{copy("Region (All Ethiopia)")}</label>
                   <select
                     value={selectedRegion}
                     onChange={(e) => setSelectedRegion(e.target.value)}
@@ -292,14 +290,14 @@ export default function MyFarmPage() {
                   >
                     {regions.map((r) => (
                       <option key={r.id} value={r.name}>
-                        {r.name}
+                        {copy(r.name)}
                       </option>
                     ))}
                   </select>
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-sm font-semibold text-gray-800">Agricultural Zone</label>
+                  <label className="text-sm font-semibold text-gray-800">{copy("Agricultural Zone")}</label>
                   <select
                     value={selectedZone}
                     onChange={(e) => setSelectedZone(e.target.value)}
@@ -307,7 +305,7 @@ export default function MyFarmPage() {
                   >
                     {zones.map((z) => (
                       <option key={z.id} value={z.name}>
-                        {z.name}
+                        {copy(z.name)}
                       </option>
                     ))}
                   </select>
@@ -317,7 +315,7 @@ export default function MyFarmPage() {
               {woredas.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
-                    <label className="text-xs font-semibold text-gray-700">Woreda / District</label>
+                    <label className="text-xs font-semibold text-gray-700">{copy("Woreda / District")}</label>
                     <select
                       value={selectedWoreda}
                       onChange={(e) => setSelectedWoreda(e.target.value)}
@@ -325,19 +323,19 @@ export default function MyFarmPage() {
                     >
                       {woredas.map((w) => (
                         <option key={w.id} value={w.name}>
-                          {w.name}
+                          {copy(w.name)}
                         </option>
                       ))}
                     </select>
                   </div>
 
                   <div className="space-y-1">
-                    <label className="text-xs font-semibold text-gray-700">Kebele / Locality (Optional)</label>
+                    <label className="text-xs font-semibold text-gray-700">{copy("Kebele / Locality (Optional)")}</label>
                     <input
                       type="text"
                       value={customKebele}
                       onChange={(e) => setCustomKebele(e.target.value)}
-                      placeholder="e.g. Sinana Kebele 02"
+                      placeholder={copy("e.g. Sinana Kebele 02")}
                       className="w-full bg-[#F5F0E8] border border-gray-300 rounded-xl px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-[#2D6A4F]"
                     />
                   </div>
@@ -349,11 +347,11 @@ export default function MyFarmPage() {
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">
                 <label className="text-sm font-semibold text-gray-800">
-                  Land Area in Square Meters (m²)
+                  {copy("Land Area in Square Meters (m²)")}
                 </label>
                 {parseFloat(landArea) > 0 && (
                   <span className="text-xs font-semibold text-[#1B4332] bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                    {(parseFloat(landArea) / 10000).toFixed(2)} ha • ≈ {(parseFloat(landArea) / 2500).toFixed(1)} Timad/Qada
+                    {(parseFloat(landArea) / 10000).toFixed(2)} {copy("ha • ≈")} {(parseFloat(landArea) / 2500).toFixed(1)} {copy("Timad/Qada")}
                   </span>
                 )}
               </div>
@@ -365,7 +363,7 @@ export default function MyFarmPage() {
                   step="0.01"
                   value={landArea}
                   onChange={(e) => setLandArea(e.target.value)}
-                  placeholder="e.g. 10000"
+                  placeholder={copy("e.g. 10000")}
                   className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 pr-20 text-sm text-gray-900 focus:outline-none focus:border-[#2D6A4F] focus:ring-1 focus:ring-[#2D6A4F]"
                 />
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-500">
@@ -373,14 +371,14 @@ export default function MyFarmPage() {
                 </span>
               </div>
               <p className="text-[11px] text-gray-500">
-                1 Hectare (ha) = 10,000 m² • 1 Timad / Qada ≈ 2,500 m² (0.25 ha)
+                {copy("1 Hectare (ha) = 10,000 m² • 1 Timad / Qada ≈ 2,500 m² (0.25 ha)")}
               </p>
             </div>
 
             {/* Crop Selection Checkboxes matching Image 2B */}
             <div className="space-y-3 pt-2">
               <label className="text-sm font-semibold text-gray-800 block">
-                Crop Selection
+                {copy("Crop Selection")}
               </label>
 
               <div className="grid grid-cols-2 gap-3">
@@ -403,7 +401,7 @@ export default function MyFarmPage() {
                     >
                       {crops.coffee && <Check className="h-3.5 w-3.5 stroke-[3]" />}
                     </div>
-                    <span className="text-sm font-medium text-gray-900">Coffee</span>
+                    <span className="text-sm font-medium text-gray-900">{copy("Coffee")}</span>
                   </div>
                   <span className="text-lg">☕</span>
                 </div>
@@ -427,7 +425,7 @@ export default function MyFarmPage() {
                     >
                       {crops.teff && <Check className="h-3.5 w-3.5 stroke-[3]" />}
                     </div>
-                    <span className="text-sm font-medium text-gray-900">Teff</span>
+                    <span className="text-sm font-medium text-gray-900">{copy("Teff")}</span>
                   </div>
                   <span className="text-lg">🌾</span>
                 </div>
@@ -451,7 +449,7 @@ export default function MyFarmPage() {
                     >
                       {crops.wheat && <Check className="h-3.5 w-3.5 stroke-[3]" />}
                     </div>
-                    <span className="text-sm font-medium text-gray-900">Wheat</span>
+                    <span className="text-sm font-medium text-gray-900">{copy("Wheat")}</span>
                   </div>
                   <span className="text-lg">🌾</span>
                 </div>
@@ -475,7 +473,7 @@ export default function MyFarmPage() {
                     >
                       {crops.barley && <Check className="h-3.5 w-3.5 stroke-[3]" />}
                     </div>
-                    <span className="text-sm font-medium text-gray-900">Barley</span>
+                    <span className="text-sm font-medium text-gray-900">{copy("Barley")}</span>
                   </div>
                   <span className="text-lg">🌾</span>
                 </div>
@@ -492,157 +490,16 @@ export default function MyFarmPage() {
                 {loading ? (
                   <>
                     <div className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" />
-                    <span>Saving Farm Profile...</span>
+                    <span>{copy("Saving Farm Profile...")}</span>
                   </>
                 ) : (
-                  <span>Save Farm Profile</span>
+                  <span>{copy("Save Farm Profile")}</span>
                 )}
               </button>
             </div>
           </form>
         </div>
 
-        {/* Right Column: Stacked Cards matching Image 2B */}
-        <div className="lg:col-span-6 space-y-6">
-          
-          {/* Card 1: Farm Overview */}
-          <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-5 sm:p-6 space-y-4">
-            <h3 className="text-base font-bold text-gray-900">
-              Farm Overview
-            </h3>
-
-            {/* Mini Map View with Red Pin */}
-            <div className="w-full h-36 rounded-xl overflow-hidden relative border border-gray-200 bg-emerald-950/10 flex items-center justify-center">
-              {/* Map background tiles representation */}
-              <div className="absolute inset-0 bg-[radial-gradient(#2D6A4F_1px,transparent_1px)] [background-size:16px_16px] opacity-25"></div>
-              
-              {/* Red Map Pin */}
-              <div className="relative flex flex-col items-center animate-bounce">
-                <div className="h-7 w-7 rounded-full bg-red-600 text-white flex items-center justify-center shadow-lg">
-                  <MapPin className="h-4 w-4" />
-                </div>
-                <div className="h-1.5 w-3 rounded-full bg-black/30 blur-[1px]"></div>
-              </div>
-
-              <div className="absolute bottom-2 left-3 bg-white/90 backdrop-blur-sm px-2.5 py-1 rounded-lg text-[10px] font-semibold text-gray-700 shadow-sm">
-                Bale Highlands (7.0° N, 39.9° E)
-              </div>
-            </div>
-
-            {/* Weather & Stats Bar */}
-            <div className="flex items-center justify-between pt-1">
-              <div className="flex items-center gap-3">
-                <CloudSun className="h-8 w-8 text-amber-500" />
-                <div>
-                  <div className="text-2xl font-bold text-gray-900 leading-tight">28°C</div>
-                  <div className="text-[11px] text-gray-500">Current weather</div>
-                </div>
-              </div>
-
-              <div className="text-right">
-                <div className="text-sm font-bold text-gray-900">22,890 m²</div>
-                <div className="text-[11px] text-gray-500">Basic Stats 4360</div>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 2: Crop Photographs */}
-          <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-5 sm:p-6 space-y-3">
-            <h3 className="text-base font-bold text-gray-900">
-              Crop Photographs
-            </h3>
-
-            <div className="grid grid-cols-3 gap-3">
-              <div className="aspect-square rounded-xl overflow-hidden border border-gray-200 relative group">
-                <Image
-                  src="/images/crops/coffee.jpg"
-                  alt="Coffee cherries"
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform"
-                />
-                <span className="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-[9px] px-1.5 py-0.5 rounded font-medium">Coffee</span>
-              </div>
-
-              <div className="aspect-square rounded-xl overflow-hidden border border-gray-200 relative group">
-                <Image
-                  src="/images/crops/teff.jpg"
-                  alt="Teff field"
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform"
-                />
-                <span className="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-[9px] px-1.5 py-0.5 rounded font-medium">Teff</span>
-              </div>
-
-              <div className="aspect-square rounded-xl overflow-hidden border border-gray-200 relative group">
-                <Image
-                  src="/images/crops/wheat.jpg"
-                  alt="Wheat field"
-                  fill
-                  className="object-cover group-hover:scale-105 transition-transform"
-                />
-                <span className="absolute bottom-1.5 left-1.5 bg-black/60 text-white text-[9px] px-1.5 py-0.5 rounded font-medium">Wheat</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Card 3: Activity Tracking Timeline */}
-          <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-5 sm:p-6 space-y-4">
-            <h3 className="text-base font-bold text-gray-900">
-              Activity Tracking
-            </h3>
-
-            <div className="space-y-3">
-              {/* Planted */}
-              <div className="flex items-start justify-between">
-                <div className="flex items-start gap-3">
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-600 mt-1 flex-shrink-0"></span>
-                  <div>
-                    <div className="text-sm font-semibold text-gray-900">Planted</div>
-                    <div className="text-xs text-gray-500">Planted farm farm</div>
-                  </div>
-                </div>
-                <span className="text-xs text-gray-400">1 hrs ago</span>
-              </div>
-
-              {/* Fertilization */}
-              <div className="flex items-start justify-between">
-                <div className="flex items-start gap-3">
-                  <span className="h-2.5 w-2.5 rounded-full bg-gray-400 mt-1 flex-shrink-0"></span>
-                  <div>
-                    <div className="text-sm font-semibold text-gray-900">Fertilization</div>
-                    <div className="text-xs text-gray-500">Fertilization fertilization</div>
-                  </div>
-                </div>
-                <span className="text-xs text-gray-400">1 hrs ago</span>
-              </div>
-
-              {/* Harvested */}
-              <div className="flex items-start justify-between">
-                <div className="flex items-start gap-3">
-                  <span className="h-2.5 w-2.5 rounded-full bg-gray-400 mt-1 flex-shrink-0"></span>
-                  <div>
-                    <div className="text-sm font-semibold text-gray-900">Harvested</div>
-                    <div className="text-xs text-gray-500">Harvested fertilization</div>
-                  </div>
-                </div>
-                <span className="text-xs text-gray-400">1 hrs ago</span>
-              </div>
-
-              {/* Harvested 2 */}
-              <div className="flex items-start justify-between">
-                <div className="flex items-start gap-3">
-                  <span className="h-2.5 w-2.5 rounded-full bg-gray-400 mt-1 flex-shrink-0"></span>
-                  <div>
-                    <div className="text-sm font-semibold text-gray-900">Harvested</div>
-                    <div className="text-xs text-gray-500">Harvested farm farm</div>
-                  </div>
-                </div>
-                <span className="text-xs text-gray-400">1 hrs ago</span>
-              </div>
-            </div>
-          </div>
-
-        </div>
 
       </div>
 
@@ -652,10 +509,10 @@ export default function MyFarmPage() {
           <div>
             <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
               <Layers className="h-5 w-5 text-[#2D6A4F]" />
-              <span>Registered Farm Plots ({farmPlots.length})</span>
+              <span>{copy("Registered Farm Plots (")}{farmPlots.length})</span>
             </h3>
             <p className="text-xs text-gray-500 mt-0.5">
-              Individual agricultural parcels measured and saved with precise crop assignments.
+              {copy("Individual agricultural parcels measured and saved with precise crop assignments.")}
             </p>
           </div>
 
@@ -664,26 +521,26 @@ export default function MyFarmPage() {
             className="inline-flex items-center gap-1.5 bg-[#2D6A4F] hover:bg-[#1B4332] text-white px-4 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm self-start sm:self-auto"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Measure New Plot (Land Calculator)</span>
+            <span>{copy("Measure New Plot (Land Calculator)")}</span>
           </Link>
         </div>
 
         {loadingPlots ? (
           <div className="py-8 text-center text-xs text-gray-500">
-            Loading plots…
+            {copy("Loading plots…")}
           </div>
         ) : farmPlots.length === 0 ? (
           <div className="py-10 text-center rounded-xl bg-[#F5F0E8]/50 border border-dashed border-[#D8D2C4] space-y-2">
             <Sprout className="h-8 w-8 text-[#2D6A4F] mx-auto opacity-70" />
-            <p className="text-sm font-semibold text-gray-700">No plots registered yet for this farm</p>
+            <p className="text-sm font-semibold text-gray-700">{copy("No plots registered yet for this farm")}</p>
             <p className="text-xs text-gray-500 max-w-sm mx-auto">
-              Use the Land Calculator to measure field dimensions and assign crops to this estate.
+              {copy("Use the Land Calculator to measure field dimensions and assign crops to this estate.")}
             </p>
             <Link
               href="/land-calculator"
               className="inline-flex items-center gap-1.5 bg-[#1B4332] hover:bg-[#2D6A4F] text-white px-4 py-2 rounded-xl text-xs font-semibold transition-all shadow-sm mt-2"
             >
-              <span>Open Land Calculator</span>
+              <span>{copy("Open Land Calculator")}</span>
               <ExternalLink className="h-3 w-3" />
             </Link>
           </div>
@@ -692,13 +549,13 @@ export default function MyFarmPage() {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-[#E5DFD3] text-gray-500 font-semibold">
-                  <th className="pb-3 pr-4">Plot Name</th>
-                  <th className="pb-3 px-4">Crop Cultivated</th>
-                  <th className="pb-3 px-4">Measurement Method</th>
-                  <th className="pb-3 px-4">Dimensions</th>
-                  <th className="pb-3 px-4">Surface Area</th>
-                  <th className="pb-3 px-4">Hectares</th>
-                  <th className="pb-3 pl-4 text-right">Actions</th>
+                  <th className="pb-3 pr-4">{copy("Plot Name")}</th>
+                  <th className="pb-3 px-4">{copy("Crop Cultivated")}</th>
+                  <th className="pb-3 px-4">{copy("Measurement Method")}</th>
+                  <th className="pb-3 px-4">{copy("Dimensions")}</th>
+                  <th className="pb-3 px-4">{copy("Surface Area")}</th>
+                  <th className="pb-3 px-4">{copy("Hectares")}</th>
+                  <th className="pb-3 pl-4 text-right">{copy("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5DFD3]/60 text-gray-800">
@@ -711,16 +568,16 @@ export default function MyFarmPage() {
                       </td>
                       <td className="py-3 px-4">
                         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-[#1B4332] border border-emerald-200">
-                          {cropObj?.icon || "🌱"} {plot.crop || "Teff"}
+                          {cropObj?.icon || "🌱"} {copy(plot.crop || "Teff")}
                         </span>
                       </td>
                       <td className="py-3 px-4 capitalize text-gray-600">
                         {plot.calculationMethod}
                       </td>
                       <td className="py-3 px-4 text-gray-700">
-                        {plot.calculationMethod === "rectangular" && plot.length && plot.width
+                        {copy(plot.calculationMethod === "rectangular" && plot.length && plot.width
                           ? `${plot.length} ${plot.lengthUnit || "m"} × ${plot.width} ${plot.widthUnit || "m"}`
-                          : "GPS Coordinates"}
+                          : "GPS Coordinates")}
                       </td>
                       <td className="py-3 px-4 font-medium text-gray-900">
                         {plot.areaSquareMeters.toLocaleString()} m²
@@ -733,22 +590,22 @@ export default function MyFarmPage() {
                           <button
                             type="button"
                             onClick={() => openEditPlot(plot)}
-                            title="Edit Plot"
+                            title={copy("Edit Plot")}
                             aria-label={`Edit plot ${plot.plotName}`}
                             className="inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1.5 text-gray-600 hover:text-[#2D6A4F] hover:bg-emerald-50 rounded-lg border border-transparent hover:border-emerald-200 transition-colors font-medium text-xs"
                           >
                             <Edit2 className="h-3.5 w-3.5" />
-                            <span className="hidden sm:inline">Edit</span>
+                            <span className="hidden sm:inline">{copy("Edit")}</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeletePlot(plot.id, plot.plotName)}
-                            title="Delete Plot"
+                            title={copy("Delete Plot")}
                             aria-label={`Delete plot ${plot.plotName}`}
                             className="inline-flex items-center gap-1 min-h-[36px] px-2.5 py-1.5 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg border border-transparent hover:border-red-200 transition-colors font-medium text-xs"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
-                            <span className="hidden sm:inline">Delete</span>
+                            <span className="hidden sm:inline">{copy("Delete")}</span>
                           </button>
                         </div>
                       </td>
@@ -768,7 +625,7 @@ export default function MyFarmPage() {
             <div className="flex items-center justify-between border-b border-gray-100 pb-3">
               <h3 className="text-base font-bold text-gray-900 flex items-center gap-2">
                 <Edit2 className="h-4 w-4 text-[#2D6A4F]" />
-                <span>Edit Plot: {editingPlot.plotName}</span>
+                <span>{copy("Edit Plot:")} {editingPlot.plotName}</span>
               </h3>
               <button
                 type="button"
@@ -781,7 +638,7 @@ export default function MyFarmPage() {
 
             <form onSubmit={handleUpdatePlot} className="space-y-4 text-xs">
               <div className="space-y-1">
-                <label className="font-semibold text-gray-700">Plot Name</label>
+                <label className="font-semibold text-gray-700">{copy("Plot Name")}</label>
                 <input
                   type="text"
                   value={editName}
@@ -792,7 +649,7 @@ export default function MyFarmPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-gray-700">Crop Cultivated</label>
+                <label className="font-semibold text-gray-700">{copy("Crop Cultivated")}</label>
                 <select
                   value={editCrop}
                   onChange={(e) => setEditCrop(e.target.value)}
@@ -800,14 +657,14 @@ export default function MyFarmPage() {
                 >
                   {PRIORITY_CROPS.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.icon} {c.name}
+                      {c.icon} {copy(c.name)}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div className="space-y-1">
-                <label className="font-semibold text-gray-700">Notes / Topography</label>
+                <label className="font-semibold text-gray-700">{copy("Notes / Topography")}</label>
                 <textarea
                   value={editNotes}
                   onChange={(e) => setEditNotes(e.target.value)}
@@ -822,14 +679,14 @@ export default function MyFarmPage() {
                   onClick={() => setEditingPlot(null)}
                   className="px-4 py-2 rounded-xl text-xs font-semibold text-gray-600 hover:bg-gray-100"
                 >
-                  Cancel
+                  {copy("Cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={editLoading}
                   className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#2D6A4F] hover:bg-[#1B4332] text-white shadow-sm"
                 >
-                  {editLoading ? "Updating..." : "Save Changes"}
+                  {copy(editLoading ? "Updating..." : "Save Changes")}
                 </button>
               </div>
             </form>

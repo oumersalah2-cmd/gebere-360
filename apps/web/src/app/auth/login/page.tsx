@@ -1,5 +1,5 @@
 "use client";
-
+import { useCopy } from "@/lib/use-copy";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,6 +10,7 @@ import { useApp } from "@/context/AppContext";
 import { platformTranslations, SUPPORTED_LANGUAGES } from "@/lib/i18n";
 
 export default function LoginPage() {
+  const copy = useCopy();
   const router = useRouter();
   const { language, setLanguage } = useApp();
   const t = platformTranslations[language];
@@ -61,7 +62,7 @@ export default function LoginPage() {
               className="inline-flex items-center gap-2 border border-white/20 bg-white/5 hover:bg-white/10 rounded-xl px-3 py-1.5 text-xs text-white/90 transition-colors"
             >
               <Globe className="h-3.5 w-3.5" />
-              <span>{SUPPORTED_LANGUAGES.find((l) => l.code === language)?.nativeLabel || "Language"}</span>
+              <span>{copy(SUPPORTED_LANGUAGES.find((l) => l.code === language)?.nativeLabel || "Language")}</span>
               <ChevronDown className="h-3 w-3 opacity-70" />
             </button>
             {isTopLangOpen && (
@@ -92,9 +93,9 @@ export default function LoginPage() {
               <Link href="/">Gebere 360</Link>
             </h1>
             <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed max-w-xs mx-auto">
-              Know Your Farm. Control Your Costs.
+              {copy("Know Your Farm. Control Your Costs.")}
               <br />
-              Grow Your Profits.
+              {copy("Grow Your Profits.")}
             </p>
           </div>
 
@@ -102,7 +103,7 @@ export default function LoginPage() {
           <div className="rounded-2xl overflow-hidden shadow-lg border border-white/10 bg-emerald-950/40">
             <Image
               src="/images/ethiopian_farmer_terrace.jpg"
-              alt="Ethiopian farmer cultivating terraced crop fields"
+              alt={copy("Ethiopian farmer cultivating terraced crop fields")}
               width={735}
               height={1103}
               className="w-full h-52 sm:h-64 object-cover object-center"
@@ -127,7 +128,7 @@ export default function LoginPage() {
             {/* Email */}
             <div>
               <label className="text-xs font-medium text-gray-700 block mb-1">
-                Email
+                {copy("Email")}
               </label>
               <input
                 type="email"
@@ -185,7 +186,7 @@ export default function LoginPage() {
                   onClick={handleDemoLogin}
                   className="w-full bg-[#F9F6F0] hover:bg-[#EFECE4] border border-[#E5DFD3] text-[#1B4332] font-semibold py-2.5 rounded-xl text-xs transition-all"
                 >
-                  Continue in Local Dev Demo Mode
+                  {copy("Continue in Local Dev Demo Mode")}
                 </button>
               )}
             </div>

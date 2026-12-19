@@ -1,3 +1,5 @@
+
+import { useCopy } from "@/lib/use-copy";
 import { useState } from 'react';
 import { useLabels } from './labels';
 import type { Plan } from '@gebere/shared';
@@ -37,6 +39,7 @@ export function Lines({
   lines?: Plan['lines'] | NonNullable<Plan['review']>['items'];
   review?: boolean;
 }) {
+  const copy = useCopy();
   const [keys, setKeys] = useState((lines ?? [null]).map((_, index) => index));
   const translate = useLabels();
   return (
@@ -56,17 +59,17 @@ export function Lines({
                   ))}
                 </select>
               </label>
-              <Field title="Product / variety" name="product" value={item?.product} />
+              <Field title={copy("Product / variety")} name="product" value={item?.product} />
               {review ? (
                 <>
                   <Field
-                    title="Approved kg/ha"
+                    title={copy("Approved kg/ha")}
                     name="rate"
                     type="number"
                     value={item && 'rate' in item ? item.rate : undefined}
                   />
                   <Field
-                    title="ETB/kg"
+                    title={copy("ETB/kg")}
                     name="price"
                     type="number"
                     value={item && 'price' in item ? item.price : undefined}
@@ -74,7 +77,7 @@ export function Lines({
                 </>
               ) : (
                 <Field
-                  title="Total kg"
+                  title={copy("Total kg")}
                   type="number"
                   name="kg"
                   value={item && 'kg' in item ? item.kg : undefined}

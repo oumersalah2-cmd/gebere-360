@@ -1,5 +1,5 @@
 "use client";
-
+import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect } from "react";
 import {
   MarketplaceListing, MarketplaceInquiry,
@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 
 export default function MarketplacePage() {
+  const copy = useCopy();
   const { language } = useApp();
   const t = platformTranslations[language];
   const [listings, setListings] = useState<MarketplaceListing[]>([]);
@@ -186,10 +187,10 @@ export default function MarketplacePage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-[#1A1A2E] tracking-tight">
-            {t.marketplace.title}
+            {copy(t.marketplace.title)}
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            {t.marketplace.subtitle}
+            {copy(t.marketplace.subtitle)}
           </p>
         </div>
 
@@ -212,35 +213,35 @@ export default function MarketplacePage() {
       {isCreating && (
         <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E5DFD3] shadow-md space-y-5 animate-fade-in">
           <h2 className="text-base font-bold text-gray-900">
-            List your produce
+            {copy("List your produce")}
           </h2>
 
           <form onSubmit={handleCreateListing} className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Commodity</label>
+              <label className="text-xs font-semibold text-gray-700">{copy("Commodity")}</label>
               <input
                 type="text"
                 minLength={2} maxLength={100} value={newCommodity}
                 onChange={(e) => setNewCommodity(e.target.value)}
-                placeholder="e.g. Magna White Teff"
+                placeholder={copy("e.g. Magna White Teff")}
                 className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
                 required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Variety / Grade</label>
+              <label className="text-xs font-semibold text-gray-700">{copy("Variety / Grade")}</label>
               <input
                 type="text"
                 required maxLength={100} value={newVariety}
                 onChange={(e) => setNewVariety(e.target.value)}
-                placeholder="e.g. Export Grade 1"
+                placeholder={copy("e.g. Export Grade 1")}
                 className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Volume</label>
+              <label className="text-xs font-semibold text-gray-700">{copy("Volume")}</label>
               <div className="flex gap-2">
                 <input
                   type="number"
@@ -254,15 +255,15 @@ export default function MarketplacePage() {
                   onChange={(e) => setNewVolumeUnit(e.target.value as VolumeUnit)}
                   className="bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-2 py-2 text-xs font-medium text-gray-900 focus:outline-none"
                 >
-                  <option value="Quintals">Quintals</option>
-                  <option value="Metric Tons">Metric Tons</option>
+                  <option value="Quintals">{copy("Quintals")}</option>
+                  <option value="Metric Tons">{copy("Metric Tons")}</option>
                   <option value="kg">kg</option>
                 </select>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Asking Price (ETB)</label>
+              <label className="text-xs font-semibold text-gray-700">{copy("Asking Price (ETB)")}</label>
               <div className="flex gap-2">
                 <input
                   type="number"
@@ -276,14 +277,14 @@ export default function MarketplacePage() {
                   onChange={(e) => setNewPriceUnit(e.target.value as "kg" | "Quintal" | "Metric Ton")}
                   className="bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-2 py-2 text-xs font-medium text-gray-900 focus:outline-none"
                 >
-                  <option value="kg">per kg</option>
-                  <option value="Quintal">per Quintal</option>
+                  <option value="kg">{copy("per kg")}</option>
+                  <option value="Quintal">{copy("per Quintal")}</option>
                 </select>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Region</label>
+              <label className="text-xs font-semibold text-gray-700">{copy("Region")}</label>
               <input
                 type="text"
                 required minLength={2} maxLength={80} value={newRegion}
@@ -293,7 +294,7 @@ export default function MarketplacePage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Cooperative Union</label>
+              <label className="text-xs font-semibold text-gray-700">{copy("Cooperative Union")}</label>
               <input
                 type="text"
                 value={newCoop}
@@ -302,23 +303,23 @@ export default function MarketplacePage() {
               />
             </div>
 
-            <label className="text-xs font-semibold">Category
+            <label className="text-xs font-semibold">{copy("Category")}
               <select className="mt-2 block w-full rounded-xl border p-2" value={newCategory} onChange={e => setNewCategory(e.target.value as CommodityCategory)}>
-                {Object.entries(COMMODITY_CATEGORY_LABELS).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+                {Object.entries(COMMODITY_CATEGORY_LABELS).map(([id, name]) => <option key={id} value={id}>{copy(name)}</option>)}
               </select>
             </label>
-            <label className="text-xs font-semibold">Zone<input className="mt-2 block w-full rounded-xl border p-2" required minLength={1} maxLength={80} value={newZone} onChange={e => setNewZone(e.target.value)} /></label>
-            <label className="text-xs font-semibold">Woreda<input className="mt-2 block w-full rounded-xl border p-2" required minLength={1} maxLength={80} value={newWoreda} onChange={e => setNewWoreda(e.target.value)} /></label>
-            <label className="text-xs font-semibold">Seller name<input className="mt-2 block w-full rounded-xl border p-2" required minLength={2} maxLength={80} value={newContactPerson} onChange={e => setNewContactPerson(e.target.value)} /></label>
-            <label className="text-xs font-semibold">Seller phone<input className="mt-2 block w-full rounded-xl border p-2" required minLength={7} maxLength={30} value={newPhone} onChange={e => setNewPhone(e.target.value)} /></label>
-            <label className="text-xs font-semibold">Harvest year<input className="mt-2 block w-full rounded-xl border p-2" required type="number" min="2020" max={new Date().getFullYear()} value={newHarvestYear} onChange={e => setNewHarvestYear(Number(e.target.value))} /></label>
+            <label className="text-xs font-semibold">{copy("Zone")}<input className="mt-2 block w-full rounded-xl border p-2" required minLength={1} maxLength={80} value={newZone} onChange={e => setNewZone(e.target.value)} /></label>
+            <label className="text-xs font-semibold">{copy("Woreda")}<input className="mt-2 block w-full rounded-xl border p-2" required minLength={1} maxLength={80} value={newWoreda} onChange={e => setNewWoreda(e.target.value)} /></label>
+            <label className="text-xs font-semibold">{copy("Seller name")}<input className="mt-2 block w-full rounded-xl border p-2" required minLength={2} maxLength={80} value={newContactPerson} onChange={e => setNewContactPerson(e.target.value)} /></label>
+            <label className="text-xs font-semibold">{copy("Seller phone")}<input className="mt-2 block w-full rounded-xl border p-2" required minLength={7} maxLength={30} value={newPhone} onChange={e => setNewPhone(e.target.value)} /></label>
+            <label className="text-xs font-semibold">{copy("Harvest year")}<input className="mt-2 block w-full rounded-xl border p-2" required type="number" min="2020" max={new Date().getFullYear()} value={newHarvestYear} onChange={e => setNewHarvestYear(Number(e.target.value))} /></label>
             <div className="sm:col-span-3 space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Description</label>
+              <label className="text-xs font-semibold text-gray-700">{copy("Description")}</label>
               <textarea
                 rows={2}
                 minLength={10} maxLength={2000} value={newDescription}
                 onChange={(e) => setNewDescription(e.target.value)}
-                placeholder="Moisture content, warehouse silo location, bag quality..."
+                placeholder={copy("Moisture content, warehouse silo location, bag quality...")}
                 className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl p-3 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F] resize-none"
                 required
               />
@@ -330,13 +331,13 @@ export default function MarketplacePage() {
                 onClick={() => setIsCreating(false)}
                 className="px-4 py-2 rounded-xl text-xs font-medium text-gray-600 hover:bg-gray-100"
               >
-                Cancel
+                {copy("Cancel")}
               </button>
               <button
                 type="submit" disabled={posting}
                 className="px-5 py-2 rounded-xl text-xs font-semibold bg-[#2D6A4F] text-white hover:bg-[#1B4332] shadow-sm"
               >
-                Publish Lot
+                {copy("Publish Lot")}
               </button>
             </div>
           </form>
@@ -344,12 +345,12 @@ export default function MarketplacePage() {
       )}
 
       {inquiries.length > 0 && <details className="rounded-xl border border-stone-200 bg-white p-5">
-        <summary className="cursor-pointer font-semibold">Sent and received inquiries ({inquiries.length})</summary>
+        <summary className="cursor-pointer font-semibold">{copy("Sent and received inquiries (")}{inquiries.length})</summary>
         {inquiries.map(item => <article key={item.id} className="mt-3 border-t pt-3 text-sm">
-          <strong>{listings.find(l => l.id === item.listingId)?.commodityName || "Harvest lot"} · {item.status}</strong>
+          <strong>{copy(listings.find(l => l.id === item.listingId)?.commodityName || "Harvest lot")} · {copy(item.status)}</strong>
           <p>{item.senderName} · {item.senderPhone}</p>
           <p className="break-words">{item.message}</p>
-          {item.offeredPrice != null && <p>Offer · ETB {item.offeredPrice.toLocaleString()}</p>}
+          {item.offeredPrice != null && <p>{copy("Offer · ETB")} {item.offeredPrice.toLocaleString()}</p>}
         </article>)}
       </details>}
       {/* Filter & Search Bar */}
@@ -358,7 +359,7 @@ export default function MarketplacePage() {
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
           <input
             type="text"
-            placeholder="Search teff, wheat, coffee, cooperative..."
+            placeholder={copy("Search teff, wheat, coffee, cooperative...")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl pl-9 pr-3 py-2 text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#2D6A4F]"
@@ -366,20 +367,20 @@ export default function MarketplacePage() {
         </div>
 
         <div className="flex items-center gap-2 self-end sm:self-auto">
-          <span className="text-xs text-gray-500">Region:</span>
+          <span className="text-xs text-gray-500">{copy("Region:")}</span>
           <select
             value={region}
             onChange={(e) => setRegion(e.target.value)}
             className="bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-1.5 text-xs text-gray-800 focus:outline-none"
           >
             {regions.map((r) => (
-              <option key={r} value={r}>{r}</option>
+              <option key={r} value={r}>{copy(r)}</option>
             ))}
           </select>
         </div>
       </div>
 
-      {visibleListings.length === 0 && listings.length > 0 && <p role="status">No listings match these filters.</p>}
+      {visibleListings.length === 0 && listings.length > 0 && <p role="status">{copy("No listings match these filters.")}</p>}
       {/* Listings Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {visibleListings.map((l) => (
@@ -394,38 +395,38 @@ export default function MarketplacePage() {
                     {COMMODITY_CATEGORY_LABELS[l.category] || l.category}
                   </span>
                   <h3 className="text-lg font-bold text-gray-900 mt-0.5">{l.commodityName}</h3>
-                  <p className="text-xs text-gray-500">{l.variety}</p>
+                  <p className="text-xs text-gray-500">{copy(l.variety)}</p>
                 </div>
 
                 {l.isVerified && (
                   <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-[#2D6A4F] border border-emerald-200">
                     <ShieldCheck className="h-3 w-3" />
-                    <span>Verified</span>
+                    <span>{copy("Verified")}</span>
                   </span>
                 )}
               </div>
 
               <p className="text-xs text-gray-600 leading-relaxed line-clamp-3">
-                {l.description}
+                {copy(l.description)}
               </p>
 
               {/* Volume & Price Box */}
               <div className="grid grid-cols-2 gap-2 text-xs bg-[#F5F0E8] border border-[#E5DFD3] p-3 rounded-xl">
                 <div>
-                  <span className="text-[10px] text-gray-500 block">Available Volume</span>
+                  <span className="text-[10px] text-gray-500 block">{copy("Available Volume")}</span>
                   <span className="font-bold text-gray-900">
                     {l.volumeAmount} {l.volumeUnit}
                   </span>
                 </div>
                 <div>
-                  <span className="text-[10px] text-gray-500 block">Asking Price</span>
+                  <span className="text-[10px] text-gray-500 block">{copy("Asking Price")}</span>
                   <span className="font-bold text-[#2D6A4F]">
                     {l.askingPriceAmount} {l.currency} / {l.priceUnit}
                   </span>
                 </div>
                 {l.moistureLevel && (
                   <div className="col-span-2 pt-1 border-t border-gray-200/60 flex justify-between text-[11px]">
-                    <span className="text-gray-500">Moisture Content:</span>
+                    <span className="text-gray-500">{copy("Moisture Content:")}</span>
                     <span className="text-gray-800 font-semibold">{l.moistureLevel}%</span>
                   </div>
                 )}
@@ -434,7 +435,7 @@ export default function MarketplacePage() {
               <div className="flex items-center gap-1.5 text-xs text-gray-500">
                 <MapPin className="h-3.5 w-3.5 text-[#2D6A4F] shrink-0" />
                 <span className="truncate">
-                  {l.region}, {l.zone} ({l.cooperativeName || l.contactPerson})
+                  {copy(l.region)}, {l.zone} ({l.cooperativeName || l.contactPerson})
                 </span>
               </div>
             </div>
@@ -446,7 +447,7 @@ export default function MarketplacePage() {
                 className="w-full flex items-center justify-center gap-2 text-xs font-semibold text-white bg-[#40916C] hover:bg-[#2D6A4F] py-2.5 rounded-xl transition-all shadow-sm"
               >
                 <Send className="h-3.5 w-3.5" />
-                <span>Contact seller</span>
+                <span>{copy("Contact seller")}</span>
               </button>
             </div>
           </div>
@@ -458,7 +459,7 @@ export default function MarketplacePage() {
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl p-6 sm:p-8 max-w-lg w-full border border-[#E5DFD3] shadow-2xl relative space-y-4 animate-scale-up">
             <button
-              disabled={sending || inquirySuccess} aria-label="Close inquiry" onClick={() => setInquiryListing(null)}
+              disabled={sending || inquirySuccess} aria-label={copy("Close inquiry")} onClick={() => setInquiryListing(null)}
               className="absolute top-5 right-5 text-gray-400 hover:text-gray-700"
             >
               <X className="h-5 w-5" />
@@ -466,7 +467,7 @@ export default function MarketplacePage() {
 
             <div>
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#2D6A4F]">
-                Direct Union Inquiry
+                {copy("Direct Union Inquiry")}
               </span>
               <h2 className="text-xl font-bold text-gray-900 mt-0.5">
                 {inquiryListing.commodityName} — {inquiryListing.cooperativeName || inquiryListing.contactPerson}
@@ -476,21 +477,21 @@ export default function MarketplacePage() {
             {inquirySuccess ? (
               <div className="py-8 text-center space-y-2">
                 <CheckCircle2 className="h-10 w-10 text-[#2D6A4F] mx-auto" />
-                <h3 className="text-base font-bold text-gray-900">Inquiry Sent Successfully!</h3>
+                <h3 className="text-base font-bold text-gray-900">{copy("Inquiry Sent Successfully!")}</h3>
                 <p className="text-xs text-gray-500">
-                  Your inquiry is now in the seller’s inbox.
+                  {copy("Your inquiry is now in the seller’s inbox.")}
                 </p>
               </div>
             ) : (
               <form onSubmit={handleSendInquiry} className="space-y-3">
                 {inquiryError && <p role="alert" className="text-red-800">{inquiryError}</p>}
                 <div>
-                  <label className="text-xs font-semibold text-gray-700 block mb-1">Your Full Name / Company</label>
+                  <label className="text-xs font-semibold text-gray-700 block mb-1">{copy("Your Full Name / Company")}</label>
                   <input
                     type="text"
                     minLength={2} value={buyerName}
                     onChange={(e) => setBuyerName(e.target.value)}
-                    placeholder="e.g. Al-Nour Grain Millers"
+                    placeholder={copy("e.g. Al-Nour Grain Millers")}
                     className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
                     required
                   />
@@ -498,7 +499,7 @@ export default function MarketplacePage() {
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="text-xs font-semibold text-gray-700 block mb-1">Phone Number</label>
+                    <label className="text-xs font-semibold text-gray-700 block mb-1">{copy("Phone Number")}</label>
                     <input
                       type="text"
                       minLength={7} maxLength={30} value={buyerPhone}
@@ -509,7 +510,7 @@ export default function MarketplacePage() {
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-gray-700 block mb-1">Counter-Offer Price (ETB)</label>
+                    <label className="text-xs font-semibold text-gray-700 block mb-1">{copy("Counter-Offer Price (ETB)")}</label>
                     <input
                       type="number"
                       min="0.01" step="0.01" value={buyerOfferPrice}
@@ -521,12 +522,12 @@ export default function MarketplacePage() {
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-gray-700 block mb-1">Inquiry Message</label>
+                  <label className="text-xs font-semibold text-gray-700 block mb-1">{copy("Inquiry Message")}</label>
                   <textarea
                     rows={3}
                     minLength={5} maxLength={1000} value={buyerMessage}
                     onChange={(e) => setBuyerMessage(e.target.value)}
-                    placeholder="Inquire on delivery schedule, payment terms, quality certificates..."
+                    placeholder={copy("Inquire on delivery schedule, payment terms, quality certificates...")}
                     className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl p-3 text-xs text-gray-900 focus:outline-none focus:border-[#2D6A4F] resize-none"
                     required
                   />
@@ -536,7 +537,7 @@ export default function MarketplacePage() {
                   type="submit" disabled={sending}
                   className="w-full bg-[#40916C] hover:bg-[#2D6A4F] text-white font-semibold py-3 rounded-xl text-xs transition-all shadow-md shadow-[#2D6A4F]/20"
                 >
-                  {sending ? "Sending…" : "Send inquiry"}
+                  {copy(sending ? "Sending…" : "Send inquiry")}
                 </button>
               </form>
             )}

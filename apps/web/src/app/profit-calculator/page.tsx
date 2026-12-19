@@ -1,5 +1,5 @@
 "use client";
-
+import { useCopy } from "@/lib/use-copy";
 import { useState } from "react";
 import {
   calculateExpenseTotal,
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 export default function ProfitCalculatorPage() {
+  const copy = useCopy();
   // Scenario inputs
   const [cropName, setCropName] = useState("White Teff (Magna)");
   const [areaHectares, setAreaHectares] = useState<string>("3.5");
@@ -68,52 +69,52 @@ export default function ProfitCalculatorPage() {
       {/* Header */}
       <div>
         <h1 className="text-3xl font-bold text-[#1A1A2E] tracking-tight">
-          Profit calculator
+          {copy("Profit calculator")}
         </h1>
         <p className="text-xs text-gray-500 mt-1">
-          Change your expected yield, selling price or costs to estimate profit per hectare.
+          {copy("Change your expected yield, selling price or costs to estimate profit per hectare.")}
         </p>
       </div>
 
       {/* Top 4 KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-5">
-          <span className="text-xs font-semibold text-gray-500 block">Total Expenditure</span>
+          <span className="text-xs font-semibold text-gray-500 block">{copy("Total Expenditure")}</span>
           <div className="text-2xl font-extrabold text-red-600 mt-1">
-            ETB {totalCosts.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            {copy("ETB")} {totalCosts.toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </div>
           <span className="text-[10px] text-gray-400 mt-1 block">
-            {costPerHa.toLocaleString(undefined, { maximumFractionDigits: 1 })} ETB / Ha
+            {costPerHa.toLocaleString(undefined, { maximumFractionDigits: 1 })} {copy("ETB / Ha")}
           </span>
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-5">
-          <span className="text-xs font-semibold text-gray-500 block">Gross Revenue</span>
+          <span className="text-xs font-semibold text-gray-500 block">{copy("Gross Revenue")}</span>
           <div className="text-2xl font-extrabold text-[#2D6A4F] mt-1">
-            ETB {totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            {copy("ETB")} {totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </div>
           <span className="text-[10px] text-gray-400 mt-1 block">
-            {parsedQuantity} {harvestUnit} @ {parsedPrice} ETB
+            {parsedQuantity} {copy(harvestUnit)} @ {parsedPrice} {copy("ETB")}
           </span>
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-5">
-          <span className="text-xs font-semibold text-gray-500 block">Estimated Net Profit</span>
+          <span className="text-xs font-semibold text-gray-500 block">{copy("Estimated Net Profit")}</span>
           <div className={`text-2xl font-extrabold mt-1 ${isProfitable ? "text-[#1B4332]" : "text-red-600"}`}>
-            ETB {netProfit.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            {copy("ETB")} {netProfit.toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </div>
           <span className="text-[10px] text-gray-400 mt-1 block">
-            {isProfitable ? "Positive margin" : "Operational deficit"}
+            {copy(isProfitable ? "Positive margin" : "Operational deficit")}
           </span>
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-5">
-          <span className="text-xs font-semibold text-gray-500 block">Profit per Hectare</span>
+          <span className="text-xs font-semibold text-gray-500 block">{copy("Profit per Hectare")}</span>
           <div className={`text-2xl font-extrabold mt-1 ${isProfitable ? "text-teal-800" : "text-red-500"}`}>
-            ETB {profitPerHa.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+            {copy("ETB")} {profitPerHa.toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </div>
           <span className="text-[10px] text-gray-400 mt-1 block">
-            Over {parsedArea} Hectares
+            {copy("Over")} {parsedArea} {copy("Hectares")}
           </span>
         </div>
       </div>
@@ -124,12 +125,12 @@ export default function ProfitCalculatorPage() {
         {/* Left Column: Yield & Price Variables */}
         <div className="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 sm:p-8 space-y-5">
           <h2 className="text-base font-bold text-gray-900">
-            Yield & Market Parameters
+            {copy("Yield & Market Parameters")}
           </h2>
 
           <div className="space-y-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Crop Variety</label>
+              <label className="text-xs font-semibold text-gray-700">{copy("Crop Variety")}</label>
               <input
                 type="text"
                 value={cropName}
@@ -139,7 +140,7 @@ export default function ProfitCalculatorPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Cultivated Area (Hectares)</label>
+              <label className="text-xs font-semibold text-gray-700">{copy("Cultivated Area (Hectares)")}</label>
               <input
                 type="number"
                 step="0.1"
@@ -152,7 +153,7 @@ export default function ProfitCalculatorPage() {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-gray-700">Harvest Yield</label>
+                <label className="text-xs font-semibold text-gray-700">{copy("Harvest Yield")}</label>
                 <input
                   type="number"
                   step="any"
@@ -164,21 +165,21 @@ export default function ProfitCalculatorPage() {
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-gray-700">Unit</label>
+                <label className="text-xs font-semibold text-gray-700">{copy("Unit")}</label>
                 <select
                   value={harvestUnit}
                   onChange={(e) => setHarvestUnit(e.target.value as VolumeUnit)}
                   className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3.5 py-2.5 text-xs text-gray-900 font-medium focus:outline-none"
                 >
-                  <option value="Quintals">Quintals</option>
-                  <option value="Metric Tons">Metric Tons</option>
+                  <option value="Quintals">{copy("Quintals")}</option>
+                  <option value="Metric Tons">{copy("Metric Tons")}</option>
                   <option value="kg">kg</option>
                 </select>
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Selling Price per {harvestUnit} (ETB)</label>
+              <label className="text-xs font-semibold text-gray-700">{copy("Selling Price per")} {copy(harvestUnit)} {copy("(ETB)")}</label>
               <input
                 type="number"
                 step="any"
@@ -195,7 +196,7 @@ export default function ProfitCalculatorPage() {
         <div className="lg:col-span-6 bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 sm:p-8 space-y-5">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-bold text-gray-900">
-              Operating Expenditure Inputs
+              {copy("Operating Expenditure Inputs")}
             </h2>
             <button
               type="button"
@@ -203,7 +204,7 @@ export default function ProfitCalculatorPage() {
               className="text-xs text-[#2D6A4F] hover:text-[#1B4332] font-semibold flex items-center gap-1"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>Add Row</span>
+              <span>{copy("Add Row")}</span>
             </button>
           </div>
 
@@ -212,7 +213,7 @@ export default function ProfitCalculatorPage() {
               <div key={item.id} className="flex items-center gap-3">
                 <input
                   type="text"
-                  value={item.label}
+                  value={copy(item.label)}
                   readOnly
                   className="flex-1 bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs font-medium text-gray-800"
                 />
@@ -224,7 +225,7 @@ export default function ProfitCalculatorPage() {
                     className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs font-bold text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
                   />
                   <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] text-gray-400">
-                    ETB
+                    {copy("ETB")}
                   </span>
                 </div>
                 <button
@@ -239,8 +240,8 @@ export default function ProfitCalculatorPage() {
           </div>
 
           <div className="pt-4 border-t border-gray-100 flex justify-between items-center text-sm font-bold">
-            <span className="text-gray-700">Subtotal Production Cost:</span>
-            <span className="text-[#1A1A2E]">ETB {totalCosts.toLocaleString()}</span>
+            <span className="text-gray-700">{copy("Subtotal Production Cost:")}</span>
+            <span className="text-[#1A1A2E]">{copy("ETB")} {totalCosts.toLocaleString()}</span>
           </div>
         </div>
 

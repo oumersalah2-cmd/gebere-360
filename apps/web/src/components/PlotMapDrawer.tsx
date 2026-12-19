@@ -1,5 +1,5 @@
 "use client";
-
+import { useCopy } from "@/lib/use-copy";
 import { useEffect, useRef, useState } from "react";
 import { PolygonCoordinates, LandAreaResult } from "@gebere/shared";
 import { apiClient } from "@/lib/api-client";
@@ -10,6 +10,7 @@ interface PlotMapDrawerProps {
 }
 
 export default function PlotMapDrawer({ onAreaCalculated }: PlotMapDrawerProps) {
+  const copy = useCopy();
   const mapContainerRef = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const mapInstanceRef = useRef<any>(null);
@@ -158,7 +159,7 @@ export default function PlotMapDrawer({ onAreaCalculated }: PlotMapDrawerProps) 
         <div className="flex items-center gap-2">
           <MapPin className="h-4 w-4 text-emerald-green" />
           <span className="text-xs font-semibold text-white">
-            Boundary Vertices: <span className="text-emerald-accent font-bold">{points.length}</span>
+            {copy("Boundary Vertices:")} <span className="text-emerald-accent font-bold">{points.length}</span>
           </span>
           <span className="text-[11px] text-zinc-400">
             {points.length < 3 ? "(Click map to add at least 3 points)" : "(Polygon closed)"}
@@ -171,7 +172,7 @@ export default function PlotMapDrawer({ onAreaCalculated }: PlotMapDrawerProps) 
             onClick={loadPresetPlot}
             className="text-xs px-3 py-1.5 rounded-xl border border-forest-light bg-forest-green/30 text-emerald-accent hover:bg-forest-green/50 transition-colors"
           >
-            Load Ada&apos;a Sample Plot
+            {copy("Load Ada'a Sample Plot")}
           </button>
           <button
             type="button"
@@ -180,7 +181,7 @@ export default function PlotMapDrawer({ onAreaCalculated }: PlotMapDrawerProps) 
             className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-xl border border-border text-zinc-400 hover:text-red-400 hover:border-red-900/50 disabled:opacity-40 transition-colors"
           >
             <Trash2 className="h-3.5 w-3.5" />
-            <span>Reset Map</span>
+            <span>{copy("Reset Map")}</span>
           </button>
           <button
             type="button"
@@ -189,7 +190,7 @@ export default function PlotMapDrawer({ onAreaCalculated }: PlotMapDrawerProps) 
             className="flex items-center gap-1 text-xs px-4 py-1.5 rounded-xl bg-emerald-green text-obsidian font-bold hover:bg-emerald-green/90 disabled:opacity-40 transition-all shadow-md"
           >
             <Calculator className="h-3.5 w-3.5" />
-            <span>{isCalculating ? "Estimating..." : "Estimate Area"}</span>
+            <span>{copy(isCalculating ? "Estimating..." : "Estimate Area")}</span>
           </button>
         </div>
       </div>
@@ -204,20 +205,20 @@ export default function PlotMapDrawer({ onAreaCalculated }: PlotMapDrawerProps) 
         <div className="bg-forest-green/20 border border-emerald-green/30 p-5 rounded-2xl space-y-3">
           <div className="flex items-center gap-2 text-emerald-accent text-xs font-bold uppercase tracking-wider">
             <CheckCircle2 className="h-4 w-4" />
-            <span>Map Polygon Estimation Result</span>
+            <span>{copy("Map Polygon Estimation Result")}</span>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-card/80 border border-border p-3 rounded-xl text-center">
-              <span className="text-[10px] text-zinc-400 uppercase tracking-wider block">Square Meters</span>
+              <span className="text-[10px] text-zinc-400 uppercase tracking-wider block">{copy("Square Meters")}</span>
               <span className="text-xl font-black text-white">{calculation.squareMeters.toLocaleString()} m²</span>
             </div>
             <div className="bg-card/80 border border-emerald-green/30 p-3 rounded-xl text-center">
-              <span className="text-[10px] text-emerald-green uppercase tracking-wider block">Hectares (ha)</span>
+              <span className="text-[10px] text-emerald-green uppercase tracking-wider block">{copy("Hectares (ha)")}</span>
               <span className="text-xl font-black text-emerald-green">{calculation.hectares} ha</span>
             </div>
             <div className="bg-card/80 border border-border p-3 rounded-xl text-center">
-              <span className="text-[10px] text-zinc-400 uppercase tracking-wider block">Acres</span>
+              <span className="text-[10px] text-zinc-400 uppercase tracking-wider block">{copy("Acres")}</span>
               <span className="text-xl font-black text-white">{calculation.acres} ac</span>
             </div>
           </div>

@@ -1,5 +1,5 @@
 "use client";
-
+import { useCopy } from "@/lib/use-copy";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, ChevronDown, Globe, Map, ScanLine, Sprout, Store, Wallet } from "lucide-react";
@@ -9,6 +9,7 @@ import { useSession } from "@/lib/use-session";
 import styles from "./home.module.css";
 
 export default function Home() {
+  const copy = useCopy();
   const signedIn = useSession();
   const { language, setLanguage } = useApp();
   const tr = (en: string, om: string, am: string) => ({ en, om, am })[language];
@@ -36,11 +37,11 @@ export default function Home() {
         </nav>
         <label className={styles.language}>
           <Globe size={17}/>{language.toUpperCase()}<ChevronDown size={14}/>
-          <select aria-label="Language" value={language} onChange={e => setLanguage(e.target.value as Language)}>
+          <select aria-label={copy("Language")} value={language} onChange={e => setLanguage(e.target.value as Language)}>
             {SUPPORTED_LANGUAGES.map(l => <option key={l.code} value={l.code}>{l.nativeLabel}</option>)}
           </select>
         </label>
-        <Link className={styles.login} href={signedIn ? "/profile" : "/auth/login"}>{signedIn ? tr("Profile", "Eenyummaa", "መገለጫ") : tr("Sign in", "Seeni", "ይግቡ")}</Link>
+        <Link className={styles.login} href={signedIn ? "/profile" : "/auth/login"}>{copy(signedIn ? tr("Profile", "Eenyummaa", "መገለጫ") : tr("Sign in", "Seeni", "ይግቡ"))}</Link>
       </header>
       <main>
         <section className={styles.hero}>
@@ -61,7 +62,7 @@ export default function Home() {
           <div className={styles.grid}>
             {cards.map(({icon: Icon, href, title, text}) => <Link href={href} key={href}>
               <div><Icon size={24}/></div><ArrowUpRight size={19}/>
-              <h3>{title}</h3><p>{text}</p>
+              <h3>{copy(title)}</h3><p>{copy(text)}</p>
             </Link>)}
           </div>
         </section>

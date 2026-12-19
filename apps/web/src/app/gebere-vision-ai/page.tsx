@@ -1,5 +1,5 @@
 "use client";
-
+import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import NextImage from "next/image";
@@ -67,6 +67,7 @@ const SYMPTOM_EXAMPLES: SymptomExample[] = [
 ];
 
 export default function GebereVisionAIPage() {
+  const copy = useCopy();
   const { language, addNotification } = useApp();
   const t = translations[language] || translations.en;
   // Cascading Location (All Ethiopia)
@@ -126,10 +127,12 @@ export default function GebereVisionAIPage() {
   }, [selectedRegion]);
 
   // Client-Side Image Resizer & Optimizer (Converts any camera/upload photo to lightweight JPEG Data URL)
+  const imageRequest = useRef(0);
   const processImageFile = (file: File, source: "camera" | "upload") => {
     setUploadError(null);
     setErrorMessage(null);
 
+    const request = ++imageRequest.current;
     if (!file.type.startsWith("image/")) {
       setUploadError("Please provide a valid image file (JPEG, PNG, or WEBP).");
       return;
@@ -137,24 +140,28 @@ export default function GebereVisionAIPage() {
 
     const reader = new FileReader();
     reader.onerror = () => {
+      if (request !== imageRequest.current) return;
       setUploadError("Failed to read image file. Please try again.");
     };
     reader.onload = (e) => {
+      if (request !== imageRequest.current) return;
       const img = new Image();
       img.onerror = () => {
+        if (request !== imageRequest.current) return;
         setUploadError("Unable to decode image. Please choose another photo.");
       };
       img.onload = () => {
+        if (request !== imageRequest.current) return;
         const maxDim = 1280;
         let width = img.width;
         let height = img.height;
 
         if (width > maxDim || height > maxDim) {
           if (width > height) {
-            height = Math.round((height * maxDim) / width);
+            height = Math.max(1, Math.round((height * maxDim) / width));
             width = maxDim;
           } else {
-            width = Math.round((width * maxDim) / height);
+            width = Math.max(1, Math.round((width * maxDim) / height));
             height = maxDim;
           }
         }
@@ -169,7 +176,11 @@ export default function GebereVisionAIPage() {
         }
 
         ctx.drawImage(img, 0, 0, width, height);
-        const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+        const dataUrl = canvas.toDataURL("image/jpeg", 0.93);
+        if (!dataUrl.startsWith("data:image/jpeg;base64,")) {
+          setUploadError("Could not process image on canvas.");
+          return;
+        }
 
 
 
@@ -198,6 +209,7 @@ export default function GebereVisionAIPage() {
   };
 
   const clearInput = () => {
+    imageRequest.current++;
     setIsCustomPhoto(false);
     setPhotoName("");
     setUploadedImagePreview("");
@@ -252,6 +264,7 @@ export default function GebereVisionAIPage() {
 
     try {
       const res = await apiClient.diagnoseCrop({
+        language,
         crop: selectedCrop,
         region: selectedRegion,
         zone: selectedZone || undefined,
@@ -277,8 +290,8 @@ export default function GebereVisionAIPage() {
 
         // Dispatch real notification to header bell
         addNotification({
-          title: `Crop check: ${enrichedResult.diseaseName}`,
-          message: `${selectedCrop} · ${enrichedResult.method === "image" ? "Photo analysis" : "Symptom reference"} · ${selectedZone}, ${selectedRegion}`,
+          title: `${copy("Crop assessment")}: ${enrichedResult.localizedName || copy(enrichedResult.diseaseName)}`,
+          message: `${copy(selectedCrop)} · ${copy(enrichedResult.method === "image" ? "Photo analysis" : "Symptom reference")} · ${selectedZone}, ${selectedRegion}`,
           type: "diagnosis",
           link: "/gebere-vision-ai",
         });
@@ -330,7 +343,7 @@ export default function GebereVisionAIPage() {
                         : "bg-[#F5F0E8] text-gray-800 border-[#E5DFD3] hover:bg-gray-100"
                     }`}
                   >
-                    {c}
+                    {copy(c)}
                   </button>
                 ))}
               </div>
@@ -338,7 +351,7 @@ export default function GebereVisionAIPage() {
 
             {photoMode ? <>
               {isCustomPhoto ? <div className="photo-preview">
-                <NextImage unoptimized width={960} height={600} src={uploadedImagePreview} alt="Selected crop for analysis"/>
+                <NextImage unoptimized width={960} height={600} src={uploadedImagePreview} alt={copy("Selected crop for analysis")}/>
                 <div><span>{photoName}</span>
                 <button type="button" onClick={clearInput}><Trash2 size={16}/> {tr("Remove","Haqi","አስወግድ")}</button></div>
               </div> :
@@ -355,10 +368,10 @@ export default function GebereVisionAIPage() {
                   </label>)}
                 </div>
               </div>}
-              {uploadError && <p role="alert" className="text-red-800">{uploadError}</p>}
+              {uploadError && <p role="alert" className="text-red-800">{copy(uploadError)}</p>}
             </> : <>
             <details>
-            <summary className="font-semibold text-sm">Use a symptom example</summary>
+            <summary className="font-semibold text-sm">{copy("Use a symptom example")}</summary>
             <div className="space-y-2 pt-2">
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -374,8 +387,8 @@ export default function GebereVisionAIPage() {
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="text-xs font-bold text-gray-900">{s.label}</div>
-                      <div className="text-[10px] text-gray-500">{s.symptoms}</div>
+                      <div className="text-xs font-bold text-gray-900">{copy(s.label)}</div>
+                      <div className="text-[10px] text-gray-500">{copy(s.symptoms)}</div>
                     </div>
                   </button>
                 ))}
@@ -387,32 +400,32 @@ export default function GebereVisionAIPage() {
             {/* Cascading Region & Zone Selector (All Ethiopia) */}
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700">Region</label>
-                <select aria-label="Region"
+                <label className="text-xs font-bold text-gray-700">{copy("Region")}</label>
+                <select aria-label={copy("Region")}
                   value={selectedRegion}
                   onChange={(e) => { setDiagnosisResult(null); setZones([]); setSelectedZone(""); setSelectedRegion(e.target.value); }}
                   className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3.5 py-2.5 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
                 >
-                  {!regions.length && <option value={selectedRegion}>{selectedRegion}</option>}
+                  {!regions.length && <option value={selectedRegion}>{copy(selectedRegion)}</option>}
                   {regions.map((r) => (
                     <option key={r.id} value={r.name}>
-                      {r.name}
+                      {copy(r.name)}
                     </option>
                   ))}
                 </select>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-bold text-gray-700">Zone</label>
-                <select aria-label="Zone"
+                <label className="text-xs font-bold text-gray-700">{copy("Zone")}</label>
+                <select aria-label={copy("Zone")}
                   value={selectedZone}
                   onChange={(e) => { setDiagnosisResult(null); setSelectedZone(e.target.value); }}
                   className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3.5 py-2.5 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
                 >
-                  {!zones.length && <option value={selectedZone}>{selectedZone || "No zone selected"}</option>}
+                  {!zones.length && <option value={selectedZone}>{copy(selectedZone || "No zone selected")}</option>}
                   {zones.map((z) => (
                     <option key={z.id} value={z.name}>
-                      {z.name}
+                      {copy(z.name)}
                     </option>
                   ))}
                 </select>
@@ -422,25 +435,25 @@ export default function GebereVisionAIPage() {
             {(!photoMode || isCustomPhoto) && <>
             {/* Observed Visual Symptoms */}
             <div className="space-y-1.5">
-              <label htmlFor="symptoms" className="text-xs font-bold text-gray-700">{photoMode ? "Notes (optional)" : "Describe the symptoms"}</label>
+              <label htmlFor="symptoms" className="text-xs font-bold text-gray-700">{copy(photoMode ? "Notes (optional)" : "Describe the symptoms")}</label>
               <textarea id="symptoms"
-                value={observedSymptoms}
+                value={selectedSample ? copy(observedSymptoms) : observedSymptoms}
                 onChange={(e) => { setDiagnosisResult(null); setSelectedSample(""); setErrorMessage(null); setObservedSymptoms(e.target.value); }}
                 rows={2}
-                placeholder="Describe visible pustules, leaf color changes, spots, or wilting..."
+                placeholder={copy("Describe visible pustules, leaf color changes, spots, or wilting...")}
                 className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl p-3 text-xs text-gray-900 focus:outline-none focus:border-[#2D6A4F] resize-none"
               ></textarea>
             </div>
 
             </>}
-            {isCustomPhoto && <p className="text-sm text-gray-600">Google Gemini receives your photo, crop, location and notes. Keep people and personal details out of the photo.</p>}
+            {isCustomPhoto && <p className="text-sm text-gray-600">{copy("Google Gemini receives your photo, crop, location and notes. Keep people and personal details out of the photo.")}</p>}
             {/* Error Message Alert */}
             {errorMessage && (
               <div role="alert" className="bg-red-50 border border-red-200 rounded-2xl p-3 flex items-start gap-2.5 text-red-900 text-xs">
                 <AlertTriangle className="h-4 w-4 text-red-600 flex-shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <span className="font-bold block">Couldn’t complete the check</span>
-                  <span>{errorMessage}</span>
+                  <span className="font-bold block">{copy("Couldn’t complete the check")}</span>
+                  <span>{copy(errorMessage)}</span>
                 </div>
               </div>
             )}
@@ -455,7 +468,7 @@ export default function GebereVisionAIPage() {
               {analyzing ? (
                 <>
                   <RefreshCw className="h-4 w-4 animate-spin" />
-                  <span>Checking crop…</span>
+                  <span>{copy("Checking crop…")}</span>
                 </>
               ) : (
                 <>
@@ -468,19 +481,19 @@ export default function GebereVisionAIPage() {
         </div>
 
         {/* Right Column (5 cols): AI Diagnostic Result */}
-        <div ref={resultRef} tabIndex={-1} aria-label="Crop assessment" className="lg:col-span-5 space-y-6 scroll-mt-20">
+        <div ref={resultRef} tabIndex={-1} aria-label={copy("Crop assessment")} className="lg:col-span-5 space-y-6 scroll-mt-20">
           {diagnosisResult ? (
             <div className="bg-white rounded-3xl shadow-md border border-[#E5DFD3] p-6 sm:p-7 space-y-5 animate-fade-in">
               
-              <p className="text-sm font-semibold text-[#306044]">{diagnosisResult.crop} · {diagnosisResult.method === "image" ? "Photo analysis" : "Symptom reference"} · {[selectedZone, selectedRegion].filter(Boolean).join(", ")}</p>
+              <p className="text-sm font-semibold text-[#306044]">{copy(diagnosisResult.crop)} · {copy(diagnosisResult.method === "image" ? "Photo analysis" : "Symptom reference")} · {[selectedZone, selectedRegion].filter(Boolean).join(", ")}</p>
               {/* Status Header */}
               <div className="flex items-start justify-between">
                 <div>
                   <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                    Preliminary assessment
+                    {copy("Preliminary assessment")}
                   </span>
                   <h3 className="text-xl font-extrabold text-[#1A1A2E] mt-0.5">
-                    {diagnosisResult.diseaseName}
+                    {diagnosisResult.localizedName || copy(diagnosisResult.diseaseName)}
                   </h3>
                   <p className="text-xs text-gray-500 italic">
                     {diagnosisResult.scientificName}
@@ -496,14 +509,14 @@ export default function GebereVisionAIPage() {
                       : "bg-amber-100 text-amber-800"
                   }`}
                 >
-                  {diagnosisResult.severity} Severity
+                  {copy(diagnosisResult.severity)} {copy("Severity")}
                 </span>
               </div>
 
               <div role="status" className="rounded-2xl bg-[#F5F0E8] p-4 text-sm">
-                {diagnosisResult.method === "image"
+                {copy(diagnosisResult.method === "image"
                   ? "Preliminary AI photo assessment. Confirm with a local agronomist before choosing a treatment."
-                  : "Possible symptom match only. No photograph was analyzed. Confirm with a local agronomist before choosing a treatment."}
+                  : "Possible symptom match only. No photograph was analyzed. Confirm with a local agronomist before choosing a treatment.")}
               </div>
 
               {/* Quarantine Alert Warning if Critical */}
@@ -511,7 +524,7 @@ export default function GebereVisionAIPage() {
                 <div className="bg-red-50 border border-red-200 rounded-2xl p-3.5 flex items-start gap-3">
                   <ShieldAlert className="h-5 w-5 text-red-600 flex-shrink-0 mt-0.5" />
                   <div className="text-xs text-red-900 leading-relaxed">
-                    <span className="font-bold block mb-0.5">Suggested precautions:</span>
+                    <span className="font-bold block mb-0.5">{copy("Suggested precautions:")}</span>
                     {diagnosisResult.quarantineWarning}
                   </div>
                 </div>
@@ -520,13 +533,13 @@ export default function GebereVisionAIPage() {
               {/* Reference indicators */}
               <div className="space-y-2">
                 <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wide">
-                  What to look for
+                  {copy("What to look for")}
                 </h4>
                 <ul className="space-y-1.5 text-xs text-gray-700">
                   {diagnosisResult.diagnosticIndicators.map((ind, i) => (
                     <li key={i} className="flex items-start gap-2">
                       <CheckCircle2 className="h-3.5 w-3.5 text-[#2D6A4F] flex-shrink-0 mt-0.5" />
-                      <span>{ind}</span>
+                      <span>{copy(ind)}</span>
                     </li>
                   ))}
                 </ul>
@@ -535,12 +548,12 @@ export default function GebereVisionAIPage() {
               {/* Approved Management Advice */}
               <div className="space-y-2 pt-2 border-t border-gray-100">
                 <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wide">
-                  Recommended next steps
+                  {copy("Recommended next steps")}
                 </h4>
                 <ul className="space-y-2 text-xs text-gray-600">
                   {diagnosisResult.approvedManagementAdvice.map((adv, i) => (
                     <li key={i} className="bg-[#F5F0E8] p-2.5 rounded-xl border border-[#E5DFD3] leading-relaxed">
-                      {adv}
+                      {copy(adv)}
                     </li>
                   ))}
                 </ul>
@@ -550,12 +563,12 @@ export default function GebereVisionAIPage() {
               {diagnosisResult.organicTreatments && diagnosisResult.organicTreatments.length > 0 && (
                 <div className="space-y-2 pt-2 border-t border-gray-100">
                   <h4 className="text-xs font-bold text-gray-800 uppercase tracking-wide">
-                    Organic / Biological Treatments
+                    {copy("Organic / Biological Treatments")}
                   </h4>
                   <ul className="space-y-1.5 text-xs text-emerald-800">
                     {diagnosisResult.organicTreatments.map((tr, i) => (
                       <li key={i} className="bg-emerald-50 p-2 rounded-xl border border-emerald-100 leading-relaxed">
-                        🌱 {tr}
+                        🌱 {copy(tr)}
                       </li>
                     ))}
                   </ul>
@@ -611,7 +624,7 @@ export default function GebereVisionAIPage() {
                               {prod.activeIngredient.split("(")[0]}
                             </div>
                             <div className="text-[10px] text-emerald-800 font-medium font-mono">
-                              Reg: {prod.registrationNumber} • PHI: {prod.withholdingPeriodDays}d
+                              {copy("Reg:")} {prod.registrationNumber} • PHI: {prod.withholdingPeriodDays}d
                             </div>
                           </div>
 
@@ -638,16 +651,16 @@ export default function GebereVisionAIPage() {
                 </div>
               )}
 
-              <a className="inline-flex gap-2 items-center text-sm underline" href="https://t.me/gebere_vision_bot" target="_blank" rel="noreferrer">Open Telegram bot <ChevronRight size={15}/></a>
+              <a className="inline-flex gap-2 items-center text-sm underline" href="https://t.me/gebere_vision_bot" target="_blank" rel="noreferrer">{copy("Open Telegram bot")} <ChevronRight size={15}/></a>
             </div>
           ) : (
             <section className="vision-guide">
-              <div className="guide-image"><NextImage fill sizes="(max-width: 1024px) 100vw, 36vw" src="/images/crops/coffee.jpg" alt="Coffee leaves and ripening cherries"/></div>
+              <div className="guide-image"><NextImage fill sizes="(max-width: 1024px) 100vw, 36vw" src="/images/crops/coffee.jpg" alt={copy("Coffee leaves and ripening cherries")}/></div>
               <div>
-                <h2>{photoMode ? tr("For a clearer photo","Suuraa ifa ta’eef","ለተሻለ ፎቶ") : "What to describe"}</h2>
+                <h2>{copy(photoMode ? tr("For a clearer photo","Suuraa ifa ta’eef","ለተሻለ ፎቶ") : "What to describe")}</h2>
                 <ul>{(photoMode ? ["Use natural light and avoid glare.", "Fill the frame with one affected leaf.", "Keep the edges of spots in focus."] : ["Where did the symptoms start?", "What color and shape are the marks?", "Are nearby plants affected?"]).map(line =>
-                  <li key={line}><CheckCircle2 size={18}/>{line}</li>)}</ul>
-                <p>Confirm results with a local agricultural agent before using any crop treatment.</p>
+                  <li key={line}><CheckCircle2 size={18}/>{copy(line)}</li>)}</ul>
+                <p>{copy("Confirm results with a local agricultural agent before using any crop treatment.")}</p>
               </div>
             </section>
           )}
@@ -660,7 +673,7 @@ export default function GebereVisionAIPage() {
           <div className="flex items-center justify-between">
             <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
               <Clock className="h-4 w-4 text-[#2D6A4F]" />
-              <span>Recent crop checks</span>
+              <span>{copy("Recent crop checks")}</span>
             </h3>
 
           </div>
@@ -674,7 +687,7 @@ export default function GebereVisionAIPage() {
                 {item.imageUrl ? (
                   <NextImage unoptimized width={48} height={48}
                     src={item.imageUrl}
-                    alt={item.crop || "Crop"}
+                    alt={copy(item.crop || "Crop")}
                     className="w-12 h-12 rounded-xl object-cover flex-shrink-0 border border-gray-200"
                   />
                 ) : (
@@ -684,10 +697,10 @@ export default function GebereVisionAIPage() {
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-gray-900">
-                    {item.diseaseName || item.diseaseIdentified || "Diagnostic Scan"}
+                    {copy(item.localizedName || item.diseaseName || item.diseaseIdentified || "Diagnostic Scan")}
                   </div>
                   <div className="text-[10px] text-gray-500">
-                    {item.crop} • {item.region || "Ethiopia"}
+                    {copy(item.crop)} • {copy(item.region || "Ethiopia")}
                   </div>
                 </div>
                 <span
@@ -697,7 +710,7 @@ export default function GebereVisionAIPage() {
                       : "bg-amber-100 text-amber-800"
                   }`}
                 >
-                  {item.status === "healthy" ? "No signs reported" : "Review"}
+                  {copy(item.status === "healthy" ? "No signs reported" : "Review")}
                 </span>
               </div>
             ))}

@@ -1,4 +1,6 @@
 'use client';
+import { useCopy } from "@/lib/use-copy";
+
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Farm, LandRecord, Plan, PlanningView } from '@gebere/shared';
@@ -22,6 +24,7 @@ function Editor({
   plan?: Plan;
   submit: Submit;
 }) {
+  const copy = useCopy();
   const [tested, setTested] = useState(!!plan?.soil);
   const translate = useLabels();
   const [soilProfile, setSoil] = useState(plan?.soil);
@@ -79,14 +82,14 @@ function Editor({
         {(['region', 'zone', 'woreda', 'kebele'] as const).map((key) => (
           <Field key={key} title={key} name={key} value={plan?.[key] ?? farm?.[key]} />
         ))}
-        <Field title="Crop" name="crop" value={plan?.crop ?? plot.crop ?? farm?.primaryCrop} />
+        <Field title={copy("Crop")} name="crop" value={plan?.crop ?? plot.crop ?? farm?.primaryCrop} />
         <Field title="Previous crop or fallow" name="previous" value={plan?.previous} />
         {plan ? (
           <>
             <input type="hidden" name="year" value={plan.year} />
             <input type="hidden" name="season" value={plan.season} />
             <strong>
-              {plan.year} · {plan.season}
+              {plan.year} · {copy(plan.season)}
             </strong>
           </>
         ) : (
@@ -100,21 +103,21 @@ function Editor({
             <label>
               {translate('Season')}
               <select name="season">
-                <option>Meher</option>
-                <option>Belg</option>
-                <option>Irrigated</option>
+                <option value={"Meher"}>{copy("Meher")}</option>
+                <option value={"Belg"}>{copy("Belg")}</option>
+                <option value={"Irrigated"}>{copy("Irrigated")}</option>
               </select>
             </label>
           </>
         )}
       </section>
       <h2>
-        {language === 'am' ? 'የአፈር መረጃ' : language === 'om' ? 'Odeeffannoo biyyee' : 'Soil profile'}
+        {copy(language === 'am' ? 'የአፈር መረጃ' : language === 'om' ? 'Odeeffannoo biyyee' : 'Soil profile')}
       </h2>
       {services.includes('soil') && (
         <section>
           <label>
-            Lab sample ID (optional for mapped plots)
+            {copy("Lab sample ID (optional for mapped plots)")}
             <input value={sample} onChange={(event) => setSample(event.target.value)} />
           </label>
           <button
@@ -135,18 +138,18 @@ function Editor({
               setTested(true);
             }}
           >
-            Fetch plot data
+            {copy("Fetch plot data")}
           </button>
         </section>
       )}
       {tested && soilProfile && (
         <article>
           <strong>
-            Source: {soilProfile.source} · {soilProfile.date}
+            {copy("Source:")} {soilProfile.source} · {soilProfile.date}
           </strong>
           <p>pH {soilProfile.ph} / 14</p>
           <progress value={soilProfile.ph} max={14} />
-          <p>Organic matter {soilProfile.organic}%</p>
+          <p>{copy("Organic matter")} {soilProfile.organic}%</p>
           <progress value={soilProfile.organic} max={100} />
         </article>
       )}
@@ -182,28 +185,27 @@ function Editor({
           ))}
         </section>
       )}
-      {plan?.soil && !advice && <p>Awaiting expert review. No automatic dose inferred from GPS.</p>}
+      {plan?.soil && !advice && <p>{copy("Awaiting expert review. No automatic dose inferred from GPS.")}</p>}
       {advice && recommended && (
         <article>
-          <h2>Reviewed advice · {advice.expert}</h2>
+          <h2>{copy("Reviewed advice ·")} {advice.expert}</h2>
           <p>{advice.health}</p>
           <p>
-            Suitable crops: {advice.suitable} · Timing: {advice.timing}
+            {copy("Suitable crops:")} {advice.suitable} {copy("· Timing:")} {advice.timing}
           </p>
-          <p>Source: {advice.reference}</p>
+          <p>{copy("Source:")} {advice.reference}</p>
           {recommended.map((item, index) => (
             <p key={index}>
               {item.product} · {item.rate} kg/ha → {item.kg} kg ·{' '}
-              {(item.price * item.kg).toFixed(2)} ETB
+              {(item.price * item.kg).toFixed(2)} {copy("ETB")}
             </p>
           ))}
           <strong>
-            Estimated total:{' '}
-            {recommended.reduce((sum, item) => sum + item.price * item.kg, 0).toFixed(2)} ETB
+            {copy("Estimated total:")}{' '}
+            {recommended.reduce((sum, item) => sum + item.price * item.kg, 0).toFixed(2)} {copy("ETB")}
           </strong>
           <p>
-            For saved conditions only. Changing the test, area, crop or location requires fresh
-            review.
+            {copy("For saved conditions only. Changing the test, area, crop or location requires fresh review.")}
           </p>
           {plot.areaHectares === plan?.area && (
             <button
@@ -219,16 +221,15 @@ function Editor({
         </article>
       )}
       <h2>
-        {language === 'am'
+        {copy(language === 'am'
           ? 'የግዢ ፍላጎት'
           : language === 'om'
             ? 'Fedhii bittaa'
-            : 'Purchase intentions'}
+            : 'Purchase intentions')}
       </h2>
       {services.includes('sms') && (
         <label>
-          <input type="checkbox" name="sms" defaultChecked={plan?.sms} /> Send order updates by SMS
-          to my verified phone
+          <input type="checkbox" name="sms" defaultChecked={plan?.sms} /> {copy("Send order updates by SMS to my verified phone")}
         </label>
       )}
       {tested && (
@@ -238,7 +239,7 @@ function Editor({
             checked={wait}
             onChange={(event) => setWait(event.target.checked)}
           />{' '}
-          Soil review only — clear input requests
+          {copy("Soil review only — clear input requests")}
         </label>
       )}
       {!(tested && wait) && (
@@ -255,11 +256,11 @@ function Editor({
       )}
       <section>
         <button className={styles.primary}>
-          {language === 'am'
+          {copy(language === 'am'
             ? 'ዕቅዱን አስቀምጥ'
             : language === 'om'
               ? 'Karoora olkaa’i'
-              : 'Save seasonal plan'}
+              : 'Save seasonal plan')}
         </button>
         {plan && (
           <button
@@ -273,7 +274,7 @@ function Editor({
                 });
             }}
           >
-            Delete plan
+            {copy("Delete plan")}
           </button>
         )}
       </section>
@@ -281,6 +282,7 @@ function Editor({
   );
 }
 export default function Planning() {
+  const copy = useCopy();
   const translate = useLabels();
   const { language } = useApp();
   const [view, setView] = useState<PlanningView>();
@@ -333,23 +335,23 @@ export default function Planning() {
       <header>
 
         <h1 className="text-white">
-          {language === 'am'
+          {copy(language === 'am'
             ? 'ግብዓቶችና የአፈር ምክር'
             : language === 'om'
               ? 'Galteewwanii fi gorsa biyyee'
-              : 'Inputs & soil advice'}
+              : 'Inputs & soil advice')}
         </h1>
-        <p>Choose a plot to review recommendations and request supplies.</p>
+        <p>{copy("Choose a plot to review recommendations and request supplies.")}</p>
       </header>
-      <p role="status">{message}</p>
+      <p role="status">{copy(message)}</p>
       {view && (
         <fieldset disabled={busy}>
           {view.queue && (
             <section>
               <button onClick={() => toggle(!admin)}>
-                {admin ? 'My plots' : view.demand ? 'EABC dashboard' : 'Agronomist workspace'}
+                {copy(admin ? 'My plots' : view.demand ? 'EABC dashboard' : 'Agronomist workspace')}
               </button>
-              {view.demo && 'Development sandbox · sample data only'}
+              {copy(view.demo && 'Development sandbox · sample data only')}
             </section>
           )}
           {admin ? (
@@ -357,18 +359,18 @@ export default function Planning() {
           ) : (
             <>
               <h2>
-                {language === 'am'
+                {copy(language === 'am'
                   ? 'የወቅቱ ዕቅዶቼ'
                   : language === 'om'
                     ? 'Karoorawwan koo'
-                    : 'My seasonal plans'}
+                    : 'My seasonal plans')}
               </h2>
-              {!view.plans.length && <p>No plans yet. Start with a saved plot.</p>}
+              {!view.plans.length && <p>{copy("No plans yet. Start with a saved plot.")}</p>}
               {view.plans.map((item) => (
                 <article key={item.id}>
                   <strong>
-                    {plots.find((record) => record.id === item.plotId)?.plotName} · {item.crop} /{' '}
-                    {item.season} {item.year}
+                    {plots.find((record) => record.id === item.plotId)?.plotName} · {copy(item.crop)} /{' '}
+                    {copy(item.season)} {item.year}
                   </strong>
                   <p>
                     {item.woreda} ·{' '}
@@ -389,7 +391,7 @@ export default function Planning() {
                         else notify(response.error?.message ?? 'Unable to open checkout');
                       }}
                     >
-                      Review payment at provider
+                      {copy("Review payment at provider")}
                     </button>
                   )}
                   <button onClick={() => select(item.id)}>

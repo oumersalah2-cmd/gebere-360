@@ -1,5 +1,5 @@
 "use client";
-
+import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { UserProfile } from "@gebere/shared";
@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 export default function UserProfilePage() {
+  const copy = useCopy();
   const { language, setLanguage } = useApp();
   const t = platformTranslations[language];
   const [demo, setDemo] = useState(false);
@@ -94,7 +95,7 @@ export default function UserProfilePage() {
             {t.nav.profile}
           </h1>
           <p className="text-xs text-gray-500 mt-1">
-            Manage your account, cooperative and preferred language.
+            {copy("Manage your account, cooperative and preferred language.")}
           </p>
         </div>
 
@@ -125,19 +126,19 @@ export default function UserProfilePage() {
       )}
 
       {saveFailed && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">
-        {language === "am" ? "መገለጫዎ አልተቀመጠም።" : language === "om" ? "Odeeffannoon kee hin kuufamne." : "Could not save your profile. Check your connection and try again."}
+        {copy(language === "am" ? "መገለጫዎ አልተቀመጠም።" : language === "om" ? "Odeeffannoon kee hin kuufamne." : "Could not save your profile. Check your connection and try again.")}
       </p>}
       {demo && (
       <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 space-y-4">
         <div className="flex items-center gap-2 text-[#2D6A4F]">
           <Sparkles className="h-4 w-4" />
           <h2 className="text-sm font-bold text-gray-900">
-            Interactive Persona Simulation
+            {copy("Interactive Persona Simulation")}
           </h2>
         </div>
 
         <p className="text-xs text-gray-500">
-          Switch roles to experience Gebere 360 from either smallholder farmer or cooperative union perspectives:
+          {copy("Switch roles to experience Gebere 360 from either smallholder farmer or cooperative union perspectives:")}
         </p>
 
         <div className="flex flex-wrap gap-3">
@@ -149,7 +150,7 @@ export default function UserProfilePage() {
               : "bg-[#F5F0E8] text-gray-700 hover:bg-[#EAE4D9]"
               }`}
           >
-            Farmer Persona (Abebe Demisse - Bale Estate)
+            {copy("Farmer Persona (Abebe Demisse - Bale Estate)")}
           </button>
 
           <button
@@ -160,7 +161,7 @@ export default function UserProfilePage() {
               : "bg-[#F5F0E8] text-gray-700 hover:bg-[#EAE4D9]"
               }`}
           >
-            Cooperative Union Persona (Trade Manager - Ada&apos;a Union)
+            {copy("Cooperative Union Persona (Trade Manager - Ada'a Union)")}
           </button>
         </div>
       </div>
@@ -172,7 +173,7 @@ export default function UserProfilePage() {
         <form onSubmit={handleSave} className="space-y-5">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Full Name</label>
+              <label className="text-xs font-semibold text-gray-700">{copy("Full Name")}</label>
               <input
                 type="text"
                 value={fullName}
@@ -183,7 +184,7 @@ export default function UserProfilePage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Phone Number</label>
+              <label className="text-xs font-semibold text-gray-700">{copy("Phone Number")}</label>
               <input
                 type="text"
                 value={phone}
@@ -193,22 +194,22 @@ export default function UserProfilePage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Region</label>
+              <label className="text-xs font-semibold text-gray-700">{copy("Region")}</label>
               <select
                 value={region}
                 onChange={(e) => setRegion(e.target.value)}
                 className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs font-medium text-gray-900 focus:outline-none"
               >
-                <option value="Oromia">Oromia</option>
-                <option value="Sidama">Sidama</option>
-                <option value="Amhara">Amhara</option>
+                <option value="Oromia">{copy("Oromia")}</option>
+                <option value="Sidama">{copy("Sidama")}</option>
+                <option value="Amhara">{copy("Amhara")}</option>
                 <option value="SNNPR">SNNPR</option>
-                <option value="Tigray">Tigray</option>
+                <option value="Tigray">{copy("Tigray")}</option>
               </select>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Zone</label>
+              <label className="text-xs font-semibold text-gray-700">{copy("Zone")}</label>
               <input
                 type="text"
                 value={zone}
@@ -218,7 +219,7 @@ export default function UserProfilePage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Woreda</label>
+              <label className="text-xs font-semibold text-gray-700">{copy("Woreda")}</label>
               <input
                 type="text"
                 value={woreda}
@@ -228,7 +229,7 @@ export default function UserProfilePage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-gray-700">Affiliated Cooperative Union</label>
+              <label className="text-xs font-semibold text-gray-700">{copy("Affiliated Cooperative Union")}</label>
               <input
                 type="text"
                 value={cooperativeName}
@@ -244,7 +245,7 @@ export default function UserProfilePage() {
               className="inline-flex items-center gap-2 bg-[#40916C] hover:bg-[#2D6A4F] text-white font-semibold px-6 py-2.5 rounded-xl text-xs transition-all shadow-sm"
             >
               <Save className="h-4 w-4" />
-              <span>Save Profile Changes</span>
+              <span>{copy("Save Profile Changes")}</span>
             </button>
           </div>
         </form>
@@ -254,15 +255,15 @@ export default function UserProfilePage() {
       <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 space-y-4">
         <div className="flex items-center gap-2 text-gray-900">
           <Key className="h-4 w-4 text-[#2D6A4F]" />
-          <h2 className="text-sm font-bold">Account Session & Security</h2>
+          <h2 className="text-sm font-bold">{copy("Account Session & Security")}</h2>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#F5F0E8] border border-[#D8D2C4]">
           <div className="space-y-1">
             <span className="text-xs font-bold text-gray-900 block">
-              {profile?.email || "No active email"}
+              {copy(profile?.email || "No active email")}
             </span>
             <span className="text-[11px] text-gray-500 block">
-              User ID: <code className="font-mono text-gray-700">{profile?.id || "Unregistered"}</code>
+              {copy("User ID:")} <code className="font-mono text-gray-700">{copy(profile?.id || "Unregistered")}</code>
             </span>
           </div>
           <button
@@ -271,7 +272,7 @@ export default function UserProfilePage() {
             className="inline-flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold px-4 py-2 rounded-xl text-xs transition-colors self-start sm:self-auto"
           >
             <LogOut className="h-4 w-4" />
-            <span>Sign Out & End Session</span>
+            <span>{copy("Sign Out & End Session")}</span>
           </button>
         </div>
       </div>

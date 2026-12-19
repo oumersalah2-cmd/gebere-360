@@ -1,5 +1,5 @@
 "use client";
-
+import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -11,6 +11,7 @@ import { useApp } from "@/context/AppContext";
 import { platformTranslations, SUPPORTED_LANGUAGES, Language } from "@/lib/i18n";
 
 export default function RegisterPage() {
+  const copy = useCopy();
   const router = useRouter();
   const { language: appLanguage, setLanguage: setAppLanguage } = useApp();
   const t = platformTranslations[appLanguage];
@@ -84,7 +85,7 @@ export default function RegisterPage() {
               className="inline-flex items-center gap-2 border border-white/20 bg-white/5 hover:bg-white/10 rounded-xl px-3 py-1.5 text-xs text-white/90 transition-colors"
             >
               <Globe className="h-3.5 w-3.5" />
-              <span>{SUPPORTED_LANGUAGES.find((l) => l.code === appLanguage)?.nativeLabel || "Language"}</span>
+              <span>{copy(SUPPORTED_LANGUAGES.find((l) => l.code === appLanguage)?.nativeLabel || "Language")}</span>
               <ChevronDown className="h-3 w-3 opacity-70" />
             </button>
             {isTopLangOpen && (
@@ -119,9 +120,9 @@ export default function RegisterPage() {
             </div>
             <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white font-sans"><Link href="/">Gebere 360</Link></h1>
             <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed max-w-xs mx-auto">
-              Know Your Farm. Control Your Costs.
+              {copy("Know Your Farm. Control Your Costs.")}
               <br />
-              Grow Your Profits.
+              {copy("Grow Your Profits.")}
             </p>
           </div>
 
@@ -129,7 +130,7 @@ export default function RegisterPage() {
           <div className="rounded-2xl overflow-hidden shadow-lg border border-white/10 bg-emerald-950/40">
             <Image
               src="/images/ethiopian_farmer_terrace.jpg"
-              alt="Ethiopian farmer cultivating terraced crop fields"
+              alt={copy("Ethiopian farmer cultivating terraced crop fields")}
               width={800}
               height={500}
               className="w-full h-52 sm:h-64 object-cover object-center"
@@ -164,7 +165,7 @@ export default function RegisterPage() {
                 type="text"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="Full Name"
+                placeholder={copy("Full Name")}
                 className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#2D6A4F] focus:ring-1 focus:ring-[#2D6A4F] transition-all"
                 required
               />
@@ -176,12 +177,12 @@ export default function RegisterPage() {
                 type="text"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="Email address"
+                placeholder={copy("Email address")}
                 className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#2D6A4F] focus:ring-1 focus:ring-[#2D6A4F] transition-all"
                 required
               />
               <p className="text-xs text-gray-500 mt-1 pl-1">
-                Use an email address you can access to confirm your account.
+                {copy("Use an email address you can access to confirm your account.")}
               </p>
             </div>
 
@@ -191,7 +192,7 @@ export default function RegisterPage() {
                 type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Password"
+                placeholder={copy("Password")}
                 className="w-full bg-white border border-gray-300 rounded-xl px-4 py-3 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#2D6A4F] focus:ring-1 focus:ring-[#2D6A4F] transition-all"
                 required
               />
@@ -199,17 +200,17 @@ export default function RegisterPage() {
 
             {/* Farm Location */}
             <div className="space-y-1">
-              <label className="text-xs font-medium text-gray-700">Farm Location</label>
+              <label className="text-xs font-medium text-gray-700">{copy("Farm Location")}</label>
               <div className="relative">
                 <select
                   value={farmLocation}
                   onChange={(e) => setFarmLocation(e.target.value)}
                   className="w-full bg-white border border-gray-300 rounded-xl px-4 py-2.5 text-sm text-gray-800 appearance-none pr-10 focus:outline-none focus:border-[#2D6A4F] focus:ring-1 focus:ring-[#2D6A4F]"
                 >
-                  <option value="" disabled>Select your farm zone</option>
+                  <option value="" disabled>{copy("Select your farm zone")}</option>
                   {zones.map((z) => (
                     <option key={z.id} value={z.name}>
-                      {z.name}
+                      {copy(z.name)}
                     </option>
                   ))}
                 </select>
