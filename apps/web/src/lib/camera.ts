@@ -1,8 +1,13 @@
-export function requestCamera(devices: MediaDevices | undefined) {
+export function supportsNativeCamera(input: HTMLInputElement, agent: string, touchPoints: number) {
+  return "capture" in input && (/Android|iPhone|iPad|iPod/i.test(agent) ||
+    (/Macintosh/i.test(agent) && touchPoints > 1));
+}
+
+export function requestCamera(devices: MediaDevices | undefined, preferRear = true) {
   if (!devices?.getUserMedia) throw new Error("Camera unavailable");
   return devices.getUserMedia({
     audio: false,
-    video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+    video: preferRear ? { facingMode: { ideal: "environment" } } : true,
   });
 }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { captureFrame, requestCamera, stopCamera } from '../lib/camera.ts';
+import { captureFrame, requestCamera, stopCamera, supportsNativeCamera } from '../lib/camera.ts';
 
 it('requests the rear camera when available without microphone permission', async () => {
   const stream = {};
@@ -48,4 +48,18 @@ it('sends the visible center square for maize in either orientation without upsc
     assert.ok(captureFrame(video,canvas,'Maize'));
     assert.deepEqual([canvas.width,canvas.height],[output,output]);
   }
+});
+
+it('opens the system camera only on supported phones and tablets', () => {
+  const input = {capture:'environment'};
+  for (const agent of ['iPhone','Android','Macintosh']) {
+    assert.equal(supportsNativeCamera(input, agent, 5), true);
+  }
+  assert.equal(supportsNativeCamera({}, 'Android', 5), false);
+  assert.equal(supportsNativeCamera(input, 'Macintosh', 0), false);
+  assert.equal(supportsNativeCamera(input, 'Windows', 5), false);
+});
+
+it('lets a desktop webcam choose its own resolution without requesting audio', () => {
+  requestCamera({getUserMedia: options => assert.deepEqual(options, {audio:false,video:true})}, false);
 });

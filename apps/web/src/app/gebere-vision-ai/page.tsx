@@ -1,6 +1,6 @@
 "use client";
 import { diagnosisText } from "@/lib/diagnosis-text";
-import { captureFrame, requestCamera, stopCamera } from "@/lib/camera";
+import { captureFrame, requestCamera, stopCamera, supportsNativeCamera } from "@/lib/camera";
 import { plainJpeg } from "@/lib/photo";
 import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect, useRef } from "react";
@@ -133,6 +133,7 @@ export default function GebereVisionAIPage() {
   // Client-Side Image Resizer & Optimizer (Converts any camera/upload photo to lightweight JPEG Data URL)
   const imageRequest = useRef(0);
   const camera = useRef<MediaStream | null>(null);
+  const nativeCamera = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
@@ -186,9 +187,15 @@ export default function GebereVisionAIPage() {
     const request = ++imageRequest.current;
     setUploadError(null);
     setErrorMessage(null);
+    const input = nativeCamera.current;
+    if (input && supportsNativeCamera(input, navigator.userAgent, navigator.maxTouchPoints)) {
+      // Keep the system camera launch inside the original tap.
+      input.click();
+      return;
+    }
     setCameraOpen(true);
     try {
-      const stream = await requestCamera(navigator.mediaDevices);
+      const stream = await requestCamera(navigator.mediaDevices, navigator.maxTouchPoints > 0);
       if (request !== imageRequest.current) {
         stopCamera(stream);
         return;
@@ -225,7 +232,7 @@ export default function GebereVisionAIPage() {
     }
   };
 
-  const processImageFile = (file: File) => {
+  const processImageFile = (file: File, fromCamera = false) => {
     setUploadError(null);
     setErrorMessage(null);
 
@@ -274,7 +281,7 @@ export default function GebereVisionAIPage() {
 
         ctx.drawImage(img, 0, 0, width, height);
         const original = reader.result;
-        const dataUrl = typeof original === "string" && img.width === width &&
+        const dataUrl = !fromCamera && typeof original === "string" && img.width === width &&
           img.height === height && plainJpeg(original)
           ? original : canvas.toDataURL("image/jpeg", 0.93);
         if (!dataUrl.startsWith("data:image/jpeg;base64,")) {
@@ -284,7 +291,7 @@ export default function GebereVisionAIPage() {
 
 
 
-        acceptPhoto(dataUrl, file.name || "Crop photo");
+        acceptPhoto(dataUrl, fromCamera ? "Camera photo" : file.name || "Crop photo");
       };
       img.src = e.target?.result as string;
     };
@@ -457,6 +464,10 @@ export default function GebereVisionAIPage() {
                     className={selectedCrop === "Maize"
                       ? "mx-auto aspect-square w-full max-w-80 rounded-xl bg-black object-cover"
                       : "w-full max-h-80 rounded-xl bg-black object-contain"}
+                    onLoadedData={e => {
+                      const player = e.currentTarget;
+                      if (player.videoWidth && player.videoHeight && player.readyState >= 2) setCameraReady(true);
+                    }}
                     onPlaying={() => setCameraReady(true)} />
                   <p role="status">{copy(cameraReady ? "Center the affected leaf in the frame." : "Opening camera…")}</p>
                   <div>
@@ -478,6 +489,12 @@ export default function GebereVisionAIPage() {
                     <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp"
                       onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) processImageFile(file); }}/>
                   </label>
+                  <input hidden ref={nativeCamera} type="file" accept="image/*" capture="environment"
+                    onChange={e => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file) processImageFile(file, true);
+                    }}/>
                   <button type="button" onClick={openCamera}>
                     <Camera size={17}/>{tr("Take photo","Suuraa kaasi","ፎቶ አንሳ")}
                   </button>
