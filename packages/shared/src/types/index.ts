@@ -373,7 +373,7 @@ export interface DiagnosisResult {
   scientificName: string;
   confidenceScore: number | null;
   method: 'image' | 'symptoms';
-  severity: 'None' | 'Low' | 'Moderate' | 'High' | 'Critical';
+  severity: 'None' | 'Low' | 'Moderate' | 'High' | 'Critical' | 'Not assessed';
   observedSymptoms: string[];
   diagnosticIndicators: string[];
   approvedManagementAdvice: string[];

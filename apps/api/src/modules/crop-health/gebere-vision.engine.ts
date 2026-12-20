@@ -1,3 +1,4 @@
+import { assessMaize } from './maize-classifier';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
@@ -338,6 +339,12 @@ export class GebereVisionAIEngine {
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!req.imageUrl) return this.diagnoseOfflineEIAR(req);
+    try {
+      const local = await assessMaize(req.crop, req.imageUrl);
+      if (local) return local;
+    } catch (error) {
+      console.warn('Local maize screening unavailable', error instanceof Error ? error.name : 'unknown');
+    }
     if (apiKey?.trim() && process.env.NODE_ENV !== 'test') {
       // One assessment per submission. Never replay a paid request or invent a result.
       try {

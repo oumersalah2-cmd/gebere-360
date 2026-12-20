@@ -768,5 +768,14 @@
   "35–48 Q/ha": ["35–48 kuntaala/ha", "35–48 ኩንታል/ሄክታር"],
   "38–52 Q/ha": ["38–52 kuntaala/ha", "38–52 ኩንታል/ሄክታር"],
   "28–36 Q/ha": ["28–36 kuntaala/ha", "28–36 ኩንታል/ሄክታር"],
-  "30–40 Q/ha": ["30–40 kuntaala/ha", "30–40 ኩንታል/ሄክታር"]
+  "30–40 Q/ha": ["30–40 kuntaala/ha", "30–40 ኩንታል/ሄክታር"],
+  "Your photo, crop, location and notes may be sent to Google Gemini. Keep people and personal details out of the photo.": ["Suuraan, midhaan, bakkii fi yaadannoon kee gara Google Gemini ergamuu danda’u. Suuraa keessa nama ykn odeeffannoo dhuunfaa hin galchiin.", "ፎቶዎ፣ ሰብልዎ፣ አካባቢዎና ማስታወሻዎ ወደ Google Gemini ሊላኩ ይችላሉ። ሰዎችንና የግል መረጃ በፎቶው አያካትቱ።"],
+  "Not assessed": ["Hin madaalamne", "አልተገመገመም"],
+  "Maize screening model": ["Qorannoo boqqolloo", "የበቆሎ መመርመሪያ"],
+  "Check for rectangular spots with straight edges between veins.": ["Hiddoota baalaa gidduutti tuqaalee qarri isaanii qajeelaa ta’e kan roga afur qaban ilaali.", "በቅጠሉ ሥሮች መካከል ቀጥ ያለ ጠርዝ ያላቸውን አራት ማዕዘን ነጠብጣቦች ይፈልጉ።"],
+  "Check both leaf surfaces for scattered cinnamon-brown pustules.": ["Gama baalaa lamaaniinuu dhiita’uu xixiqqaa bunaa’aa faca’ee jiru ilaali.", "በሁለቱም የቅጠሉ ገጾች የተበተኑ ቡናማ እብጠቶችን ይፈልጉ።"],
+  "Check for long lesions that widen in the middle and taper at both ends.": ["Madaa dheeraa gidduutti bal’atee fiixee lamaaniin qal’atu ilaali.", "መካከላቸው የሰፋና ሁለት ጫፎቻቸው የጠበቡ ረዣዥም ቁስሎችን ይፈልጉ።"],
+  "Inspect other leaves for spots, pustules or wilting.": ["Baala biroo irratti tuqaa, dhiita’uu ykn coollaguu ilaali.", "በሌሎች ቅጠሎች ላይ ነጠብጣብ፣ እብጠት ወይም መጠውለግ ይፈልጉ።"],
+  "Monitor the crop and check any new symptoms.": ["Midhaan hordofii mallattoolee haaraa ilaali.", "ሰብሉን ይከታተሉ፣ አዳዲስ ምልክቶችንም ይፈትሹ።"],
+  "Inspect nearby plants and confirm with a local agronomist before treatment.": ["Biqiltoota naannoo ilaalii yaala dura ogeessa qonnaa naannoo biraatti mirkaneessi.", "በአቅራቢያ ያሉ ተክሎችን ይመርምሩ። ከሕክምና በፊት ከአካባቢዎ የግብርና ባለሙያ ጋር ያረጋግጡ።"]
 }

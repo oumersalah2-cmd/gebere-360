@@ -454,7 +454,7 @@ export default function GebereVisionAIPage() {
             </div>
 
             </>}
-            {isCustomPhoto && <p className="text-sm text-gray-600">{copy("Google Gemini receives your photo, crop, location and notes. Keep people and personal details out of the photo.")}</p>}
+            {isCustomPhoto && <p className="text-sm text-gray-600">{copy("Your photo, crop, location and notes may be sent to Google Gemini. Keep people and personal details out of the photo.")}</p>}
             {/* Error Message Alert */}
             {errorMessage && (
               <div role="alert" className="bg-red-50 border border-red-200 rounded-2xl p-3 flex items-start gap-2.5 text-red-900 text-xs">
@@ -505,6 +505,9 @@ export default function GebereVisionAIPage() {
                   </h3>
                   <p className="text-xs text-gray-500 italic">
                     {diagnosisResult.scientificName === "N/A" ? "—" : diagnosisResult.scientificName}
+                    {diagnosisResult.sourceAuthority === "PlantVillage MobileNetV2" && (
+                      <span className="block not-italic">{copy("Maize screening model")} · MobileNetV2</span>
+                    )}
                   </p>
                 </div>
 
@@ -517,7 +520,7 @@ export default function GebereVisionAIPage() {
                       : "bg-amber-100 text-amber-800"
                   }`}
                 >
-                  {copy(diagnosisResult.severity)} {copy("Severity")}
+                  {copy("Severity")} · {copy(diagnosisResult.severity)}
                 </span>
               </div>
 
