@@ -62,7 +62,7 @@ test('maize differential is crop-specific and does not override an inconclusive 
   assert.doesNotMatch(prompts[2], /Puccinia sorghi/);
 });
 
-test('one submission recovers transient provider failures and requests localized structured output', async t => {
+test('photo submissions call the provider once, including on transient failures', async t => {
   const previous = { ...process.env };
   t.after(() => { process.env = previous; });
   process.env.NODE_ENV = 'development';
@@ -74,14 +74,22 @@ test('one submission recovers transient provider failures and requests localized
   const requests = [];
   const provider = t.mock.method(global, 'fetch', async (_, options) => {
     requests.push(JSON.parse(options.body));
-    return requests.length === 1 ? new Response(null, {status:503}) : success();
+    return success();
   });
   const result = await GebereVisionAIEngine.analyzeCrop(input);
   assert.equal(result.localizedName, 'Buna fayyaa');
-  assert.equal(requests.length, 2);
+  assert.equal(requests.length, 1);
   assert.match(requests[0].contents[0].parts.at(-1).text, /Afaan Oromoo/);
   assert.deepEqual(requests[0].generationConfig.responseJsonSchema.required, ['status']);
-  provider.mock.mockImplementation(async () => new Response(null, {status:403}));
-  await assert.rejects(GebereVisionAIEngine.analyzeCrop(input), {code:'VISION_UNAVAILABLE'});
-  assert.equal(provider.mock.callCount(), 3);
+  for (const failure of [
+    () => new Response(null, { status: 503 }),
+    () => new Response(null, { status: 403 }),
+    () => Response.json({ candidates: [] }),
+    () => { throw new DOMException('Timeout', 'TimeoutError'); },
+  ]) {
+    const before = provider.mock.callCount();
+    provider.mock.mockImplementation(async () => failure());
+    await assert.rejects(GebereVisionAIEngine.analyzeCrop(input), {code:'VISION_UNAVAILABLE'});
+    assert.equal(provider.mock.callCount(), before + 1);
+  }
 });

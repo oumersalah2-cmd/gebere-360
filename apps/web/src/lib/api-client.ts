@@ -490,7 +490,7 @@ export const apiClient = {
     const res = await apiRequest<DiagnosisResult>('/crop-health/diagnose', {
       method: 'POST',
       body: JSON.stringify(input),
-    });
+    }, !input.imageUrl); // Do not replay photo submissions after an authentication failure.
     if (res.success && res.data) return res.data;
     throw new Error(res.error?.message || 'Could not analyze this crop.');
   },

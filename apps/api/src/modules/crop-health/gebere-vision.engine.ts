@@ -13,8 +13,8 @@ const geminiModel = () => process.env.GEMINI_MODEL?.trim() || 'gemini-3.5-flash-
 // Only fixed, public exemplars are cached. Never cache a submitted specimen.
 const maizeReferences = [
   ['Common1.jpg', 'Common rust'],
-  ['Cercospora2.jpg', 'Gray leaf spot'],
-  ['Northern0.jpg', 'Northern corn leaf blight'],
+  ['Cercospora2.jpg', 'Gray leaf spot. Compare the repeated short tan blocks on both sides of the midrib; note their abrupt ends'],
+  ['Northern0.jpg', 'Northern corn leaf blight. Follow the intact central spindle from its narrow tip through its wider middle; ignore torn edges'],
 ].flatMap(([file, label]) => [
   { text: `Reference only: ${label}.` },
   { inlineData: {
@@ -53,7 +53,14 @@ Resolve mixed patterns by tracing local veins around several intact lesions:
    A swelling middle narrowing gradually toward the ends across multiple veins
    favors Northern corn leaf blight, even when roughly parallel to the midrib.
    Gray color or alignment alone cannot establish Gray leaf spot.
-3. Check the strongest competing explanation against those same visible signs.
+3. Check the distribution of lengths and widths across intact lesions. Distinguish
+   several separate small angular tan spots plus an occasional coalesced streak
+   from a continuous long spindle. Do not let one streak at a folded or damaged
+   margin outweigh repeated angular spots. Conversely a single intact spindle
+   may be narrow but shows a continuous widening and narrowing along its length.
+   Trace its borders through the middle; a pointed end running along a vein does
+   not make the whole lesion vein-bounded. Do not count speckled texture as spots.
+4. Check the strongest competing explanation against those same visible signs.
    Record the dominant lesion pattern before naming the disease. Use the same
    visual criteria regardless of output language.
 Do not force one of these diagnoses. Consider healthy leaves, other diseases and
@@ -85,7 +92,7 @@ const photoSchema = {
   },
   required: ['status'],
 };
-class RetryableVisionError extends Error {}
+
 
 const visionResponse = z.object({
   status: z.enum(['healthy', 'disease_detected', 'inconclusive']),
@@ -332,21 +339,13 @@ export class GebereVisionAIEngine {
 
     if (!req.imageUrl) return this.diagnoseOfflineEIAR(req);
     if (apiKey?.trim() && process.env.NODE_ENV !== 'test') {
-      // Retry the provider only, before the route writes a single history entry.
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try {
-          const result = await this.diagnoseWithGemini(req, apiKey.trim());
-          if (!result) break;
-          return result;
-        } catch (error) {
-          if (error instanceof AppError) throw error;
-          const retryable = error instanceof RetryableVisionError || error instanceof SyntaxError ||
-            error instanceof z.ZodError || error instanceof TypeError ||
-            (error instanceof Error && ['TimeoutError', 'AbortError'].includes(error.name));
-          console.warn('Vision provider attempt failed', attempt + 1, error instanceof Error ? error.name : 'unknown');
-          if (!retryable || attempt === 1) break;
-          await new Promise(resolve => setTimeout(resolve, 300));
-        }
+      // One assessment per submission. Never replay a paid request or invent a result.
+      try {
+        const result = await this.diagnoseWithGemini(req, apiKey.trim());
+        if (result) return result;
+      } catch (error) {
+        if (error instanceof AppError) throw error;
+        console.warn('Vision assessment failed', error instanceof Error ? error.name : 'unknown');
       }
     }
     throw new AppError('Photo analysis is unavailable. Choose a symptom example or consult a local agronomist.', 503, 'VISION_UNAVAILABLE');
@@ -445,7 +444,7 @@ Reserve English disease names for diseaseName only. Do not include English
 translations, headings, aliases, or parenthetical glosses in localized text.
 Put Latin organism names only in scientificName. In localized advice refer to
 the condition in the selected language, including any alternative diagnoses.
-Keep each list concise. Report only visible signs and never invent a confidence score.
+Keep each list to one or two short items. Report only visible signs and never invent a confidence score.
 
 Strict Agronomic & Safety Guidelines:
 1. Ground advice strictly in Ethiopian agricultural practices (e.g., EIAR recommended certified resistant varieties like 74110/74112 for coffee, Kingbird/Utuba for wheat, DZ-01-354 for teff).
@@ -454,7 +453,7 @@ Strict Agronomic & Safety Guidelines:
 
     const model = encodeURIComponent(geminiModel());
     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      signal: AbortSignal.timeout(12500),
+      signal: AbortSignal.timeout(24000),
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
@@ -462,7 +461,7 @@ Strict Agronomic & Safety Guidelines:
           ...(maize ? [...maizeReferences, { text: 'Assess ONLY the following user specimen.' }] : []),
           { inlineData: imagePart }, { text: prompt },
         ] }],
-        generationConfig: { temperature: 0.1, responseMimeType: 'application/json', responseJsonSchema: maize
+        generationConfig: { temperature: 0, responseMimeType: 'application/json', responseJsonSchema: maize
           ? { ...photoSchema, properties: { lesionPattern: maizePattern, ...photoSchema.properties } }
           : photoSchema },
       }),
@@ -470,22 +469,18 @@ Strict Agronomic & Safety Guidelines:
     if (!response.ok) {
       console.warn('Gemini image request failed with status', response.status);
       if (response.status === 429) throw new AppError('Photo analysis is busy. Try again later.', 429, 'VISION_QUOTA');
-      if (response.status >= 500 || response.status === 408) throw new RetryableVisionError();
       return null;
     }
     const data = await response.json();
     const parts = data.candidates?.[0]?.content?.parts;
     const text = parts?.filter((part: { thought?: boolean }) => !part.thought)
       .map((part: { text?: string }) => part.text || '').join('');
-    if (!text) {
-      if (data.promptFeedback?.blockReason || data.candidates?.[0]?.finishReason === 'SAFETY') return null;
-      throw new RetryableVisionError();
-    }
+    if (!text) return null;
     const parsed = visionResponse.parse(JSON.parse(text));
     if (parsed.status === 'inconclusive') {
       throw new AppError('No clear assessment. Upload a sharp, well-lit close-up of the affected plant.', 422, 'VISION_INCONCLUSIVE');
     }
-    if (!parsed.diseaseName) throw new RetryableVisionError();
+    if (!parsed.diseaseName) return null;
     return {
       ...parsed,
       status: parsed.status,
