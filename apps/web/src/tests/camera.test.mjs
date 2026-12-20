@@ -37,7 +37,7 @@ it('releases every camera track and tolerates cancellation before permission', (
 
 it('sends the visible center square for maize in either orientation without upscaling', () => {
   for (const [width,height,x,y,side,output] of [
-    [1920,1080,420,0,1080,384], [1080,1920,0,420,1080,384], [256,256,0,0,256,256],
+    [1920,1080,420,0,1080,256], [1080,1920,0,420,1080,256], [200,200,0,0,200,200],
   ]) {
     const video = {videoWidth:width, videoHeight:height, readyState:4};
     const canvas = {

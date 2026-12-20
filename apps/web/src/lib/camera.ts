@@ -14,7 +14,7 @@ export function captureFrame(video: HTMLVideoElement, canvas: HTMLCanvasElement,
   const square = crop === "Maize";
   const side = Math.min(width, height);
   const scale = Math.min(1, 1280 / Math.max(width, height));
-  canvas.width = square ? Math.min(side, 384) : Math.max(1, Math.round(width * scale));
+  canvas.width = square ? Math.min(side, 256) : Math.max(1, Math.round(width * scale));
   canvas.height = square ? canvas.width : Math.max(1, Math.round(height * scale));
   const context = canvas.getContext("2d");
   if (!context) return null;
@@ -24,7 +24,7 @@ export function captureFrame(video: HTMLVideoElement, canvas: HTMLCanvasElement,
   } else {
     context.drawImage(video, 0, 0, canvas.width, canvas.height);
   }
-  const jpeg = canvas.toDataURL("image/jpeg", 0.93);
+  const jpeg = canvas.toDataURL("image/jpeg", square ? 0.90 : 0.93);
   return jpeg.startsWith("data:image/jpeg;base64,") ? jpeg : null;
 }
 
