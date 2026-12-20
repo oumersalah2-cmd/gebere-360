@@ -1,6 +1,6 @@
 "use client";
 import { diagnosisText } from "@/lib/diagnosis-text";
-import { captureFrame, requestCamera, stopCamera, supportsNativeCamera } from "@/lib/camera";
+import { captureFrame, focusLeaf, requestCamera, stopCamera, supportsNativeCamera } from "@/lib/camera";
 import { plainJpeg } from "@/lib/photo";
 import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect, useRef } from "react";
@@ -24,7 +24,8 @@ import {
   ScanLine,
 
 } from "lucide-react";
-import { apiClient, DiagnosisHistoryItem } from "@/lib/api-client";
+import { preload } from "react-dom";
+import { regionsUrl, apiClient, DiagnosisHistoryItem } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { EthiopiaRegionSummary, ZoneItem, DiagnosisResult, CropProtectionGuidanceResult } from "@gebere/shared";
 import { translations } from "@/lib/i18n";
@@ -70,6 +71,7 @@ const SYMPTOM_EXAMPLES: SymptomExample[] = [
 ];
 
 export default function GebereVisionAIPage() {
+  preload(regionsUrl, { as: "fetch", crossOrigin: "anonymous" });
   const copy = useCopy();
   const { language, addNotification } = useApp();
   const localize = (value: string) => diagnosisText(copy(value), language);
@@ -284,9 +286,10 @@ export default function GebereVisionAIPage() {
 
         ctx.drawImage(img, 0, 0, width, height);
         const original = reader.result;
-        const dataUrl = !fromCamera && typeof original === "string" && img.width === width &&
+        const focused = selectedCrop === "Maize" && focusLeaf(canvas);
+        const dataUrl = !focused && !fromCamera && typeof original === "string" && img.width === width &&
           img.height === height && plainJpeg(original)
-          ? original : canvas.toDataURL("image/jpeg", 0.93);
+          ? original : canvas.toDataURL("image/jpeg", focused ? 0.90 : 0.93);
         if (!dataUrl.startsWith("data:image/jpeg;base64,")) {
           setUploadError("Could not process image on canvas.");
           return;

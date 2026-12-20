@@ -1,6 +1,7 @@
 "use client";
 import { useEffect } from "react";
-import { apiClient } from "@/lib/api-client";
+import { preload } from "react-dom";
+import { regionsUrl, apiClient } from "@/lib/api-client";
 import { useCopy } from "@/lib/use-copy";
 import Image from "next/image";
 import Link from "next/link";
@@ -11,6 +12,7 @@ import { useSession } from "@/lib/use-session";
 import styles from "./home.module.css";
 
 export default function Home() {
+  preload(regionsUrl, { as: "fetch", crossOrigin: "anonymous" });
   // Start the public location request while the visitor chooses a tool.
   useEffect(() => { void apiClient.getRegions().catch(() => {}); }, []);
   const copy = useCopy();

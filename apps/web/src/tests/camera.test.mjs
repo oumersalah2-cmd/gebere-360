@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
-import { captureFrame, requestCamera, stopCamera, supportsNativeCamera } from '../lib/camera.ts';
+import { captureFrame, focusLeaf, requestCamera, stopCamera, supportsNativeCamera } from '../lib/camera.ts';
 
 it('requests the rear camera when available without microphone permission', async () => {
   const stream = {};
@@ -62,4 +62,21 @@ it('opens the system camera only on supported phones and tablets', () => {
 
 it('lets a desktop webcam choose its own resolution without requesting audio', () => {
   requestCamera({getUserMedia: options => assert.deepEqual(options, {audio:false,video:true})}, false);
+});
+
+it('focuses a displaced leaf but preserves centered, empty and split frames', () => {
+  function image(green) {
+    const data = new Uint8ClampedArray(256*256*4);
+    for (let y=0;y<256;y++) for(let x=0;x<256;x++) {
+      if (green(x,y)) data[(y*256+x)*4+1]=120;
+    }
+    const ctx = {getImageData:()=>({data}),drawImage:(_,x,y,w,h)=>{
+      assert.ok(x>=0 && y>=0 && x+w<=256 && y+h<=256);
+    }};
+    return {width:256,height:256,getContext:()=>ctx};
+  }
+  assert.equal(focusLeaf(image((x,y)=>x<90 && y>115)),true);
+  assert.equal(focusLeaf(image(x=>x>85 && x<170)),false);
+  assert.equal(focusLeaf(image(()=>false)),false);
+  assert.equal(focusLeaf(image(x=>x<60)),false);
 });
