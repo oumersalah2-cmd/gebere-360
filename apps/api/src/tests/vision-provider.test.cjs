@@ -97,7 +97,7 @@ test('photo submissions call the provider once, including on transient failures'
 test('maize screening rejects ambiguous, malformed and non-maize results', () => {
   const {chooseMaizeClass} = require('../../dist/modules/crop-health/maize-classifier');
   function batch(ids) {
-    const logits = new Float32Array(38 * 4);
+    const logits = new Float32Array(38 * 6);
     ids.forEach((id, view) => { logits[view*38 + id] = 12; });
     return logits;
   }
@@ -105,6 +105,9 @@ test('maize screening rejects ambiguous, malformed and non-maize results', () =>
   assert.equal(chooseMaizeClass(batch([9,9,9,9])), 9);
   assert.equal(chooseMaizeClass(batch([7,9,7,9])), null);
   assert.equal(chooseMaizeClass(batch([2,2,2,2])), null);
+  assert.equal(chooseMaizeClass(batch([9,7,9,7,9,9])), 9);
+  assert.equal(chooseMaizeClass(batch([9,7,9,7,9,7])), null);
+  assert.equal(chooseMaizeClass(batch([10,7,10,7,10,10])), null);
   assert.equal(chooseMaizeClass(new Float32Array(1)), null);
-  assert.equal(chooseMaizeClass(new Float32Array(152).fill(NaN)), null);
+  assert.equal(chooseMaizeClass(new Float32Array(228).fill(NaN)), null);
 });

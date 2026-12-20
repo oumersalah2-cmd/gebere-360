@@ -15,18 +15,28 @@ const size = 224;
 const plane = size * size;
 
 export function chooseMaizeClass(scores: Float32Array) {
-  if (scores.length !== 4 * 38) return null;
+  if (scores.length !== 6 * 38) return null;
   const means = new Float64Array(38);
-  for (let view = 0; view < 4; view++) {
+  const aligned = new Float64Array(38).fill(1);
+  for (let view = 0; view < 6; view++) {
     const row = scores.subarray(view * 38, (view + 1) * 38);
     const max = Math.max(...row);
     const total = row.reduce((sum, score) => sum + Math.exp(score - max), 0);
     if (!Number.isFinite(total)) return null;
-    row.forEach((score, i) => { means[i] += Math.exp(score - max) / total / 4; });
+    row.forEach((score, i) => {
+      const probability = Math.exp(score - max) / total;
+      if (view < 4) means[i] += probability / 4;
+      if (view !== 1 && view !== 3) aligned[i] = Math.min(aligned[i], probability);
+    });
   }
   const best = means.indexOf(Math.max(...means));
   // Screening threshold, not a calibrated probability or disease severity.
-  return means[best] >= 0.65 && classes[best] ? best : null;
+  if (means[best] >= 0.65 && classes[best]) return best;
+  // A quarter turn can distort a directional model's reading of long lesions.
+  // Resolve a split vote only with strong agreement at both scales and both
+  // aligned orientations. Never use this exception for a healthy assessment.
+  const consensus = aligned.findIndex(score => score >= 0.98);
+  return classes[consensus] && consensus !== 10 && means[consensus] >= 0.49 ? consensus : null;
 }
 
 export async function assessMaize(crop: string, url: string): Promise<DiagnosisResult | null> {
@@ -38,12 +48,14 @@ export async function assessMaize(crop: string, url: string): Promise<DiagnosisR
   const input = sharp(Buffer.from(match[1], 'base64'), {limitInputPixels: 16_000_000});
   const meta = await input.metadata();
   if (Math.min(meta.width || 0, meta.height || 0) < 128 || (meta.pages || 1) > 1) return null;
+  const wide = await input.clone().rotate().resize(size, size, {fit: 'cover'})
+    .removeAlpha().toColourspace('srgb').raw().toBuffer();
   const rgb = await input.rotate().resize(256, 256, {fit: 'cover'})
     .extract({left: 16, top: 16, width: size, height: size})
     .removeAlpha().toColourspace('srgb').raw().toBuffer();
   let green = 0, min = 255, max = 0;
-  const data = new Float32Array(4 * 3 * plane);
-  // Four orientations of a single center crop, in one inference batch.
+  const data = new Float32Array(6 * 3 * plane);
+  // Four center orientations and two wider views in one inference batch.
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const i = y * size + x;
@@ -58,13 +70,16 @@ export async function assessMaize(crop: string, url: string): Promise<DiagnosisR
         data[(3+c)*plane + j] = value;
         data[(6+c)*plane + plane-1-i] = value;
         data[(9+c)*plane + plane-1-j] = value;
+        const context = wide[3*i+c] / 127.5 - 1;
+        data[(12+c)*plane + i] = context;
+        data[(15+c)*plane + plane-1-i] = context;
       }
     }
   }
   if (green < plane * 0.08 || max - min < 40) return null;
   const ort = await import('onnxruntime-node');
   model ??= ort.InferenceSession.create(path, {intraOpNumThreads: 1, interOpNumThreads: 1});
-  const result = await (await model).run({pixel_values: new ort.Tensor('float32', data, [4,3,size,size])});
+  const result = await (await model).run({pixel_values: new ort.Tensor('float32', data, [6,3,size,size])});
   const id = chooseMaizeClass(result.logits.data as Float32Array);
   if (id === null) return null;
   const [diseaseName, scientificName, indicator] = classes[id];
