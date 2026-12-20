@@ -161,6 +161,17 @@ export default function GebereVisionAIPage() {
     };
   }, [cameraOpen]);
 
+  useEffect(() => {
+    if (!cameraOpen || cameraReady) return;
+    const request = imageRequest.current;
+    const timeout = window.setTimeout(() => {
+      if (request !== imageRequest.current) return;
+      closeCamera();
+      setUploadError("Camera unavailable. Connect a camera or choose a photo.");
+    }, 15000);
+    return () => window.clearTimeout(timeout);
+  }, [cameraOpen, cameraReady]);
+
   const acceptPhoto = (dataUrl: string, name: string) => {
     setDiagnosisResult(null);
     setUploadedImagePreview(dataUrl);
