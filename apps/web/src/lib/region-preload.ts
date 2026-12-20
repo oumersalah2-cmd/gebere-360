@@ -15,3 +15,15 @@ export function sharedRegions<T>(load: () => Promise<T[]>) {
     return pending;
   };
 }
+
+// Triggered by a visit or photo selection only. No recurring keep-alive traffic.
+export function guestReadiness(check: () => Promise<Response>) {
+  let nextCheck = 0;
+  return () => {
+    if (Date.now() < nextCheck) return;
+    nextCheck = Date.now() + 240_000;
+    void check().then(response => {
+      if (!response.ok) nextCheck = 0;
+    }).catch(() => { nextCheck = 0; });
+  };
+}

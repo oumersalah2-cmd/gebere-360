@@ -25,7 +25,7 @@ import {
 
 } from "lucide-react";
 import { preload } from "react-dom";
-import { regionsUrl, apiClient, DiagnosisHistoryItem } from "@/lib/api-client";
+import { regionsUrl, apiClient, DiagnosisHistoryItem, getAuthToken, prepareGuestDiagnosis } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { EthiopiaRegionSummary, ZoneItem, DiagnosisResult, CropProtectionGuidanceResult } from "@gebere/shared";
 import { translations } from "@/lib/i18n";
@@ -116,7 +116,8 @@ export default function GebereVisionAIPage() {
   useEffect(() => {
     let active = true;
     apiClient.getRegions().then(list => { if (active) setRegions(list); }).catch(() => {});
-    apiClient.getDiagnosisHistory().then(list => {
+    if (!getAuthToken()) prepareGuestDiagnosis();
+    else apiClient.getDiagnosisHistory().then(list => {
       if (active) setHistory(previous => previous.length ? previous : list);
     }).catch(() => {});
     return () => { active = false; };
@@ -185,7 +186,7 @@ export default function GebereVisionAIPage() {
     setUploadError(null);
   };
 
-  const preparePhoto = () => { void apiClient.getRegions().catch(() => {}); };
+  const preparePhoto = () => { if (!getAuthToken()) prepareGuestDiagnosis(); };
 
   const openCamera = async () => {
     preparePhoto();

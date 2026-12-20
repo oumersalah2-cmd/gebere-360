@@ -1,4 +1,4 @@
-import { sharedRegions } from "./region-preload";
+import { sharedRegions, guestReadiness } from "./region-preload";
 import {
   Farm,
   LandRecord,
@@ -190,6 +190,7 @@ export async function apiRequest<T>(endpoint: string, options: RequestInit = {},
 }
 
 export const regionsUrl = API_BASE_URL + '/locations/regions';
+export const prepareGuestDiagnosis = guestReadiness(() => fetch(API_BASE_URL + "/health", {cache: "no-store", credentials: "omit"}));
 
 export const apiClient = {
   // 1. Health

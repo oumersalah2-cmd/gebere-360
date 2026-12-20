@@ -1,6 +1,6 @@
 import {it} from 'node:test';
 import assert from 'node:assert/strict';
-import {sharedRegions} from '../lib/region-preload.ts';
+import {sharedRegions, guestReadiness} from '../lib/region-preload.ts';
 
 it('shares startup work, expires after idle and recovers from failed loads', async t => {
   t.mock.timers.enable({apis:['Date'], now:1000});
@@ -19,4 +19,17 @@ it('shares startup work, expires after idle and recovers from failed loads', asy
   t.mock.timers.tick(120001);
   await regions();
   assert.equal(calls, 4);
+});
+
+it('checks readiness once per active visit and never polls while idle', async t => {
+  t.mock.timers.enable({apis:['Date'], now:1000});
+  let calls = 0;
+  const prepare = guestReadiness(async () => { calls++; return new Response(); });
+  prepare();
+  prepare();
+  assert.equal(calls,1);
+  t.mock.timers.tick(300000);
+  assert.equal(calls,1);
+  prepare();
+  assert.equal(calls,2);
 });
