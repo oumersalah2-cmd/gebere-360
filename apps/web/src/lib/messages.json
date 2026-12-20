@@ -777,5 +777,11 @@
   "Check for long lesions that widen in the middle and taper at both ends.": ["Madaa dheeraa gidduutti bal’atee fiixee lamaaniin qal’atu ilaali.", "መካከላቸው የሰፋና ሁለት ጫፎቻቸው የጠበቡ ረዣዥም ቁስሎችን ይፈልጉ።"],
   "Inspect other leaves for spots, pustules or wilting.": ["Baala biroo irratti tuqaa, dhiita’uu ykn coollaguu ilaali.", "በሌሎች ቅጠሎች ላይ ነጠብጣብ፣ እብጠት ወይም መጠውለግ ይፈልጉ።"],
   "Monitor the crop and check any new symptoms.": ["Midhaan hordofii mallattoolee haaraa ilaali.", "ሰብሉን ይከታተሉ፣ አዳዲስ ምልክቶችንም ይፈትሹ።"],
-  "Inspect nearby plants and confirm with a local agronomist before treatment.": ["Biqiltoota naannoo ilaalii yaala dura ogeessa qonnaa naannoo biraatti mirkaneessi.", "በአቅራቢያ ያሉ ተክሎችን ይመርምሩ። ከሕክምና በፊት ከአካባቢዎ የግብርና ባለሙያ ጋር ያረጋግጡ።"]
+  "Inspect nearby plants and confirm with a local agronomist before treatment.": ["Biqiltoota naannoo ilaalii yaala dura ogeessa qonnaa naannoo biraatti mirkaneessi.", "በአቅራቢያ ያሉ ተክሎችን ይመርምሩ። ከሕክምና በፊት ከአካባቢዎ የግብርና ባለሙያ ጋር ያረጋግጡ።"],
+  "Camera preview": ["Mul’ata kaameraa", "የካሜራ ቅድመ እይታ"],
+  "Opening camera…": ["Kaameraa banaa jira…", "ካሜራ በመክፈት ላይ…"],
+  "Center the affected leaf in the frame.": ["Baala miidhame gidduutti qabi.", "የተጎዳውን ቅጠል በምስሉ መሃል ያድርጉ።"],
+  "Capture photo": ["Suuraa kaasi", "ፎቶ አንሳ"],
+  "Allow camera access in your browser or choose a photo.": ["Kaameraa fayyadamuuf hayyami ykn suuraa filadhu.", "በአሳሽዎ የካሜራ ፈቃድ ይስጡ ወይም ፎቶ ይምረጡ።"],
+  "Camera unavailable. Connect a camera or choose a photo.": ["Kaameraan hin argamne. Kaameraa wal qunnamsiisi ykn suuraa filadhu.", "ካሜራ አልተገኘም። ካሜራ ያገናኙ ወይም ፎቶ ይምረጡ።"]
 }

@@ -186,7 +186,7 @@ body {
 
 /* Common workspace surfaces and accessible controls */
 :root { --ink:#103e32; --line:#dae3da; --leaf:#d6f49e; --border:var(--line); --dark-charcoal:#19392f; }
-:where(a,button,select,input,textarea,summary):focus-visible, .photo-drop label:focus-within {
+:where(a,button,select,input,textarea,summary):focus-visible, .photo-drop :is(label,button):focus-within {
   outline:3px solid #267053 !important; outline-offset:3px; box-shadow:0 0 0 3px white;
 }
 button:enabled,select,summary { cursor:pointer }
@@ -232,7 +232,7 @@ button:enabled,select,summary { cursor:pointer }
 .auth-shell h2 {font-family:Georgia,serif;font-weight:500;font-size:2rem;letter-spacing:-.035em}
 .auth-shell form button[type=submit] {min-height:48px}
 .vision-intro p {color:#53685e;}
-.vision-form button,.photo-drop label,.photo-preview button {min-height:44px}
+.vision-form button,.photo-drop :is(label,button),.photo-preview button {min-height:44px}
 .method-switch {display:flex; gap:4px;background:#eff3ec;padding:5px;border-radius:16px}
 .method-switch button {flex:1;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:12px;font-size:.92rem;font-weight:650;color:#496257}
 .method-switch [aria-pressed=true] {background:white;box-shadow:0 2px 5px #17392716;color:#114c37}
@@ -241,11 +241,12 @@ button:enabled,select,summary { cursor:pointer }
 .photo-drop>svg {margin:0 0 8px;color:#387358}
 .photo-drop strong {font-size:1.1rem}
 .photo-drop p {font-size:.875rem;color:#56695c}
-.photo-drop>div,.photo-drop label,.photo-preview>div,.photo-preview button { display:flex;align-items:center;justify-content:center;gap:8px; }
+.photo-drop>div,.photo-drop :is(label,button),.photo-preview>div,.photo-preview button { display:flex;align-items:center;justify-content:center;gap:8px; }
 .photo-drop>div {margin-top:14px;flex-wrap:wrap}
-.photo-drop label {position:relative;cursor:pointer;background:white;border:1px solid #becfc2;color:#17442f;padding:10px 15px;font-size:14px;font-weight:650;border-radius:12px}
-.photo-drop label:first-child {background:#174c38;color:white;border-color:#174c38}
-.photo-drop label:hover {box-shadow:0 0 0 2px #80a88c}
+.photo-drop :is(label,button) {position:relative;cursor:pointer;background:white;border:1px solid #becfc2;color:#17442f;padding:10px 15px;font-size:14px;font-weight:650;border-radius:12px}
+.photo-drop :is(label,button):first-child {background:#174c38;color:white;border-color:#174c38}
+.photo-drop :is(label,button):hover {box-shadow:0 0 0 2px #80a88c}
+.photo-drop button:disabled {opacity:.55;cursor:wait}
 .photo-preview img {width:100%;height:230px;object-fit:contain;background:#f1f5ee;border-radius:16px}
 .photo-preview>div {justify-content:space-between;font-size:.875rem}
 .photo-preview span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -1,5 +1,6 @@
 "use client";
 import { diagnosisText } from "@/lib/diagnosis-text";
+import { captureFrame, requestCamera, stopCamera } from "@/lib/camera";
 import { plainJpeg } from "@/lib/photo";
 import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect, useRef } from "react";
@@ -131,7 +132,89 @@ export default function GebereVisionAIPage() {
 
   // Client-Side Image Resizer & Optimizer (Converts any camera/upload photo to lightweight JPEG Data URL)
   const imageRequest = useRef(0);
-  const processImageFile = (file: File, source: "camera" | "upload") => {
+  const camera = useRef<MediaStream | null>(null);
+  const video = useRef<HTMLVideoElement>(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [cameraReady, setCameraReady] = useState(false);
+
+  const closeCamera = () => {
+    imageRequest.current++;
+    stopCamera(camera.current);
+    camera.current = null;
+    setCameraReady(false);
+    setCameraOpen(false);
+  };
+
+  useEffect(() => () => {
+    imageRequest.current++;
+    stopCamera(camera.current);
+  }, []);
+
+  useEffect(() => {
+    if (!cameraOpen) return;
+    const hide = () => { if (document.hidden) closeCamera(); };
+    document.addEventListener("visibilitychange", hide);
+    window.addEventListener("pagehide", closeCamera);
+    return () => {
+      document.removeEventListener("visibilitychange", hide);
+      window.removeEventListener("pagehide", closeCamera);
+    };
+  }, [cameraOpen]);
+
+  const acceptPhoto = (dataUrl: string, name: string) => {
+    setDiagnosisResult(null);
+    setUploadedImagePreview(dataUrl);
+    setSelectedSample("");
+    setIsCustomPhoto(true);
+    setPhotoName(name);
+    setObservedSymptoms("");
+    setUploadError(null);
+  };
+
+  const openCamera = async () => {
+    const request = ++imageRequest.current;
+    setUploadError(null);
+    setErrorMessage(null);
+    setCameraOpen(true);
+    try {
+      const stream = await requestCamera(navigator.mediaDevices);
+      if (request !== imageRequest.current) {
+        stopCamera(stream);
+        return;
+      }
+      camera.current = stream;
+      const player = video.current;
+      if (!player) throw new Error("Camera unavailable");
+      stream.getVideoTracks()[0]?.addEventListener("ended", () => {
+        if (request === imageRequest.current) {
+          closeCamera();
+          setUploadError("Camera unavailable. Connect a camera or choose a photo.");
+        }
+      }, { once: true });
+      player.srcObject = stream;
+      await player.play();
+    } catch (error) {
+      if (request !== imageRequest.current) return;
+      closeCamera();
+      setUploadError(error instanceof DOMException && error.name === "NotAllowedError"
+        ? "Allow camera access in your browser or choose a photo."
+        : "Camera unavailable. Connect a camera or choose a photo.");
+    }
+  };
+
+  const takePhoto = () => {
+    try {
+      const jpeg = video.current && captureFrame(video.current, document.createElement("canvas"));
+      if (jpeg) acceptPhoto(jpeg, "Camera photo");
+      else setUploadError("Could not process image on canvas.");
+    } catch {
+      setUploadError("Could not process image on canvas.");
+    } finally {
+      closeCamera();
+    }
+  };
+
+  const processImageFile = (file: File) => {
     setUploadError(null);
     setErrorMessage(null);
 
@@ -190,12 +273,7 @@ export default function GebereVisionAIPage() {
 
 
 
-        setDiagnosisResult(null);
-        setUploadedImagePreview(dataUrl);
-        setSelectedSample("");
-        setIsCustomPhoto(true);
-        setPhotoName(file.name || (source === "camera" ? "Camera photo" : "Crop photo"));
-        setObservedSymptoms("");
+        acceptPhoto(dataUrl, file.name || "Crop photo");
       };
       img.src = e.target?.result as string;
     };
@@ -215,7 +293,7 @@ export default function GebereVisionAIPage() {
   };
 
   const clearInput = () => {
-    imageRequest.current++;
+    closeCamera();
     setIsCustomPhoto(false);
     setPhotoName("");
     setUploadedImagePreview("");
@@ -252,7 +330,7 @@ export default function GebereVisionAIPage() {
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
     if (file) {
-      processImageFile(file, "upload");
+      processImageFile(file);
     }
   };
 
@@ -362,18 +440,34 @@ export default function GebereVisionAIPage() {
                 <NextImage unoptimized width={960} height={600} src={uploadedImagePreview} alt={copy("Selected crop for analysis")}/>
                 <div><span>{copy(photoName)}</span>
                 <button type="button" onClick={clearInput}><Trash2 size={16}/> {tr("Remove","Haqi","አስወግድ")}</button></div>
-              </div> :
+              </div> : cameraOpen ? (
+                <div className="photo-drop">
+                  <video ref={video} autoPlay muted playsInline aria-label={copy("Camera preview")}
+                    className="w-full max-h-80 rounded-xl bg-black object-contain"
+                    onPlaying={() => setCameraReady(true)} />
+                  <p role="status">{copy(cameraReady ? "Center the affected leaf in the frame." : "Opening camera…")}</p>
+                  <div>
+                    <button type="button" disabled={!cameraReady} onClick={takePhoto}>
+                      <Camera size={17}/>{copy("Capture photo")}
+                    </button>
+                    <button type="button" onClick={closeCamera}>{copy("Cancel")}</button>
+                  </div>
+                </div>
+              ) :
               <div onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}
                 className={isDragging ? "photo-drop dragging" : "photo-drop"}>
                 <Upload size={28}/>
                 <strong>{tr("Add a crop photo","Suuraa midhaanii dabali","የሰብል ፎቶ ያክሉ")}</strong>
                 <p>{tr("Drop a JPG, PNG or WebP here","Suuraa JPG, PNG ykn WebP as kaa’i","JPG፣ PNG ወይም WebP እዚህ ይጣሉ")}</p>
                 <div>
-                  {(["upload","camera"] as const).map(source => <label key={source}>
-                    {source === "camera" ? <><Camera size={17}/>{tr("Take photo","Suuraa kaasi","ፎቶ አንሳ")}</> : <><Upload size={17}/>{tr("Choose photo","Suuraa filadhu","ፎቶ ይምረጡ")}</>}
-                    <input className="sr-only" type="file" accept="image/*" capture={source === "camera" ? "environment" : undefined}
-                      onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) processImageFile(file,source); }}/>
-                  </label>)}
+                  <label>
+                    <Upload size={17}/>{tr("Choose photo","Suuraa filadhu","ፎቶ ይምረጡ")}
+                    <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp"
+                      onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) processImageFile(file); }}/>
+                  </label>
+                  <button type="button" onClick={openCamera}>
+                    <Camera size={17}/>{tr("Take photo","Suuraa kaasi","ፎቶ አንሳ")}
+                  </button>
                 </div>
               </div>}
               {uploadError && <p role="alert" className="text-red-800">{copy(uploadError)}</p>}

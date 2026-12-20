@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import { it } from 'node:test';
+import { captureFrame, requestCamera, stopCamera } from '../lib/camera.ts';
+
+it('requests the rear camera when available without microphone permission', async () => {
+  const stream = {};
+  const media = { getUserMedia(options) {
+    assert.equal(options.audio, false);
+    assert.deepEqual(options.video.facingMode, {ideal:'environment'});
+    return Promise.resolve(stream);
+  }};
+  assert.equal(await requestCamera(media), stream);
+  assert.throws(() => requestCamera(undefined), /unavailable/);
+  await assert.rejects(requestCamera({getUserMedia: () => Promise.reject(new DOMException('Denied','NotAllowedError'))}), {name:'NotAllowedError'});
+});
+
+it('captures only a ready frame and preserves portrait and landscape proportions', () => {
+  for (const [width,height,w,h] of [[1920,1080,1280,720],[1080,1920,720,1280],[640,480,640,480]]) {
+    const video = {videoWidth: width, videoHeight: height, readyState: 1};
+    const canvas = {
+      getContext: () => ({drawImage: (...args) => assert.deepEqual(args, [video,0,0,w,h])}),
+      toDataURL: type => 'data:' + type + ';base64,AA==',
+    };
+    assert.equal(captureFrame(video,canvas),null);
+    video.readyState = 4;
+    assert.equal(captureFrame(video,canvas),'data:image/jpeg;base64,AA==');
+    assert.deepEqual([canvas.width,canvas.height],[w,h]);
+  }
+});
+
+it('releases every camera track and tolerates cancellation before permission', () => {
+  let stopped = 0;
+  stopCamera(null);
+  stopCamera({getTracks: () => [1,2].map(() => ({stop: () => stopped++}))});
+  assert.equal(stopped, 2);
+});
