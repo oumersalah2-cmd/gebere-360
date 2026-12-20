@@ -34,3 +34,18 @@ it('releases every camera track and tolerates cancellation before permission', (
   stopCamera({getTracks: () => [1,2].map(() => ({stop: () => stopped++}))});
   assert.equal(stopped, 2);
 });
+
+it('sends the visible center square for maize in either orientation without upscaling', () => {
+  for (const [width,height,x,y,side,output] of [
+    [1920,1080,420,0,1080,384], [1080,1920,0,420,1080,384], [256,256,0,0,256,256],
+  ]) {
+    const video = {videoWidth:width, videoHeight:height, readyState:4};
+    const canvas = {
+      getContext: () => ({drawImage: (...args) => assert.deepEqual(args,
+        [video,x,y,side,side,0,0,output,output])}),
+      toDataURL: type => 'data:' + type + ';base64,AA==',
+    };
+    assert.ok(captureFrame(video,canvas,'Maize'));
+    assert.deepEqual([canvas.width,canvas.height],[output,output]);
+  }
+});

@@ -6,15 +6,24 @@ export function requestCamera(devices: MediaDevices | undefined) {
   });
 }
 
-export function captureFrame(video: HTMLVideoElement, canvas: HTMLCanvasElement) {
+export function captureFrame(video: HTMLVideoElement, canvas: HTMLCanvasElement, crop?: string) {
   const { videoWidth: width, videoHeight: height } = video;
   if (!width || !height || video.readyState < 2) return null;
+  // Match the square preview and the maize model's center crop before JPEG encoding.
+  // Other crops retain the full frame for the general vision service.
+  const square = crop === "Maize";
+  const side = Math.min(width, height);
   const scale = Math.min(1, 1280 / Math.max(width, height));
-  canvas.width = Math.max(1, Math.round(width * scale));
-  canvas.height = Math.max(1, Math.round(height * scale));
+  canvas.width = square ? Math.min(side, 384) : Math.max(1, Math.round(width * scale));
+  canvas.height = square ? canvas.width : Math.max(1, Math.round(height * scale));
   const context = canvas.getContext("2d");
   if (!context) return null;
-  context.drawImage(video, 0, 0, canvas.width, canvas.height);
+  if (square) {
+    context.drawImage(video, (width - side) / 2, (height - side) / 2, side, side,
+      0, 0, canvas.width, canvas.height);
+  } else {
+    context.drawImage(video, 0, 0, canvas.width, canvas.height);
+  }
   const jpeg = canvas.toDataURL("image/jpeg", 0.93);
   return jpeg.startsWith("data:image/jpeg;base64,") ? jpeg : null;
 }

@@ -204,7 +204,7 @@ export default function GebereVisionAIPage() {
 
   const takePhoto = () => {
     try {
-      const jpeg = video.current && captureFrame(video.current, document.createElement("canvas"));
+      const jpeg = video.current && captureFrame(video.current, document.createElement("canvas"), selectedCrop);
       if (jpeg) acceptPhoto(jpeg, "Camera photo");
       else setUploadError("Could not process image on canvas.");
     } catch {
@@ -443,7 +443,9 @@ export default function GebereVisionAIPage() {
               </div> : cameraOpen ? (
                 <div className="photo-drop">
                   <video ref={video} autoPlay muted playsInline aria-label={copy("Camera preview")}
-                    className="w-full max-h-80 rounded-xl bg-black object-contain"
+                    className={selectedCrop === "Maize"
+                      ? "mx-auto aspect-square w-full max-w-80 rounded-xl bg-black object-cover"
+                      : "w-full max-h-80 rounded-xl bg-black object-contain"}
                     onPlaying={() => setCameraReady(true)} />
                   <p role="status">{copy(cameraReady ? "Center the affected leaf in the frame." : "Opening camera…")}</p>
                   <div>
