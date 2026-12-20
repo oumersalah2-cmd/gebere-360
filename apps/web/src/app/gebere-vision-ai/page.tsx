@@ -183,7 +183,10 @@ export default function GebereVisionAIPage() {
     setUploadError(null);
   };
 
+  const preparePhoto = () => { void apiClient.getRegions().catch(() => {}); };
+
   const openCamera = async () => {
+    preparePhoto();
     const request = ++imageRequest.current;
     setUploadError(null);
     setErrorMessage(null);
@@ -486,7 +489,7 @@ export default function GebereVisionAIPage() {
                 <div>
                   <label>
                     <Upload size={17}/>{tr("Choose photo","Suuraa filadhu","ፎቶ ይምረጡ")}
-                    <input className="sr-only" type="file" accept="image/jpeg,image/png,image/webp"
+                    <input className="sr-only" onClick={preparePhoto} type="file" accept="image/jpeg,image/png,image/webp"
                       onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) processImageFile(file); }}/>
                   </label>
                   <input hidden ref={nativeCamera} type="file" accept="image/*" capture="environment"

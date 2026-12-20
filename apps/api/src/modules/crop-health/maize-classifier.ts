@@ -14,6 +14,24 @@ let model: Promise<InferenceSession> | undefined;
 const size = 224;
 const plane = size * size;
 
+function session(path: string, ort: typeof import('onnxruntime-node')) {
+  model ??= ort.InferenceSession.create(path, {intraOpNumThreads: 1, interOpNumThreads: 1})
+    .catch(error => {
+      model = undefined;
+      throw error;
+    });
+  return model;
+}
+
+// Prime the same session used for photos without creating a diagnosis or history entry.
+export async function prepareMaize() {
+  const path = process.env.MAIZE_MODEL_PATH;
+  if (!path) return;
+  const [ort] = await Promise.all([import('onnxruntime-node'), import('sharp')]);
+  const ready = await session(path, ort);
+  await ready.run({pixel_values: new ort.Tensor('float32', new Float32Array(18 * plane), [6,3,size,size])});
+}
+
 export function chooseMaizeClass(scores: Float32Array) {
   if (scores.length !== 6 * 38) return null;
   const means = new Float64Array(38);
@@ -78,8 +96,7 @@ export async function assessMaize(crop: string, url: string): Promise<DiagnosisR
   }
   if (green < plane * 0.08 || max - min < 40) return null;
   const ort = await import('onnxruntime-node');
-  model ??= ort.InferenceSession.create(path, {intraOpNumThreads: 1, interOpNumThreads: 1});
-  const result = await (await model).run({pixel_values: new ort.Tensor('float32', data, [6,3,size,size])});
+  const result = await (await session(path, ort)).run({pixel_values: new ort.Tensor('float32', data, [6,3,size,size])});
   const id = chooseMaizeClass(result.logits.data as Float32Array);
   if (id === null) return null;
   const [diseaseName, scientificName, indicator] = classes[id];

@@ -1,3 +1,4 @@
+import { prepareMaize } from './modules/crop-health/maize-classifier';
 import { createApp } from './app';
 import { config } from './config';
 import { initializeDatabase } from './lib/db';
@@ -8,6 +9,7 @@ async function startServer() {
   if (config.isProduction && config.jwtSecret.length < 32) {
     throw new Error('Set a random JWT_SECRET of at least 32 characters.');
   }
+  void prepareMaize().catch(() => console.warn('Maize model preload failed, will load on demand.'));
   await initializeDatabase();
   const server = app.listen(config.port, () => {
     console.log(`Gebere360 API listening on port ${config.port} (${config.nodeEnv})`);

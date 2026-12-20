@@ -1,4 +1,6 @@
 "use client";
+import { useEffect } from "react";
+import { apiClient } from "@/lib/api-client";
 import { useCopy } from "@/lib/use-copy";
 import Image from "next/image";
 import Link from "next/link";
@@ -9,6 +11,8 @@ import { useSession } from "@/lib/use-session";
 import styles from "./home.module.css";
 
 export default function Home() {
+  // Start the public location request while the visitor chooses a tool.
+  useEffect(() => { void apiClient.getRegions().catch(() => {}); }, []);
   const copy = useCopy();
   const signedIn = useSession();
   const { language, setLanguage } = useApp();

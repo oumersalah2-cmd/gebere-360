@@ -1,3 +1,4 @@
+import { sharedRegions } from "./region-preload";
 import {
   Farm,
   LandRecord,
@@ -455,11 +456,11 @@ export const apiClient = {
   },
 
   // 11. All-Ethiopia Locations (Dynamic)
-  async getRegions(): Promise<EthiopiaRegionSummary[]> {
+  getRegions: sharedRegions(async (): Promise<EthiopiaRegionSummary[]> => {
     const res = await apiRequest<EthiopiaRegionSummary[]>('/locations/regions');
     if (res.success && res.data) return res.data;
     return [];
-  },
+  }),
 
   async getZones(region?: string): Promise<ZoneItem[]> {
     const query = region ? `?region=${encodeURIComponent(region)}` : '';
