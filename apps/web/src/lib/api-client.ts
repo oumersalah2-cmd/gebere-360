@@ -27,6 +27,7 @@ import {
   CropProtectionListing,
   CropProtectionGuidanceResult,
   CropProtectionInquiryInput,
+  CropProtectionInquiryRecord,
   FarmActivity,
   FarmPerformance,
   NotificationItem,
@@ -587,7 +588,7 @@ export const apiClient = {
     if (res.success && res.data) {
       return { products: res.data, total: res.total ?? res.data.length };
     }
-    return { products: [], total: 0 };
+    throw new Error(res.error?.message || 'Crop protection catalogue unavailable.');
   },
 
   async getCropProtectionProduct(id: string): Promise<CropProtectionProduct | null> {
@@ -625,7 +626,7 @@ export const apiClient = {
     const query = params.toString() ? `?${params.toString()}` : '';
     const res = await apiRequest<CropProtectionListing[]>(`/crop-protection/listings${query}`);
     if (res.success && res.data) return res.data;
-    return [];
+    throw new Error(res.error?.message || 'Supplier listings unavailable.');
   },
 
   async createCropProtectionListing(
@@ -670,10 +671,22 @@ export const apiClient = {
       method: 'POST',
       body: JSON.stringify(input),
     });
-    if (res.success) {
-      return { success: true, message: res.message || 'Inquiry transmitted.' };
+    if (res.success && res.data?.id) {
+      return { success: true, message: res.message || 'Inquiry saved.' };
     }
     return { success: false, error: res.error?.message || 'Failed to submit inquiry' };
+  },
+
+  async getCropProtectionInquiries(): Promise<CropProtectionInquiryRecord[]> {
+    const res = await apiRequest<CropProtectionInquiryRecord[]>('/crop-protection/inquiries');
+    if (!res.success || !res.data) throw Error(res.error?.message || 'Could not load inquiries.');
+    return res.data;
+  },
+
+  async updateCropProtectionInquiry(id: string, status: 'read' | 'responded') {
+    const res = await apiRequest<CropProtectionInquiryRecord>(`/crop-protection/inquiries/${encodeURIComponent(id)}`, {method:'PATCH',body:JSON.stringify({status})});
+    if (!res.success || !res.data) throw Error(res.error?.message || 'Could not update this inquiry.');
+    return res.data;
   },
 
   // Farm Activities & Performance

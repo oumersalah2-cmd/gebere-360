@@ -46,3 +46,53 @@ Use isolated test data to demonstrate active listings, buyer offers and seller i
 3. Under App → Containers → Environment variables, add `GEMINI_API_KEY`, choose Reference a secret, select `gemini-api-key`, and save a new revision. Never enter the value as plain text in the container configuration. The default model is `gemini-3.5-flash-lite`. Set `GEMINI_MODEL` only to override it.
 4. Check the active revision and run `node scripts/check-vision.mjs`. This sends the repository coffee photo to the live API and Gemini when configured. Confirm the result in the browser with a separate plant close-up. A configured status alone does not verify a valid key or remaining quota.
 5. For quota errors, check AI Studio usage and limits. For authorization errors, check the project and key restrictions. Never paste credentials into screenshots or logs.
+
+## Human review and crop-protection launch checklist
+
+Apply the diagnosis-review and crop-protection-review Prisma migrations to a
+staging copy before production. Take a database backup and review the resulting
+registry/listing visibility. The crop-protection migration deliberately clears
+legacy verification flags: a previously imported product or submitted dealer
+license is not proof of current registration or authorization. It retains the
+records for review rather than deleting them.
+
+1. Sign in with an account whose database profile has the admin role, using the
+   existing controlled admin provisioning process. Never grant that role through
+   public registration.
+2. From Profile, open **Crop protection registry and dealer review** (or
+   `/admin/crop-protection`). Obtain the current official product registration
+   and approved label from the competent authority; independently verify the
+   registration, crops, target problems, application instructions, precautions,
+   and pre-harvest intervals. Enter the actual evidence reference and publish
+   only the independently confirmed record. No demo catalogue is seeded in
+   production. Do not use synthetic fixtures or unverifiable labels as real data.
+3. Submit a supplier listing from a separate account. It stays private until
+   another authorized admin verifies the supplier's current credentials with the
+   issuing authority and saves the decision and evidence reference. Changes to
+   credentials invalidate approval; withdrawn products and suppliers are hidden.
+4. Sign in as a separate buyer, open a verified active offer, and explicitly
+   consent to sharing contact details. Sending creates a private database inquiry
+   and an in-app notification atomically. The supplier can see and mark the
+   inquiry read or responded. This does not send an SMS or promise a response.
+5. Open `/admin/diagnosis-reviews` to review uncertain crop diagnoses with a
+   qualified agricultural advisor. Only confirmed assessments are returned as
+   human-reviewed. Private photos expire and are purged at startup and every
+   hour while the API runs. Keep at least one replica running or arrange a
+   separately monitored, scheduled cleanup when using scale-to-zero. Never
+   treat review submissions as consent to train a model.
+6. Configure the trusted HTTPS reset-mail gateway and private bearer token in
+   Azure secrets, and set `FRONTEND_URL` to the exact HTTPS production web
+   origin. Check `/api/v1/auth/status` for `passwordResetConfigured: true`.
+   This checks configuration only; test delivery to an authorized inbox,
+   one-time redemption, expired/reused token rejection, and session revocation
+   before opening password recovery to users. Do not log reset links or tokens.
+
+Run `npm test`, `npm run typecheck`, `npm run lint`, and `npm run build`.
+For database integration tests, provision a disposable PostgreSQL database with
+all migrations applied and set `TEST_DATABASE_URL`; run
+`node --test apps/api/src/tests/*.integration.cjs` after building, using
+only synthetic users,
+products, licenses, and inquiries. Test both non-admin and admin authorization,
+pending vs approved catalogue visibility, review rejection, cross-account
+inquiry isolation, and provider failure paths. Do not point integration tests
+at production.

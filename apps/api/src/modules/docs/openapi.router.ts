@@ -222,7 +222,37 @@ export const openApiSpec = {
       delete: { tags: ['Notifications'], summary: 'Delete notification', responses: { '200': { description: 'Deleted' } } },
     },
     '/crop-protection/products': {
-      get: { tags: ['CropProtection'], summary: 'List MoA/EAA registered crop protection products', security: [], responses: { '200': { description: 'Products' } } },
+      get: { tags: ['CropProtection'], summary: 'List independently reviewed crop protection products', security: [], responses: { '200': { description: 'Products' } } },
+    },
+    '/crop-protection/admin/products': {
+      get: { tags: ['CropProtection'], summary: 'Admin-only reviewable registry', responses: { '200': { description: 'Registry' }, '403': { description: 'Administrator required' } } },
+      post: { tags: ['CropProtection'], summary: 'Publish or replace a manually reviewed registry record', responses: { '201': { description: 'Reviewed record saved' }, '403': { description: 'Administrator required' } } },
+    },
+    '/crop-protection/admin/products/{id}': {
+      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+      delete: { tags: ['CropProtection'], summary: 'Withdraw a product from the public catalogue', responses: { '200': { description: 'Withdrawn' } } },
+    },
+    '/crop-protection/admin/listings': {
+      get: { tags: ['CropProtection'], summary: 'Admin-only supplier review queue', responses: { '200': { description: 'Private review queue' } } },
+    },
+    '/crop-protection/admin/listings/{id}': {
+      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+      patch: { tags: ['CropProtection'], summary: 'Approve or reject dealer credentials with documented evidence', responses: { '200': { description: 'Decision saved' }, '403': { description: 'Administrator required' } } },
+    },
+    '/crop-protection/listings': {
+      get: { tags: ['CropProtection'], summary: 'Public approved offers or authenticated own listings', responses: { '200': { description: 'Listings' } } },
+      post: { tags: ['CropProtection'], summary: 'Submit supplier listing for admin review', responses: { '201': { description: 'Private pending listing' } } },
+    },
+    '/crop-protection/listings/{id}/inquiries': {
+      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+      post: { tags: ['CropProtection'], summary: 'Save a signed-in inquiry with contact-sharing consent and notify supplier', responses: { '201': { description: 'Saved' }, '401': { description: 'Sign in required' } } },
+    },
+    '/crop-protection/inquiries': {
+      get: { tags: ['CropProtection'], summary: 'Private sent and received inquiries', responses: { '200': { description: 'Inquiries' } } },
+    },
+    '/crop-protection/inquiries/{id}': {
+      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+      patch: { tags: ['CropProtection'], summary: 'Receiving supplier marks inquiry read or responded', responses: { '200': { description: 'Saved' }, '403': { description: 'Receiving supplier required' } } },
     },
     '/crops': {
       get: { tags: ['Catalog'], summary: 'List priority Ethiopian crops', security: [], responses: { '200': { description: 'Crops' } } },

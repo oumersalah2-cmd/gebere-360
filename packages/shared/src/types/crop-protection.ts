@@ -45,6 +45,10 @@ export interface CropProtectionListing {
   storeName?: string | null;
   licenseNumber?: string | null;
   isVerifiedDealer: boolean;
+  dealerReviewStatus?: 'pending' | 'approved' | 'rejected';
+  dealerReviewedAt?: string | null;
+  dealerReviewNote?: string | null;
+  dealerEvidenceRef?: string | null;
   packageSize: string;
   priceAmount: number;
   currency: Currency;
@@ -85,6 +89,8 @@ export interface CropProtectionProduct {
   lastVerifiedAt: string;
   isVerified: boolean;
   isSampleData: boolean;
+  registrySourceRef?: string | null;
+  registryReviewedAt?: string | null;
   listings?: CropProtectionListing[];
   minPriceAmount?: number;
   listingCount?: number;
@@ -110,4 +116,14 @@ export interface CropProtectionInquiryInput {
   senderEmail?: string;
   message: string;
   quantityRequested?: number;
+  consentToShareContact: boolean;
+}
+
+export interface CropProtectionInquiryRecord extends Omit<CropProtectionInquiryInput, 'consentToShareContact'> {
+  id: string;
+  senderId: string;
+  status: 'pending' | 'read' | 'responded';
+  createdAt: string;
+  updatedAt: string;
+  listing?: Pick<CropProtectionListing, 'id' | 'supplierId' | 'supplierName' | 'packageSize' | 'status'>;
 }
