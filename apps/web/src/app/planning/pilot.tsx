@@ -1,3 +1,4 @@
+import { pilotRate } from '@/lib/pilot-measures';
 import { yieldDifference } from '@/lib/yield-comparison';
 import styles from './planning.module.css';
 import { useApp } from '@/context/AppContext';
@@ -26,8 +27,15 @@ export function Sample({ soil }: { soil: Plan['soil'] }) {
       />
       <label>
         {t('Was the test affordable?', 'Gatiin qorannoo madaalawaa turee?', 'ዋጋው ተመጣጣኝ ነበር?')}
-        <select name="affordable" defaultValue={soil?.affordable}>
-          <option value="unknown">—</option>
+        <select
+          required
+          name="affordable"
+          defaultValue={soil?.affordable ?? (soil ? 'unknown' : '')}
+        >
+          <option disabled value="">
+            {t('Choose a response', 'Deebii filadhu', 'መልስ ይምረጡ')}
+          </option>
+          <option value="unknown">{t('No response', 'Deebiin hin jiru', 'መልስ የለም')}</option>
           <option value="yes">{t('Yes', 'Eeyyee', 'አዎ')}</option>
           <option value="no">{t('No', 'Lakki', 'አይ')}</option>
         </select>
@@ -180,32 +188,106 @@ export function Harvest({ plan, submit }: { plan: Plan; submit: Submit }) {
 }
 export function Report({ data: d }: { data: NonNullable<PlanningView['pilot']> }) {
   const t = usePilotText();
+  const rate = (yes: number, total: number, empty: string) => {
+    const r = pilotRate(yes, total);
+    return r ? r.percentage + '% (' + r.count + '/' + r.total + ')' : empty;
+  };
+  const demo = d.yields.some((y) => /^KAMA QA ONLY ·/i.test(y.label));
   return (
-    <article>
-      <h2>{t('Season results', 'Bu’aa waqtii', 'የወቅቱ ውጤት')}</h2>
-      <p>
-        {t(
-          'Plots tested · tests · mean cost',
-          'Maasii · qorannoo · baasii giddugaleessaa',
-          'ማሳዎች · ምርመራዎች · አማካይ ወጪ',
-        )}{' '}
-        — {d.plots} · {d.tests} · {d.meanCost?.toFixed(2) ?? '—'} ETB
-      </p>
-      <p>
-        {t('Affordable', 'Gatii madaalawaa', 'ተመጣጣኝ ዋጋ')} {d.affordable}/{d.responses} ·{' '}
-        {t('Receipts', 'Nagaheewwan', 'ደረሰኞች')} {d.receipts} ·{' '}
-        {t('Matched / reviewed', 'Kan walsime / ilaalame', 'የተዛመደ / የተገመገመ')} {d.matched}/
-        {d.compared} · {t('Lime matched', 'Nooraa walsime', 'የተዛመደ ኖራ')} {d.limeMatched}/
-        {d.limeRecommended}
-      </p>
-      <strong>
-        {t(
-          'Mean yield · advised / comparison',
-          'Callaa giddugaleessaa · gorsa / madaallii',
-          'አማካይ ምርት · ምክር / ማነጻጸሪያ',
-        )}{' '}
-        (kg/ha)
-      </strong>
+    <article className={styles.pilot}>
+      <h2>{t('KAMA pilot results', 'Bu’aa yaalii KAMA', 'የKAMA ሙከራ ውጤቶች')}</h2>
+      {demo && (
+        <p className={styles.demo}>
+          {t(
+            'Includes simulated KAMA records. These figures are for demonstration only.',
+            'Galmeewwan fakkeenyaa KAMA of keessaa qaba. Lakkoofsi kun agarsiisaaf qofa.',
+            'የKAMA የምሳሌ መረጃን ያካትታል። ቁጥሮቹ ለማሳያ ብቻ ናቸው።',
+          )}
+        </p>
+      )}
+      <div className={styles.metrics}>
+        <div>
+          <h3>
+            <span>1</span>
+            {t('Soil testing affordability', 'Gatii qorannoo biyyee', 'የአፈር ምርመራ አቅም')}
+          </h3>
+          <strong>
+            {rate(
+              d.affordable,
+              d.responses,
+              t('No responses yet', 'Hanga ammaatti deebiin hin jiru', 'እስካሁን መልስ የለም'),
+            )}
+          </strong>
+          <p>
+            {t(
+              'Reported affordable among responses',
+              'Deebii keessaa gatiin madaalawaa kan jedhan',
+              'ከመለሱት መካከል ዋጋው ተመጣጣኝ ነው ያሉ',
+            )}
+          </p>
+          <dl>
+            <div>
+              <dt>{t('Plots tested', 'Maasii qoratame', 'የተመረመሩ ማሳዎች')}</dt>
+              <dd>{d.plots}</dd>
+            </div>
+            <div>
+              <dt>{t('Mean test cost', 'Baasii qorannoo giddugaleessaa', 'አማካይ የምርመራ ወጪ')}</dt>
+              <dd>{d.meanCost === null ? '—' : d.meanCost.toFixed(2) + ' ETB'}</dd>
+            </div>
+            <div>
+              <dt>
+                {t('Tests without a response', 'Qorannoo deebii hin qabne', 'መልስ ያልተሰጣቸው ምርመራዎች')}
+              </dt>
+              <dd>{d.tests - d.responses}</dd>
+            </div>
+          </dl>
+        </div>
+        <div>
+          <h3>
+            <span>2</span>
+            {t('Purchases matching advice', 'Bittaa gorsa waliin walsimu', 'ከምክሩ ጋር የተዛመዱ ግዢዎች')}
+          </h3>
+          <strong>
+            {rate(
+              d.matched,
+              d.compared,
+              t('No reviewed purchases', 'Bittaan ilaalame hin jiru', 'የተገመገመ ግዢ የለም'),
+            )}
+          </strong>
+          <p>
+            {t(
+              'Product and quantity matched the review',
+              'Oomishaa fi hammi gorsa waliin walsiman',
+              'የምርት ዓይነትና መጠን ከምክሩ ጋር ተዛምደዋል',
+            )}
+          </p>
+          <dl>
+            <div>
+              <dt>{t('Receipts', 'Nagaheewwan', 'ደረሰኞች')}</dt>
+              <dd>{d.receipts}</dd>
+            </div>
+            <div>
+              <dt>
+                {t('Lime matched when advised', 'Nooraa gorsa waliin walsime', 'ከምክሩ ጋር የተዛመደ ኖራ')}
+              </dt>
+              <dd>{rate(d.limeMatched, d.limeRecommended, '—')}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+      <h3>
+        <span>3</span>
+        {t('Mean yield by group', 'Callaa giddugaleessaa gareedhaan', 'አማካይ ምርት በቡድን')} (kg/ha)
+      </h3>
+      {!d.yields.length && (
+        <p>
+          {t(
+            'No grouped harvests yet',
+            'Callaan gareedhaan galmaa’e hin jiru',
+            'በቡድን የተመዘገበ ምርት የለም',
+          )}
+        </p>
+      )}
       {d.yields.map((y) => {
         const diff = yieldDifference(y.advised, y.control);
         const signed = (v: number) => (v > 0 ? '+' : '') + v.toFixed(1);
