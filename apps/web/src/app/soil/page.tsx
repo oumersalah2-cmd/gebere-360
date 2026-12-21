@@ -13,7 +13,13 @@ import {
   ShoppingBasket,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
-import { blank, soilPlan, exportRecord, type RecordFields } from "@/lib/soil";
+import {
+  blank,
+  loadSoilRecords,
+  soilPlan,
+  exportRecord,
+  type RecordFields,
+} from "@/lib/soil";
 import SoilMap from "./SoilMap";
 import { plotPoint, readPH, type Point } from "@/lib/ethiosis";
 import s from "./soil.module.css";
@@ -61,7 +67,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
         point.lat === location.point.lat &&
         point.lng === location.point.lng)
     ) {
-      choose(point, [], f, expert, selectedId);
+      choose(point, location.polygon, f, expert, selectedId);
       return;
     }
     if (
@@ -99,69 +105,30 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
       clearTimeout(timer);
     };
   }, [location]);
+  const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">(
+    "loading",
+  );
+  const [attempt, retry] = useState(0);
   useEffect(() => {
     if (!signedIn) return;
     let active = true;
-    Promise.all([
+    loadSoilRecords(
+      apiClient.getLandRecords(undefined, true),
       apiRequest<PlanningView>("/planning"),
-      apiClient.getLandRecords(undefined, true).then((rows) => {
-        if (active) records(rows);
-        return rows;
-      }),
-    ])
-      .then(([res, plots]) => {
-        if (!active || !res.data) return;
-        setSaved(
-          res.data.plans.flatMap((plan) => {
-            const plot = plots.find((p) => p.id === plan.plotId);
-            if (!plot || plot.areaHectares !== plan.area || !plan.soil)
-              return [];
-            const data = {
-              ...blank,
-              plot: plot.plotName,
-              district: plan.woreda,
-              crop: plan.crop,
-              area: String(plan.area),
-              ph: String(plan.soil.ph),
-              date: plan.soil.date,
-              lab: plan.soil.source,
-            };
-            const label = [
-              plot.plotName,
-              plan.year,
-              plan.season,
-              plan.crop,
-            ].join(" · ");
-            return (
-              plan.review?.items.map((item) => ({
-                plot,
-                expert: [
-                  plan.review?.expert,
-                  plan.review?.reference,
-                  plan.review?.timing,
-                  plan.review?.health,
-                ]
-                  .filter(Boolean)
-                  .join(" · "),
-                label: label + " · " + item.product,
-                data: {
-                  ...data,
-                  product: item.product,
-                  rate: String(item.rate),
-                  price: String(item.price),
-                },
-              })) ?? [{ label, data, plot, expert: "" }]
-            );
-          }),
-        );
+    )
+      .then(({ plots, rows }) => {
+        if (!active) return;
+        records(plots);
+        setSaved(rows);
+        setLoadState("ready");
       })
       .catch(() => {
-        /* Manual entry remains available offline. */
+        if (active) setLoadState("failed");
       });
     return () => {
       active = false;
     };
-  }, [signedIn]);
+  }, [signedIn, attempt]);
   const today = new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Africa/Addis_Ababa",
   }).format(new Date());
@@ -296,19 +263,21 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
               demo(false);
               return;
             }
-            selectId("");
-            locate({ point: null, polygon: [] });
-            status("");
-            review("");
+            const boundary = [
+              { lat: 7.6695, lng: 36.8295 },
+              { lat: 7.6695, lng: 36.8305 },
+              { lat: 7.6705, lng: 36.8305 },
+              { lat: 7.6705, lng: 36.8295 },
+            ];
             demo(true);
-            set({
+            choose(plotPoint(boundary), boundary, {
               ...blank,
               plot: "A-12",
               district: "Jimma",
-              area: "1.5",
+              area: "1.2281",
               crop: "Maize",
               ph: "5.1",
-              map: "5.9",
+
               date: today,
               lab: "EX-01",
               fee: "100",
@@ -327,9 +296,9 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
         <p className={s.notice}>
           {sample} ·{" "}
           {t(
-            "Fictional readings, prices and rates. Clear before entering actual data.",
-            "Ragaa, gatii fi hamma fakkeenyaa. Ragaa dhugaa galchuu dura haqi.",
-            "የናሙና ውጤቶች፣ ዋጋዎችና መጠኖች። እውነተኛ መረጃ ከማስገባትዎ በፊት ያጥፉ።",
+            "Live map estimate with a fictional field test, price and rate. Clear before entering actual data.",
+            "Kaartaa dhugaa, qorannoo, gatii fi hamma fakkeenyaa. Ragaa dhugaa galchuu dura haqi.",
+            "የካርታ ግምትና የናሙና ውጤቶች፣ ዋጋዎችና መጠኖች። እውነተኛ መረጃ ከማስገባትዎ በፊት ያጥፉ።",
           )}
         </p>
       )}
@@ -345,6 +314,45 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
               <MapPinned />1 ·{" "}
               {t("Plot & soil map", "Maasii fi kaartaa biyyee", "ማሳና የአፈር ካርታ")}
             </h2>
+            {signedIn && !example && loadState === "loading" && (
+              <p role="status">
+                {t(
+                  "Loading saved plots and soil plans…",
+                  "Maasii fi karoora biyyee fe’aa jira…",
+                  "ማሳዎችና የአፈር ዕቅዶች በመጫን ላይ…",
+                )}
+              </p>
+            )}
+            {signedIn && !example && loadState === "failed" && (
+              <div role="alert">
+                <p>
+                  {t(
+                    "Could not load saved plots and plans. Manual entry is still available.",
+                    "Maasii fi karoora fe’uun hin danda’amne. Harkaan galchuu dandeessa.",
+                    "ማሳዎችና ዕቅዶች አልተጫኑም። በእጅ ማስገባት ይችላሉ።",
+                  )}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setLoadState("loading");
+                    retry((n) => n + 1);
+                  }}
+                >
+                  {t("Try again", "Irra deebi’i", "እንደገና ይሞክሩ")}
+                </button>
+              </div>
+            )}
+            {signedIn && !example && loadState === "ready" && !plots.length && (
+              <Link href="/land-calculator">
+                {t(
+                  "Map and save your first plot",
+                  "Maasii jalqabaa kaartaa irratti kaasiitii olkaa’i",
+                  "የመጀመሪያ ማሳዎን በካርታ ይሳሉና ያስቀምጡ",
+                )}{" "}
+                →
+              </Link>
+            )}
             {plots.length > 0 && !example && (
               <label>
                 {t(
@@ -353,7 +361,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
                   "የተቀመጠ ማሳ ይምረጡ",
                 )}
                 <select
-                  value=""
+                  value={selectedId}
                   onChange={(e) => {
                     const plot = plots.find((p) => p.id === e.target.value);
                     if (!plot) return;
@@ -398,10 +406,28 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
                 </select>
               </label>
             )}
+            {selectedId && !location.point && (
+              <p className={s.tip}>
+                {t(
+                  "No boundary saved. Pin this plot on the map to check its pH.",
+                  "Daangaan hin olkoofamne. pH ilaaluuf maasii kana kaartaa irratti filadhu.",
+                  "የማሳ ወሰን አልተቀመጠም። pH ለማየት ማሳውን በካርታው ይምረጡ።",
+                )}
+              </p>
+            )}
+            {selectedId && choices.length > 1 && !f.lab && (
+              <p role="status" className={s.tip}>
+                {t(
+                  "Choose a season and product below to load the matching rate.",
+                  "Hamma gorfame arguuf waqtii fi galtee filadhu.",
+                  "መጠኑን ለማየት ወቅቱንና ግብዓቱን ይምረጡ።",
+                )}
+              </p>
+            )}
             {selectedId && !choices.some((row) => row.expert) && (
               <p className={s.tip}>
                 {t(
-                  "No reviewed rate on file. Submit the plot test in seasonal planning for an advisor to review.",
+                  "No matching reviewed rate for this crop and area. Submit the plot test in seasonal planning for an advisor to review.",
                   "Hammi ogeessaan mirkanaa’e hin jiru. Qorannoo maasii karoora waqtii keessatti galchi.",
                   "የተረጋገጠ መጠን የለም። የማሳ ምርመራውን በወቅታዊ ዕቅድ ያስገቡ።",
                 )}{" "}
@@ -460,20 +486,15 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
               {field("crop", crop)}
               {field("area", area, "number")}
             </div>
-            {example ? (
-              <p>
-                {" "}
-                {sample} · pH {f.map}
-              </p>
-            ) : (
-              <SoilMap
-                point={location.point}
-                polygon={location.polygon}
-                onPick={pin}
-                state={state}
-                value={f.map}
-              />
-            )}
+            <SoilMap
+              key={selectedId + String(example)}
+              point={location.point}
+              polygon={location.polygon}
+              onPick={pin}
+              state={state}
+              value={f.map}
+              readOnly={example}
+            />
           </section>
           <section>
             <h2>

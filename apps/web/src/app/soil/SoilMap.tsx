@@ -8,12 +8,14 @@ import s from "./soil.module.css";
 
 export default function SoilMap({
   point,
+  readOnly,
   polygon,
   onPick,
   value,
   state,
 }: {
   point: Point | null;
+  readOnly: boolean;
   polygon: Point[];
   onPick: (p: Point) => void;
   value: string;
@@ -24,8 +26,8 @@ export default function SoilMap({
   const el = useRef<HTMLDivElement>(null);
   const pick = useRef(onPick);
   useEffect(() => {
-    pick.current = onPick;
-  }, [onPick]);
+    pick.current = readOnly ? () => {} : onPick;
+  }, [onPick, readOnly]);
   const [map, setMap] = useState<LeafletMap | null>(null);
   const [lat, setLat] = useState(""),
     [lng, setLng] = useState("");
@@ -128,11 +130,17 @@ export default function SoilMap({
   return (
     <div className={s.lookup}>
       <p>
-        {t(
-          "Zoom in and tap inside your plot, or enter GPS coordinates. The pin samples one 250 m cell.",
-          "Kaartaa guddiftii maasii kee tuqi yookaan GPS galchi. Tuqaan kun seelii 250 m tokko agarsiisa.",
-          "ካርታውን አጉልተው ማሳዎን ይንኩ ወይም የGPS መገኛ ያስገቡ። ምልክቱ አንድ የ250 ሜትር ክፍል ያሳያል።",
-        )}
+        {readOnly
+          ? t(
+              "The pin samples one 250 m cell inside the example plot.",
+              "Tuqaan kun seelii 250 m tokko maasii fakkeenyaa keessaa agarsiisa.",
+              "ምልክቱ በምሳሌው ማሳ ውስጥ አንድ የ250 ሜትር ክፍል ያሳያል።",
+            )
+          : t(
+              "Zoom in and tap inside your plot, or enter GPS coordinates. The pin samples one 250 m cell.",
+              "Kaartaa guddiftii maasii kee tuqi yookaan GPS galchi. Tuqaan kun seelii 250 m tokko agarsiisa.",
+              "ካርታውን አጉልተው ማሳዎን ይንኩ ወይም የGPS መገኛ ያስገቡ። ምልክቱ አንድ የ250 ሜትር ክፍል ያሳያል።",
+            )}
       </p>
       <div
         ref={el}
@@ -152,44 +160,48 @@ export default function SoilMap({
           </span>
         ))}
       </div>
-      {failed && (
-        <p>
-          {t(
-            "Base map unavailable. Use coordinates.",
-            "Kaartaan hin banamne. GPS galchi.",
-            "ካርታው አልተከፈተም። GPS ይጠቀሙ።",
+      {!readOnly && (
+        <>
+          {failed && (
+            <p>
+              {t(
+                "Base map unavailable. Use coordinates.",
+                "Kaartaan hin banamne. GPS galchi.",
+                "ካርታው አልተከፈተም። GPS ይጠቀሙ።",
+              )}
+            </p>
           )}
-        </p>
+          <div className={s.fields}>
+            <label>
+              {t("Latitude", "Laatituudii", "ኬክሮስ")}
+              <input
+                type="number"
+                step="any"
+                value={lat}
+                placeholder="7.67000"
+                onChange={(e) => setLat(e.target.value)}
+              />
+            </label>
+            <label>
+              {t("Longitude", "Loongituudii", "ኬንትሮስ")}
+              <input
+                type="number"
+                step="any"
+                value={lng}
+                placeholder="36.83000"
+                onChange={(e) => setLng(e.target.value)}
+              />
+            </label>
+          </div>
+          <button
+            type="button"
+            disabled={!valid}
+            onClick={() => onPick({ lat: +lat, lng: +lng })}
+          >
+            {t("Use coordinates", "GPS fayyadami", "መገኛውን ተጠቀም")}
+          </button>
+        </>
       )}
-      <div className={s.fields}>
-        <label>
-          {t("Latitude", "Laatituudii", "ኬክሮስ")}
-          <input
-            type="number"
-            step="any"
-            value={lat}
-            placeholder="7.67000"
-            onChange={(e) => setLat(e.target.value)}
-          />
-        </label>
-        <label>
-          {t("Longitude", "Loongituudii", "ኬንትሮስ")}
-          <input
-            type="number"
-            step="any"
-            value={lng}
-            placeholder="36.83000"
-            onChange={(e) => setLng(e.target.value)}
-          />
-        </label>
-      </div>
-      <button
-        type="button"
-        disabled={!valid}
-        onClick={() => onPick({ lat: +lat, lng: +lng })}
-      >
-        {t("Use coordinates", "GPS fayyadami", "መገኛውን ተጠቀም")}
-      </button>
       {point && (
         <div className={s.tip} role="status">
           <b>

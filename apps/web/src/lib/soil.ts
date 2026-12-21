@@ -1,3 +1,4 @@
+import type { LandRecord, Plan, PlanningView } from "@gebere/shared";
 export const blank = {
   plot: "",
   district: "",
@@ -71,4 +72,60 @@ export function exportRecord(f: RecordFields, today: string) {
       })
       .join(","),
   ].join("\r\n");
+}
+
+export function savedSoilRows(plots: LandRecord[], plans: Plan[]) {
+  return plans.flatMap((plan) => {
+    const plot = plots.find((p) => p.id === plan.plotId);
+    if (
+      !plot ||
+      plot.areaHectares !== plan.area ||
+      !plan.soil ||
+      (plot.crop?.trim() &&
+        plot.crop.trim().toLowerCase() !== plan.crop.trim().toLowerCase())
+    )
+      return [];
+    const data = {
+      ...blank,
+      plot: plot.plotName,
+      district: plan.woreda,
+      crop: plan.crop,
+      area: String(plan.area),
+      ph: String(plan.soil.ph),
+      date: plan.soil.date,
+      lab: plan.soil.source,
+    };
+    const label = [plot.plotName, plan.year, plan.season, plan.crop].join(
+      " · ",
+    );
+    return (
+      plan.review?.items.map((item) => ({
+        plot,
+        expert: [
+          plan.review?.expert,
+          plan.review?.reference,
+          plan.review?.timing,
+          plan.review?.health,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        label: label + " · " + item.product,
+        data: {
+          ...data,
+          product: item.product,
+          rate: String(item.rate),
+          price: String(item.price),
+        },
+      })) ?? [{ label, data, plot, expert: "" }]
+    );
+  });
+}
+
+export async function loadSoilRecords(
+  land: Promise<LandRecord[]>,
+  planning: Promise<{ data?: PlanningView }>,
+) {
+  const [plots, result] = await Promise.all([land, planning]);
+  if (!result.data) throw new Error("Saved plans unavailable");
+  return { plots, rows: savedSoilRows(plots, result.data.plans) };
 }

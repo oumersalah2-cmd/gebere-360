@@ -45,3 +45,94 @@ it("calculates purchase gap, total and yield from explicit rates", () => {
 });
 it("exports safe quoted pilot data", () =>
   assert.match(exportRecord({ ...f, plot: "=1,2" }, day), /"'=1,2"/));
+
+import { savedSoilRows, loadSoilRecords } from "../lib/soil.ts";
+import { plotPoint } from "../lib/ethiosis.ts";
+const plot = {
+  id: "demo",
+  crop: "Maize",
+  plotName: "A-12",
+  areaHectares: 1.2281,
+  coordinates: [
+    { lat: 7.6695, lng: 36.8295 },
+    { lat: 7.6695, lng: 36.8305 },
+    { lat: 7.6705, lng: 36.8305 },
+    { lat: 7.6705, lng: 36.8295 },
+  ],
+};
+const plan = {
+  plotId: plot.id,
+  area: plot.areaHectares,
+  woreda: "Jimma",
+  season: "Meher",
+  year: 2026,
+  crop: "Maize",
+  soil: { date: day, source: "QA only", ph: 5.1 },
+};
+const reviewed = {
+  ...plan,
+  review: {
+    expert: "QA advisor",
+    reference: "test",
+    timing: "Test only",
+    health: "Example",
+    items: [{ product: "NPS", rate: 50, price: 40 }],
+  },
+};
+it("waits for both saved datasets and maps the reviewed rate to the same field", async () => {
+  let resolve;
+  const pending = new Promise((done) => {
+    resolve = done;
+  });
+  let loaded = false;
+  const result = loadSoilRecords(Promise.resolve([plot]), pending).then((x) => {
+    loaded = true;
+    return x;
+  });
+  await new Promise((done) => setImmediate(done));
+  assert.equal(loaded, false);
+  resolve({ data: { plans: [reviewed] } });
+  const { rows } = await result;
+  assert.equal(rows.length, 1);
+  const row = rows[0];
+  assert.deepEqual(plotPoint(row.plot.coordinates), { lat: 7.67, lng: 36.83 });
+  assert.match(row.expert, /QA advisor/);
+  assert.deepEqual(soilPlan({ ...row.data, map: "6.06" }, day), {
+    tested: true,
+    acid: true,
+    difference: -0.96,
+    kg: 61.405,
+    cost: 2456.2,
+    gap: null,
+    yieldPerHa: null,
+  });
+});
+it("does not treat failed requests as absent soil reviews", async () => {
+  await assert.rejects(
+    loadSoilRecords(Promise.resolve([plot]), Promise.resolve({})),
+    /unavailable/,
+  );
+  await assert.rejects(
+    loadSoilRecords(
+      Promise.reject(Error("offline")),
+      Promise.resolve({ data: { plans: [] } }),
+    ),
+    /offline/,
+  );
+});
+it("does not give unreviewed or mismatched plots an old rate", () => {
+  const [row] = savedSoilRows([plot], [plan]);
+  assert.equal(soilPlan(row.data, day).kg, null);
+  assert.equal(row.expert, "");
+  for (const patch of [
+    { area: 2 },
+    { plotId: "another" },
+    { crop: "Wheat" },
+    { soil: undefined },
+  ])
+    assert.equal(savedSoilRows([plot], [{ ...reviewed, ...patch }]).length, 0);
+  assert.equal(
+    savedSoilRows([plot], [reviewed, { ...reviewed, season: "Belg" }]).length,
+    2,
+  );
+});
