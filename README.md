@@ -15,6 +15,10 @@ Open [the web app](http://localhost:3001). To check both the web proxy and the A
 
 For a local demo login, enable `NEXT_PUBLIC_DEMO_MODE=true` in `apps/web/.env.local` without a database and restart the dev command. For real login and persistence, configure the app-specific [web settings](apps/web/.env.example) and [API settings](apps/api/.env.example) with your development PostgreSQL URL and a private random JWT_SECRET (32 bytes or more).
 
+## Crop diagnosis human review pilot
+
+Gebere Vision AI can send uncertain photo checks for private staff review with the user's permission. Authorized administrators access the review queue through Profile; signed-in farmers can refresh their case status, and guests keep a private review receipt. See the [vision reliability and review guide](docs/VISION_VERIFICATION.md) for the migration, privacy safeguards, and required staging tests.
+
 ## Input planning pilot
 
 Before using PostgreSQL, review pending migrations and run `npx prisma migrate deploy` from `apps/api` with the intended database configured. The planning tables use row-level security without public policies; use a trusted server-side database owner for Prisma. Never expose its credentials to the browser.

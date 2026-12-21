@@ -28,8 +28,32 @@ it('checks readiness once per active visit and never polls while idle', async t 
   prepare();
   prepare();
   assert.equal(calls,1);
+  await Promise.resolve();
   t.mock.timers.tick(300000);
   assert.equal(calls,1);
   prepare();
   assert.equal(calls,2);
+});
+
+
+it('deduplicates a pending readiness request and retries after a failure', async t => {
+  t.mock.timers.enable({apis:['Date'], now:1000});
+  let resolve;
+  let calls = 0;
+  const prepare = guestReadiness(() => {
+    calls++;
+    return new Promise(r => { resolve = r; });
+  });
+  prepare();
+  t.mock.timers.tick(300000);
+  prepare();
+  assert.equal(calls, 1);
+  resolve(new Response(null, {status:503}));
+  await Promise.resolve();
+  prepare();
+  assert.equal(calls, 2);
+  resolve(new Response());
+  await Promise.resolve();
+  prepare();
+  assert.equal(calls, 2);
 });

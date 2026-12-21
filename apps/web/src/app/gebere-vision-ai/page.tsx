@@ -27,8 +27,11 @@ import {
 import { preload } from "react-dom";
 import { regionsUrl, apiClient, DiagnosisHistoryItem, getAuthToken, prepareGuestDiagnosis } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
-import { EthiopiaRegionSummary, ZoneItem, DiagnosisResult, CropProtectionGuidanceResult } from "@gebere/shared";
+import { EthiopiaRegionSummary, ZoneItem, DiagnosisResult, CropProtectionGuidanceResult, PendingDiagnosisReview } from "@gebere/shared";
 import { translations } from "@/lib/i18n";
+import { createDiagnosisRequestTracker, mergeRecentChecks } from "@/lib/diagnosis-flow";
+import { useDiagnosisSessionScope } from "@/lib/use-session";
+import DiagnosisReviews, { ReviewSubmitted } from "@/components/DiagnosisReviews";
 
 interface SymptomExample {
   id: string;
@@ -71,6 +74,12 @@ const SYMPTOM_EXAMPLES: SymptomExample[] = [
 ];
 
 export default function GebereVisionAIPage() {
+  const scope = useDiagnosisSessionScope();
+  // Discard private UI state on logout or account changes, not token refresh.
+  return <DiagnosisPage key={scope} />;
+}
+
+function DiagnosisPage() {
   preload(regionsUrl, { as: "fetch", crossOrigin: "anonymous" });
   const copy = useCopy();
   const { language, addNotification } = useApp();
@@ -104,13 +113,25 @@ export default function GebereVisionAIPage() {
   const [cropProtectionGuidance, setCropProtectionGuidance] = useState<CropProtectionGuidanceResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [history, setHistory] = useState<DiagnosisHistoryItem[]>([]);
+  const [latestReview, setLatestReview] = useState<PendingDiagnosisReview | null>(null);
+  const [reviewEnabled, setReviewEnabled] = useState(false);
+  const diagnosisRequest = useRef(createDiagnosisRequestTracker());
+  const submitting = useRef(false);
+
+  const clearResult = () => {
+    diagnosisRequest.current.invalidate();
+    setDiagnosisResult(null);
+    setCropProtectionGuidance(null);
+  };
+
+  useEffect(() => () => { diagnosisRequest.current.invalidate(); }, []);
 
   useEffect(() => {
-    if (diagnosisResult) {
+    if (diagnosisResult || latestReview) {
       resultRef.current?.focus({ preventScroll: true });
       resultRef.current?.scrollIntoView({ block: "start" });
     }
-  }, [diagnosisResult]);
+  }, [diagnosisResult, latestReview]);
 
   // Location options and optional history load independently.
   useEffect(() => {
@@ -118,7 +139,7 @@ export default function GebereVisionAIPage() {
     apiClient.getRegions().then(list => { if (active) setRegions(list); }).catch(() => {});
     if (!getAuthToken()) prepareGuestDiagnosis();
     else apiClient.getDiagnosisHistory().then(list => {
-      if (active) setHistory(previous => previous.length ? previous : list);
+      if (active) setHistory(previous => mergeRecentChecks(previous, list));
     }).catch(() => {});
     return () => { active = false; };
   }, []);
@@ -177,7 +198,7 @@ export default function GebereVisionAIPage() {
   }, [cameraOpen, cameraReady]);
 
   const acceptPhoto = (dataUrl: string, name: string) => {
-    setDiagnosisResult(null);
+    clearResult();
     setUploadedImagePreview(dataUrl);
     setSelectedSample("");
     setIsCustomPhoto(true);
@@ -239,6 +260,7 @@ export default function GebereVisionAIPage() {
   };
 
   const processImageFile = (file: File, fromCamera = false) => {
+    preparePhoto();
     setUploadError(null);
     setErrorMessage(null);
 
@@ -310,7 +332,7 @@ export default function GebereVisionAIPage() {
     setPhotoName("");
     setErrorMessage(null);
     setUploadError(null);
-    setDiagnosisResult(null);
+    clearResult();
     setSelectedSample(sample.id);
     setSelectedCrop(sample.crop);
     setObservedSymptoms(sample.symptoms);
@@ -325,13 +347,15 @@ export default function GebereVisionAIPage() {
     setSelectedSample("");
     setErrorMessage(null);
     setUploadError(null);
-    setDiagnosisResult(null);
+    clearResult();
     setObservedSymptoms("");
   };
 
   const handleCropChange = (crop: string) => {
     if (crop === selectedCrop) return;
-    setDiagnosisResult(null);
+    // A photo being decoded for the previous crop must not arrive later.
+    closeCamera();
+    clearResult();
     setErrorMessage(null);
     setSelectedCrop(crop);
     if (selectedSample) {
@@ -360,11 +384,14 @@ export default function GebereVisionAIPage() {
   };
 
   const handleRunDiagnosis = async () => {
+    if (submitting.current) return;
     if (!isCustomPhoto && !observedSymptoms.trim()) {
       setUploadError("Describe the symptoms or upload a leaf photo first.");
       return;
     }
 
+    submitting.current = true;
+    const request = diagnosisRequest.current.start();
     setAnalyzing(true);
     setErrorMessage(null);
     setDiagnosisResult(null);
@@ -379,8 +406,14 @@ export default function GebereVisionAIPage() {
         zone: selectedZone || undefined,
         imageUrl: isCustomPhoto ? uploadedImagePreview : undefined,
         observedSymptoms,
+        reviewIfUncertain: isCustomPhoto && reviewEnabled,
       });
 
+      if (!diagnosisRequest.current.isCurrent(request)) return;
+      if (res?.status === 'pending_review') {
+        setLatestReview(res);
+        return;
+      }
       if (res) {
         const enrichedResult: DiagnosisResult = {
           ...res,
@@ -389,13 +422,15 @@ export default function GebereVisionAIPage() {
           imageUrl: uploadedImagePreview,
         };
         setDiagnosisResult(enrichedResult);
-        setHistory((prev) => [enrichedResult, ...prev.slice(0, 9)]);
+        setHistory(prev => mergeRecentChecks<DiagnosisHistoryItem>([{ ...enrichedResult, region: selectedRegion }], prev));
 
         // Fetch verified MoA-registered crop protection products matching this crop & disease
         if (enrichedResult.method === "image" && enrichedResult.status !== "healthy") {
           apiClient
             .getCropProtectionGuidance(enrichedResult.crop, enrichedResult.diseaseName)
-            .then((guidance) => setCropProtectionGuidance(guidance))
+            .then(guidance => {
+              if (diagnosisRequest.current.isCurrent(request)) setCropProtectionGuidance(guidance);
+            })
             .catch((err) => console.error("Error loading crop protection guidance:", err));
         }
 
@@ -410,11 +445,12 @@ export default function GebereVisionAIPage() {
         setErrorMessage("No result came back. Please try again.");
       }
     } catch (err: unknown) {
+      if (!diagnosisRequest.current.isCurrent(request)) return;
       console.error("Diagnosis error", err);
       setErrorMessage(err instanceof Error ? err.message : "Failed to complete AI diagnosis. Please check network connection.");
     } finally {
+      submitting.current = false;
       setAnalyzing(false);
-
     }
   };
 
@@ -542,7 +578,7 @@ export default function GebereVisionAIPage() {
                 <label className="text-xs font-bold text-gray-700">{copy("Region")}</label>
                 <select aria-label={copy("Region")}
                   value={selectedRegion}
-                  onChange={(e) => { setDiagnosisResult(null); setZones([]); setSelectedZone(""); setSelectedRegion(e.target.value); }}
+                  onChange={(e) => { clearResult(); setZones([]); setSelectedZone(""); setSelectedRegion(e.target.value); }}
                   className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3.5 py-2.5 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
                 >
                   {!regions.length && <option value={selectedRegion}>{copy(selectedRegion)}</option>}
@@ -558,7 +594,7 @@ export default function GebereVisionAIPage() {
                 <label className="text-xs font-bold text-gray-700">{copy("Zone")}</label>
                 <select aria-label={copy("Zone")}
                   value={selectedZone}
-                  onChange={(e) => { setDiagnosisResult(null); setSelectedZone(e.target.value); }}
+                  onChange={(e) => { clearResult(); setSelectedZone(e.target.value); }}
                   className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3.5 py-2.5 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
                 >
                   {!zones.length && <option value={selectedZone}>{copy(selectedZone || "No zone selected")}</option>}
@@ -577,15 +613,21 @@ export default function GebereVisionAIPage() {
               <label htmlFor="symptoms" className="text-xs font-bold text-gray-700">{copy(photoMode ? "Notes (optional)" : "Describe the symptoms")}</label>
               <textarea id="symptoms"
                 value={selectedSample ? copy(observedSymptoms) : observedSymptoms}
-                onChange={(e) => { setDiagnosisResult(null); setSelectedSample(""); setErrorMessage(null); setObservedSymptoms(e.target.value); }}
-                rows={2}
+                onChange={(e) => { clearResult(); setSelectedSample(""); setErrorMessage(null); setObservedSymptoms(e.target.value); }}
+                rows={2} maxLength={1500}
                 placeholder={copy("Describe visible pustules, leaf color changes, spots, or wilting...")}
                 className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl p-3 text-xs text-gray-900 focus:outline-none focus:border-[#2D6A4F] resize-none"
               ></textarea>
             </div>
 
             </>}
-            {isCustomPhoto && <p className="text-sm text-gray-600">{copy("Your photo, crop, location and notes may be sent to Google Gemini. Keep people and personal details out of the photo.")}</p>}
+            {isCustomPhoto && <div className="space-y-2">
+              <p className="text-sm text-gray-600">{copy("Your photo, crop, location and notes may be sent to Google Gemini. Keep people and personal details out of the photo.")}</p>
+              <label className="flex gap-2 rounded-xl border border-[#dbe4da] bg-[#f1f7ef] p-3 text-sm text-gray-800">
+                <input type="checkbox" className="mt-1 accent-[#2D6A4F]" checked={reviewEnabled} onChange={e=>setReviewEnabled(e.target.checked)}/>
+                <span>{copy("For this pilot, allow uncertain photo checks to be sent to an authorized administrator for private review. The private photo is removed after a decision or expiry cleanup, and will not be used for model training without separate permission.")}</span>
+              </label>
+            </div>}
             {/* Error Message Alert */}
             {errorMessage && (
               <div role="alert" className="bg-red-50 border border-red-200 rounded-2xl p-3 flex items-start gap-2.5 text-red-900 text-xs">
@@ -601,7 +643,7 @@ export default function GebereVisionAIPage() {
             <button
               type="button"
               onClick={handleRunDiagnosis}
-              disabled={analyzing || (photoMode ? !isCustomPhoto : !observedSymptoms.trim())}
+              disabled={analyzing || (photoMode ? !isCustomPhoto || !reviewEnabled : !observedSymptoms.trim())}
               className="w-full flex items-center justify-center gap-2 bg-[#2D6A4F] hover:bg-[#1B4332] text-white font-bold py-3.5 rounded-2xl text-sm transition-all shadow-md shadow-[#2D6A4F]/20 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {analyzing ? (
@@ -621,6 +663,7 @@ export default function GebereVisionAIPage() {
 
         {/* Right Column (5 cols): AI Diagnostic Result */}
         <div ref={resultRef} tabIndex={-1} aria-label={copy("Crop assessment")} className="lg:col-span-5 space-y-6 scroll-mt-20">
+          {latestReview && <ReviewSubmitted key={latestReview.id} review={latestReview}/>}
           {diagnosisResult ? (
             <div className="bg-white rounded-3xl shadow-md border border-[#E5DFD3] p-6 sm:p-7 space-y-5 animate-fade-in">
               
@@ -808,6 +851,8 @@ export default function GebereVisionAIPage() {
           )}
         </div>
       </div>
+
+      <DiagnosisReviews latest={latestReview}/>
 
       {/* Recent Diagnostic History */}
       {history && history.length > 0 && (

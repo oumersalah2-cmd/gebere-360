@@ -2,6 +2,7 @@
 import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { UserProfile } from "@gebere/shared";
 import { apiClient, apiRequest, setAuthToken, clearAuthSession, isDemoMode } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
@@ -167,6 +168,8 @@ export default function UserProfilePage() {
       </div>
 
       )}
+
+      {profile?.role === 'admin' && <Link href="/admin/diagnosis-reviews" className="block rounded-2xl border border-[#dbe4da] bg-white p-5 font-bold text-[#2D6A4F]">{copy('Crop diagnosis review queue')}</Link>}
 
       {/* Edit Form Card */}
       <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 sm:p-8">

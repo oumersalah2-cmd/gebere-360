@@ -183,7 +183,21 @@ export const openApiSpec = {
       patch: { tags: ['Marketplace'], summary: 'Seller updates inquiry status', responses: { '200': { description: 'Updated' } } },
     },
     '/crop-health/diagnose': {
-      post: { tags: ['CropHealth'], summary: 'Diagnose crop disease via Gebere Vision AI', responses: { '200': { description: 'Diagnosis result' } } },
+      post: { tags: ['CropHealth'], summary: 'Diagnose crop disease via Gebere Vision AI', responses: { '200': { description: 'Diagnosis result' }, '202': { description: 'Pending human review when reviewIfUncertain is true' } } },
+    },
+    '/crop-health/reviews/mine': {
+      get: { tags: ['CropHealth'], summary: 'List my human review cases', responses: { '200': { description: 'Case statuses; no photos' }, '401': { description: 'Sign-in required' } } },
+    },
+    '/crop-health/reviews/receipt': {
+      post: { tags: ['CropHealth'], summary: 'Look up a guest review with its private receipt', security: [], requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['receipt'], properties: { receipt: { type: 'string' } } } } } }, responses: { '200': { description: 'Review status' }, '404': { description: 'Unknown receipt' } } },
+    },
+    '/crop-health/reviews/admin': {
+      get: { tags: ['CropHealth'], summary: 'List pending review cases (admin only)', responses: { '200': { description: 'Queue without photos' }, '403': { description: 'Admin required' } } },
+    },
+    '/crop-health/reviews/admin/{id}': {
+      parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+      get: { tags: ['CropHealth'], summary: 'Inspect private review photo and notes (admin only)', responses: { '200': { description: 'Review detail' }, '403': { description: 'Admin required' } } },
+      patch: { tags: ['CropHealth'], summary: 'Approve a verified assessment or request a new photo (admin only)', responses: { '200': { description: 'Recorded decision' }, '403': { description: 'Admin required' }, '409': { description: 'Case already closed' } } },
     },
     '/crop-health/ask': {
       post: { tags: ['CropHealth'], summary: 'Ask general agricultural guidance question', responses: { '200': { description: 'Advisory answer' } } },

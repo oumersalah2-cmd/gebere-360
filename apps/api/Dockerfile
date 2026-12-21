@@ -14,6 +14,7 @@ RUN npm run build:api
 # Pin and integrity-check the CPU model. Never download weights during a diagnosis.
 RUN node -e "fetch('https://huggingface.co/onnx-community/mobilenet_v2_1.0_224-plant-disease-identification-ONNX/resolve/95110a1ffcc188d1b5a36524d52e303e40c2403d/onnx/model.onnx').then(async r=>{if(!r.ok)throw Error(r.status);require('fs').writeFileSync('/app/maize.onnx',Buffer.from(await r.arrayBuffer()))})" \
  && echo "c209f96f0a87a265b0ff6765c2e84d48038a7d8b8692d7629445b4513c344eb7  /app/maize.onnx" | sha256sum -c -
+RUN MAIZE_MODEL_PATH=/app/maize.onnx node --test apps/api/src/tests/maize-model.test.cjs
 
 FROM node:24-bookworm-slim AS runner
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates

@@ -553,6 +553,22 @@ describe('Gebere Vision AI - Backend API Integration Suite', () => {
       await request(app).post(url).send({ crop: 'Coffee', imageUrl: 'data:image/jpeg;base64,/9j/2Q==' }).expect(503);
     });
 
+    it('rejects invalid credentials before diagnosis and validates image encoding', async () => {
+      const url = '/api/v1/crop-health/diagnose';
+      const symptoms = { crop: 'Coffee', observedSymptoms: 'rust' };
+      await request(app).post(url).set('Authorization', 'Bearer invalid').send(symptoms).expect(401);
+      await request(app).post(url).send({ crop: 'Coffee', imageUrl: 'data:image/jpeg;base64,!!!!' }).expect(400);
+      await request(app).post(url).send({ crop: 'Coffee', imageUrl: 'data:image/jpeg;base64,AA' }).expect(400);
+      const guest = await request(app).post(url).send(symptoms).expect(200);
+      const owner = await request(app).post(url).set('Authorization', 'Bearer ' + userAToken).send(symptoms).expect(200);
+      const history = '/api/v1/crop-health/history';
+      const records = await request(app).get(history + '?limit=invalid').set('Authorization', 'Bearer ' + userAToken).expect(200);
+      assert.ok(records.body.data.some(row => row.id === owner.body.data.id));
+      assert.ok(!records.body.data.some(row => row.id === guest.body.data.id));
+      const other = await request(app).get(history).set('Authorization', 'Bearer ' + userBToken).expect(200);
+      assert.ok(!other.body.data.some(row => row.id === owner.body.data.id));
+    });
+
     it('GET /api/v1/crop-health/history returns recorded diagnostic logs', async () => {
       const history = '/api/v1/crop-health/history';
       await request(app).get(history).expect(401);
