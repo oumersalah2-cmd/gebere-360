@@ -1,0 +1,7 @@
+MoA-ATI, 2019. Topsoil nutrient and property map of Ethiopia at 250m resolution, Ministry of Agriculture, Addis Ababa, Ethiopia
+EthioSIS dataset 264, pHH2O_EthioSIS_0_20cm_v1. National predictions using 2012–2017 samples.
+https://ethionsis.moa.gov.et/catalogue/#/dataset/264
+https://ethionsis.moa.gov.et/geoserver/ows?service=WCS&request=GetCoverage&coverageid=geonode__ph&format=image%2Ftiff&version=2.0.1&compression=DEFLATE&tileWidth=512&tileHeight=512
+Source GeoTIFF SHA256 b1b0c758ad42d15408cd96a8ef8d8a3ceda8fdc73fd3997d94b0de7581eca9f7
+Gebere generated the overview and 512-pixel tiles with scripts/build-soil-map.py. Values are pH in water rounded to hundredths, zero represents missing data. No spatial interpolation for point values.
+The source is provided as-is. Validate local predictive accuracy before making recommendations. No endorsement by the Ministry is implied.

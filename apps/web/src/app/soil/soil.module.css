@@ -282,3 +282,60 @@
     break-inside: avoid;
   }
 }
+.lookup {
+  margin: 18px 0;
+}
+.canvas {
+  height: 300px;
+  isolation: isolate;
+  border-radius: 16px;
+  background: #e9efe4;
+  overflow: hidden;
+}
+.canvas :global(.leaflet-control) a {
+  display: inline-block;
+  min-height: 0;
+  padding: 0;
+  font-size: inherit;
+}
+.canvas :global(.leaflet-control-zoom) a {
+  display: block;
+  font-size: 20px;
+  text-decoration: none;
+}
+.lookup > button {
+  width: 100%;
+  margin: 10px 0;
+}
+.lookup small {
+  display: block;
+  color: #54675e;
+  font-size: 11px;
+  line-height: 1.5;
+  margin: 14px 0;
+}
+.key {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  font-size: 12px;
+}
+.key i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 4px;
+  border-radius: 3px;
+}
+.lookup strong {
+  font-size: 22px;
+}
+@media print {
+  .canvas,
+  .key,
+  .lookup > .fields {
+    display: none;
+  }
+}
