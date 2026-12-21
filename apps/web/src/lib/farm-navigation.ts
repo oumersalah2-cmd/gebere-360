@@ -1,4 +1,4 @@
-import { Calculator, Home, LayoutDashboard, Wallet, ShoppingBag, ScanLine, ShieldCheck, ChartNoAxesCombined, ClipboardList, TrendingUp, Sprout } from "lucide-react";
+import { FlaskConical, Calculator, Home, LayoutDashboard, Wallet, ShoppingBag, ScanLine, ShieldCheck, ChartNoAxesCombined, ClipboardList, TrendingUp, Sprout } from "lucide-react";
 import type { Language } from "./i18n";
 
 export function farmNavigation(language: Language) {
@@ -17,6 +17,11 @@ export function farmNavigation(language: Language) {
       name: language === "om" ? "Shakallii Lafaa" : language === "am" ? "የመሬት ስሌት" : "Land Calculator",
       href: "/land-calculator",
       icon: Calculator,
+    },
+    {
+      name: language === "om" ? "Gorsa biyyee" : language === "am" ? "የአፈር ምክር" : "Soil guide",
+      href: "/soil",
+      icon: FlaskConical,
     },
     {
       name: language === "om" ? "Karoora Galtee" : language === "am" ? "የግብዓት ዕቅድ" : "Input Planning",

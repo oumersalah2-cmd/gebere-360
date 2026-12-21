@@ -5,7 +5,7 @@ import { regionsUrl, apiClient } from "@/lib/api-client";
 import { useCopy } from "@/lib/use-copy";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight, ChevronDown, Globe, Map, ScanLine, Sprout, Store, Wallet } from "lucide-react";
+import { ArrowRight, ArrowUpRight, ChevronDown, Globe, Map, ScanLine, Sprout, FlaskConical } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { SUPPORTED_LANGUAGES, type Language } from "@/lib/i18n";
 import { useSession } from "@/lib/use-session";
@@ -27,10 +27,10 @@ export default function Home() {
       text: tr("Check a crop photo for signs of disease.", "Suuraa midhaanii irraa mallattoo dhukkubaa sakatta’i.", "በሰብል ፎቶ ላይ የበሽታ ምልክቶችን ይፈልጉ።") },
     { icon: Map, href: "/land-calculator", title: tr("Land calculator", "Safartuu lafaa", "የመሬት ስሌት"),
       text: tr("Map a plot and measure its area.", "Daangaa maasii kaasiitii bal’ina isaa safari.", "የማሳዎን ወሰን ይሳሉና ስፋቱን ይለኩ።") },
-    { icon: Wallet, href: "/finance", title: tr("Farm finances", "Faayinaansii qonnaa", "የእርሻ ፋይናንስ"),
-      text: tr("Track costs and see your profit in birr.", "Baasii hordofiitii bu’aa kee birriin ilaali.", "ወጪዎን ይከታተሉ፣ ትርፍዎን በብር ይመልከቱ።") },
-    { icon: Store, href: "/marketplace", title: market,
-      text: tr("List your harvest and find buyers.", "Oomisha kee dhiyeessiitii bittoota barbaadi.", "ምርትዎን ያቅርቡና ገዢዎችን ያግኙ።") },
+    { icon: FlaskConical, href: "/soil", title: tr("Soil & input guide","Gorsa biyyee fi galtee","የአፈርና የግብዓት መመሪያ"),
+      text: tr("Check a soil test and calculate what to buy.","Qorannoo biyyee ilaalii hamma bittu shallagi.","የአፈር ምርመራ ይመልከቱ፣ የግዢ መጠን ያስሉ።") },
+    { icon: Sprout, href: "/planning", title: tr("Input planning","Karoora galtee","የግብዓት ዕቅድ"),
+      text: tr("Plan supplies for each field and season.","Galtee maasii fi waqtii hundaaf karoorfadhu.","ለእያንዳንዱ ማሳና ወቅት ግብዓት ያቅዱ።") },
   ];
   return (
     <div className={styles.home}>
@@ -54,10 +54,10 @@ export default function Home() {
           <Image className={styles.art} src="/images/ethiopian_farmer_terrace.jpg" alt="" fill priority sizes="100vw"/>
           <div className={styles.copy}>
             <div className={styles.label}><span/>{tr("Built for Ethiopian farmers","Qonnaan bultoota Itoophiyaaf","ለኢትዮጵያ አርሶ አደሮች")}</div>
-            <h1>{tr("Know your farm.","Maasii kee beeki.","ማሳዎን ይወቁ።")}<br/><em>{tr("Grow with purpose.","Ogummaan qoti.","በጥበብ ያምርቱ።")}</em></h1>
-            <p>{tr("Measure your land, check a crop photo and follow every birr from planting to harvest.","Sanyii facaasuu irraa hanga gabaatti maasii kee bulchi, fayyaa midhaanii sakatta’i, bu’aa kees bakka tokkotti hordofi.","ከዘር እስከ ገበያ ማሳዎን ያስተዳድሩ፣ የሰብልዎን ጤና ይመርምሩ፣ ትርፍዎንም በአንድ ቦታ ይከታተሉ።")}</p>
+            <h1>{tr("Know your soil.","Biyyee kee beeki.","አፈርዎን ይወቁ።")}<br/><em>{tr("Plan your harvest.","Oomisha kee karoorfadhu.","ምርትዎን ያቅዱ።")}</em></h1>
+            <p>{tr("Use your plot’s soil test to plan input purchases, check a sick leaf and track costs through harvest.","Qorannoo biyyee maasii keetiin bittaa galtee karoorfadhu, baala dhukkubsate sakatta’i, baasii hanga oomishaatti hordofi.","በማሳዎ የአፈር ምርመራ የግብዓት ግዢ ያቅዱ፣ የታመመ ቅጠል ይመርምሩ፣ እስከ ምርት ወጪን ይከታተሉ።")}</p>
             <div className={styles.actions}>
-              <Link href={signedIn ? "/dashboard" : "/auth/register"}>{signedIn ? dashboard : tr("Get started","Jalqabi","ይጀምሩ")}<ArrowRight size={18}/></Link>
+              <Link href="/soil">{tr("Check my soil","Biyyee koo ilaali","አፈሬን ልመርምር")}<ArrowRight size={18}/></Link>
               <Link href="/gebere-vision-ai"><ScanLine size={19}/>{tr("Scan a crop","Midhaan sakatta’i","ሰብል ይቃኙ")}</Link>
             </div>
           </div>
@@ -75,6 +75,7 @@ export default function Home() {
       </main>
       <footer className={styles.footer}>
         <Link href="/" className={styles.brand}><Sprout size={26}/>Gebere <span>360</span></Link>
+        <Link href="/finance">{tr("Finances","Faayinaansii","ፋይናንስ")}</Link>
         <Link href="/farms">{tr("My farm", "Maasii koo", "ማሳዬ")}</Link>
         <Link href="/crops">{tr("Crops", "Midhaan", "ሰብሎች")}</Link>
         <Link href="/profit-calculator">{tr("Profit calculator", "Herrega bu’aa", "የትርፍ ስሌት")}</Link>

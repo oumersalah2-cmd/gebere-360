@@ -5,7 +5,7 @@ import { existsSync } from 'node:fs';
 import { farmNavigation } from '../lib/farm-navigation.ts';
 
 describe('Farm navigation', () => {
-  const routes = ['/dashboard', '/farms', '/land-calculator', '/planning', '/crops',
+  const routes = ['/dashboard', '/farms', '/land-calculator', '/soil', '/planning', '/crops',
     '/gebere-vision-ai', '/crop-protection', '/finance', '/expenses', '/marketplace', '/profit-calculator'];
   for (const [language, dashboard] of Object.entries({ en: 'Dashboard', om: 'Daashboordii', am: 'ዳሽቦርድ' })) {
     it('links each tool once and uses localized labels in ' + language, () => {

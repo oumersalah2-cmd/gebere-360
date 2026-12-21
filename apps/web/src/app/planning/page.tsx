@@ -343,6 +343,9 @@ export default function Planning() {
         </h1>
         <p>{copy("Choose a plot to review recommendations and request supplies.")}</p>
       </header>
+      <Link href="/soil" className="inline-flex items-center font-semibold underline underline-offset-4">
+        {{en:"Check soil and purchase quantities without signing in",om:"Osoo hin seenin biyyee fi hamma bittaa ilaali",am:"ሳይገቡ አፈርና የግዢ መጠን ያረጋግጡ"}[language]} →
+      </Link>
       <p role="status">{copy(message)}</p>
       {view && (
         <fieldset disabled={busy}>
