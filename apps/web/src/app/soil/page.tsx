@@ -2,7 +2,7 @@
 import { useDiagnosisSessionScope } from "@/lib/use-session";
 import { apiClient, apiRequest } from "@/lib/api-client";
 import type { PlanningView, LandRecord } from "@gebere/shared";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import {
   FlaskConical,
@@ -16,6 +16,7 @@ import { useApp } from "@/context/AppContext";
 import {
   blank,
   loadSoilRecords,
+  plotWorksheet,
   soilPlan,
   exportRecord,
   type RecordFields,
@@ -108,6 +109,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
   const [loadState, setLoadState] = useState<"loading" | "ready" | "failed">(
     "loading",
   );
+  const interacted = useRef(false);
   const [attempt, retry] = useState(0);
   useEffect(() => {
     if (!signedIn) return;
@@ -120,6 +122,21 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
         if (!active) return;
         records(plots);
         setSaved(rows);
+        const linkedId = new URLSearchParams(window.location.search).get(
+          "plot",
+        );
+        const linked = plots.find((item) => item.id === linkedId);
+        if (linked && !interacted.current) {
+          const polygon = linked.coordinates ?? [];
+          const entry = plotWorksheet(linked, rows);
+          choose(
+            plotPoint(polygon),
+            polygon,
+            entry.data,
+            entry.expert,
+            linked.id,
+          );
+        }
         setLoadState("ready");
       })
       .catch(() => {
@@ -229,7 +246,15 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   return (
-    <div className={s.root}>
+    <div
+      className={s.root}
+      onChangeCapture={() => {
+        interacted.current = true;
+      }}
+      onClickCapture={() => {
+        interacted.current = true;
+      }}
+    >
       <div className={s.hero}>
         <div>
           <small>
@@ -292,6 +317,27 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
             : t("Try an example", "Fakkeenya ilaali", "ምሳሌ ይሞክሩ")}
         </button>
       </div>
+      <nav
+        className={s.jumps}
+        aria-label={t("Soil guide", "Gorsa biyyee", "የአፈር መመሪያ")}
+      >
+        <a href="#soil-map">
+          <MapPinned size={17} />
+          {t("Plot & map", "Maasii fi kaartaa", "ማሳና ካርታ")}
+        </a>
+        <a href="#soil-test">
+          <FlaskConical size={17} />
+          {t("Soil test", "Qorannoo biyyee", "የአፈር ምርመራ")}
+        </a>
+        <a href="#purchase">
+          <ShoppingBasket size={17} />
+          {t("Purchase check", "Sakatta’iinsa bittaa", "የግዢ ማረጋገጫ")}
+        </a>
+        <a href="#summary">
+          <Sprout size={17} />
+          {t("Summary", "Cuunfaa", "ማጠቃለያ")}
+        </a>
+      </nav>
       {example && (
         <p className={s.notice}>
           {sample} ·{" "}
@@ -309,9 +355,9 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
         }}
       >
         <div className={s.steps}>
-          <section>
+          <section id="soil-map">
             <h2>
-              <MapPinned />1 ·{" "}
+              <span>1</span>{" "}
               {t("Plot & soil map", "Maasii fi kaartaa biyyee", "ማሳና የአፈር ካርታ")}
             </h2>
             {signedIn && !example && loadState === "loading" && (
@@ -377,20 +423,12 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
                     )
                       return;
                     const polygon = plot.coordinates ?? [];
-                    const plans = saved.filter(
-                      (row) => row.plot.id === plot.id,
-                    );
-                    const row = plans.length === 1 ? plans[0] : null;
+                    const entry = plotWorksheet(plot, saved);
                     choose(
                       plotPoint(polygon),
                       polygon,
-                      row?.data ?? {
-                        ...blank,
-                        plot: plot.plotName,
-                        crop: plot.crop ?? "",
-                        area: String(plot.areaHectares),
-                      },
-                      row?.expert,
+                      entry.data,
+                      entry.expert,
                       plot.id,
                     );
                   }}
@@ -496,10 +534,9 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
               readOnly={example}
             />
           </section>
-          <section>
+          <section id="soil-test">
             <h2>
-              <FlaskConical />2 ·{" "}
-              {t("Plot test", "Qorannoo maasii", "የማሳ ምርመራ")}
+              <span>2</span> {t("Plot test", "Qorannoo maasii", "የማሳ ምርመራ")}
             </h2>
             <div className={s.fields}>
               {field(
@@ -536,9 +573,9 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
               </p>
             )}
           </section>
-          <section>
+          <section id="purchase">
             <h2>
-              <ShoppingBasket />3 ·{" "}
+              <span>3</span>{" "}
               {t("Purchase check", "Sakatta’iinsa bittaa", "የግዢ ማረጋገጫ")}
             </h2>
             <p>
@@ -604,7 +641,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
             </details>
           </section>
         </div>
-        <aside>
+        <aside id="summary">
           <h2>
             {example
               ? sample
@@ -620,22 +657,44 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
                 "የማሳውን መረጃ ያስገቡ።",
               )}
           </p>
-          <div className={s.meter}>
-            <strong>
-              {r.tested
-                ? "pH " + f.ph
-                : f.map
-                  ? t("Map pH", "pH kaartaa", "የካርታ pH") + " " + f.map
-                  : "pH —"}
-            </strong>
+          <figure className={s.phChart}>
+            <figcaption>{t("Soil pH", "pH biyyee", "የአፈር pH")}</figcaption>
+            {[
+              [t("Map estimate", "Tilmaama kaartaa", "የካርታ ግምት"), f.map],
+              [
+                t("Plot test", "Qorannoo maasii", "የማሳ ምርመራ"),
+                r.tested ? f.ph : "",
+              ],
+            ].map(([name, value]) => (
+              <div key={name}>
+                <span>{name}</span>
+                <b>{value || "—"}</b>
+                <i aria-hidden="true">
+                  {value && (
+                    <u style={{ left: (Number(value) / 14) * 100 + "%" }} />
+                  )}
+                </i>
+              </div>
+            ))}
+            <div className={s.scale} aria-hidden="true">
+              <span>0</span>
+              <span>7</span>
+              <span>14</span>
+            </div>
             {r.difference !== null && (
-              <span>
-                {t("vs map", "kaartaa irraa", "ከካርታው")}{" "}
-                {r.difference > 0 ? "+" : ""}
-                {r.difference}
-              </span>
+              <p>
+                {t(
+                  "Test minus map",
+                  "Garaagarummaa qorannoo fi kaartaa",
+                  "የምርመራና የካርታ ልዩነት",
+                )}{" "}
+                <b>
+                  {r.difference > 0 ? "+" : ""}
+                  {r.difference} pH
+                </b>
+              </p>
             )}
-          </div>
+          </figure>
           <p role="status" className={r.acid ? s.notice : s.tip}>
             {advice}
           </p>

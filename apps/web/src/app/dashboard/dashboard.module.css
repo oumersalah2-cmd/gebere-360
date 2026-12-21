@@ -1,0 +1,208 @@
+.root {
+  max-width: 1140px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  color: #133d32;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.hero {
+  color: white;
+  background:
+    linear-gradient(95deg, #0c392ff7 5%, #103f34df 38%, #103f3420 95%),
+    url(/images/ethiopian_farmer_terrace.jpg) center 38% / cover;
+  padding: clamp(20px, 3.4vw, 38px);
+  border-radius: 22px;
+}
+.hero small,
+.hero a,
+.tools a,
+.metrics a div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+}
+.hero small {
+  color: #d3efad;
+  letter-spacing: 0.08em;
+  margin-bottom: 14px;
+}
+.root .hero h1 {
+  color: white;
+}
+.hero p {
+  color: #f3f8ef;
+  width: min(95%, 420px);
+}
+.hero a {
+  width: fit-content;
+  background: #def5ba;
+  color: #153f2e;
+  padding: 12px 18px;
+  border-radius: 12px;
+  margin-top: 22px;
+  font-size: 14px;
+}
+.metrics,
+.tools,
+.panels {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.metrics {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.metrics a,
+.panels section {
+  min-width: 0;
+  border: 1px solid #dbe7e1;
+  border-radius: 18px;
+  padding: clamp(15px, 2vw, 24px);
+  background: white;
+  box-shadow: 0 4px 16px #153e3007;
+}
+.metrics a div {
+  color: #496358;
+  font-size: 14px;
+}
+.metrics svg {
+  color: #197755;
+  flex-shrink: 0;
+}
+.metrics a:nth-child(2) svg {
+  color: #a16020;
+}
+.metrics a:nth-child(3) svg {
+  color: #176e94;
+}
+.metrics strong {
+  display: block;
+  font-size: clamp(21px, 2vw, 28px);
+  margin-top: 12px;
+  letter-spacing: -0.03em;
+}
+.metrics small,
+.metrics p,
+.plots p {
+  font-size: 13px;
+  color: #50665c;
+  font-weight: 500;
+  letter-spacing: normal;
+}
+.panels {
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: start;
+}
+.panels section:only-child {
+  grid-column: 1/-1;
+}
+.panels h2 {
+  font-size: 21px;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+  margin-bottom: 12px;
+}
+.tools {
+  gap: 10px;
+}
+.tools a {
+  font-size: 14px;
+  padding: 14px 10px;
+  background: #f3f8f5;
+  border-radius: 14px;
+  min-width: 0;
+}
+.tools svg {
+  flex: none;
+}
+.tools svg:first-child {
+  border-radius: 12px;
+  background: #dcefe4;
+  color: #126349;
+  padding: 9px;
+}
+.tools a:nth-child(3n + 2) svg:first-child {
+  background: #def0fa;
+  color: #176389;
+}
+.tools a:nth-child(3n) svg:first-child {
+  background: #fff0d5;
+  color: #93520d;
+}
+.tools svg:last-child {
+  margin-left: auto;
+}
+.plots a,
+.plots div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px;
+  flex-wrap: wrap;
+  padding: 14px 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.plots i {
+  width: 100%;
+  height: 9px;
+  background: #ecf2ef;
+  border-radius: 8px;
+}
+.plots u {
+  display: block;
+  height: 100%;
+  background: #13825d;
+  border-radius: inherit;
+}
+.plots a:nth-of-type(even) u {
+  background: #176e94;
+}
+.plots div {
+  border-top: 1px solid #dce7e2;
+  padding-bottom: 0;
+  margin-top: 6px;
+}
+.root a:hover {
+  box-shadow: 0 4px 12px #13563715;
+  outline: 1px solid #7da994;
+}
+.root a:focus-visible {
+  outline: 3px solid #b48524;
+  outline-offset: 3px;
+}
+@media (max-width: 1100px) {
+  .panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 600px) {
+  .tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .metrics {
+    gap: 9px;
+  }
+  .metrics a {
+    padding: 12px;
+  }
+  .metrics a div {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .hero {
+    background-image:
+      linear-gradient(90deg, #0c392ff0, #103f349e),
+      url(/images/ethiopian_farmer_terrace.jpg);
+  }
+  .tools a {
+    padding: 9px 12px;
+  }
+}

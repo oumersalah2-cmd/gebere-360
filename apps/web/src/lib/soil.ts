@@ -129,3 +129,22 @@ export async function loadSoilRecords(
   if (!result.data) throw new Error("Saved plans unavailable");
   return { plots, rows: savedSoilRows(plots, result.data.plans) };
 }
+
+// A plot can have several seasons or products. Never pick a rate by row order.
+export function plotWorksheet(
+  plot: LandRecord,
+  rows: { plot: LandRecord; data: RecordFields; expert: string }[],
+) {
+  const matching = rows.filter((row) => row.plot.id === plot.id);
+  if (matching.length === 1)
+    return { data: matching[0].data, expert: matching[0].expert };
+  return {
+    data: {
+      ...blank,
+      plot: plot.plotName,
+      crop: plot.crop ?? "",
+      area: String(plot.areaHectares),
+    },
+    expert: "",
+  };
+}

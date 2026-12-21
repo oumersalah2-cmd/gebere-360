@@ -136,3 +136,22 @@ it("does not give unreviewed or mismatched plots an old rate", () => {
     2,
   );
 });
+
+it("opens a dashboard plot without guessing between products or other plots", async () => {
+  const { plotWorksheet } = await import("../lib/soil.ts");
+  const plot = { id: "a", plotName: "East", areaHectares: 2, crop: "Teff" };
+  const row = {
+    plot,
+    expert: "QA",
+    data: { ...blank, rate: "5", product: "test" },
+  };
+  assert.equal(plotWorksheet(plot, [row]).data.rate, "5");
+  const choices = plotWorksheet(plot, [
+    row,
+    { ...row, data: { ...row.data, product: "lime" } },
+  ]);
+  assert.equal(choices.data.rate, "");
+  assert.equal(choices.data.area, "2");
+  assert.equal(choices.expert, "");
+  assert.equal(plotWorksheet({ ...plot, id: "b" }, [row]).data.product, "");
+});
