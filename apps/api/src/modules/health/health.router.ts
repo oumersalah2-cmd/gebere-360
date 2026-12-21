@@ -27,6 +27,7 @@ healthRouter.get('/', async (req: Request, res: Response) => {
     status: dbOk ? 'healthy' : 'degraded',
     service: 'gebere-vision-api',
     version: '1.0.0',
+    planningPilot: true,
     uptime: process.uptime(),
     timestamp: new Date().toISOString(),
     environment: config.nodeEnv,

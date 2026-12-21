@@ -1,4 +1,5 @@
 
+import {Counter, Report, usePilotText} from './pilot';
 import { useCopy } from "@/lib/use-copy";
 import { useEffect, useRef, useState } from 'react';
 import { districtKey, type Demand, type PlanningView } from '@gebere/shared';
@@ -91,6 +92,7 @@ function download(rows: Demand[]) {
 }
 export function Operations({ view, submit }: { view: PlanningView; submit: Submit }) {
   const copy = useCopy();
+  const t=usePilotText();
   const [filter, setFilter] = useState('');
   const rows = (view.demand ?? []).filter((row) =>
     districtKey(row).includes(filter.toLowerCase().trim()),
@@ -106,6 +108,7 @@ export function Operations({ view, submit }: { view: PlanningView; submit: Submi
       )}
       {!reviewing && (
         <>
+          {view.pilot && <Report data={view.pilot}/>}
           <h2>{copy("Input orders")}</h2>
           {view.requests?.map((order) => {
             const decide = (status: string) => {
@@ -126,14 +129,15 @@ export function Operations({ view, submit }: { view: PlanningView; submit: Submi
                 </p>
                 <p>{order.lines.map((line) => line.product + ' ' + line.kg + ' kg').join(' · ')}</p>
                 <section>
-                  {!order.status && <button onClick={() => decide('approved')}>{copy("Approve")}</button>}
-                  {order.status === 'approved' && (
+                  {!order.status && (!order.soil || !!order.review) && <button onClick={() => decide('approved')}>{copy("Approve")}</button>}
+                  {!view.supportsPilot && order.status === 'approved' && (
                     <button onClick={() => decide('fulfilled')}>{copy("Fulfill & deduct stock")}</button>
                   )}
                   {(!order.status || order.status === 'approved') && (
                     <button onClick={() => decide('rejected')}>{copy("Reject")}</button>
                   )}
                 </section>
+                {view.supportsPilot && <Counter plan={order} submit={submit}/>}
               </article>
             );
           })}
@@ -269,6 +273,7 @@ export function Operations({ view, submit }: { view: PlanningView; submit: Submi
                 <p>
                   {copy(plan.region)} / {plan.zone} · {plan.area} {copy("ha · Previous:")} {plan.previous}
                 </p>
+                {plan.soil && plan.soil.ph < 5.5 && <strong>{t('Check lime need against the test and local guidance.','Qorannoo fi qajeelfama naannootiin barbaachisummaa nooraa mirkaneessi.','በምርመራና በአካባቢው መመሪያ የኖራ ፍላጎትን ያረጋግጡ።')}</strong>}
                 {Object.entries(plan.soil ?? {}).map(([key, value]) => (
                   <p key={key}>
                     {key}: {value}
@@ -309,7 +314,7 @@ export function Operations({ view, submit }: { view: PlanningView; submit: Submi
                       ),
                     )}
                   </section>
-                  <Lines review lines={plan.review?.items} />
+                  <Lines pilot={view.supportsPilot} review lines={plan.review?.items} />
                   <button>{copy("Publish verified advice")}</button>
                 </form>
               </details>

@@ -35,9 +35,11 @@ export function Field({
 export function Lines({
   lines,
   review = false,
+  pilot = false,
 }: {
   lines?: Plan['lines'] | NonNullable<Plan['review']>['items'];
   review?: boolean;
+  pilot?: boolean;
 }) {
   const copy = useCopy();
   const [keys, setKeys] = useState((lines ?? [null]).map((_, index) => index));
@@ -52,7 +54,7 @@ export function Lines({
               <label>
                 {translate('Input')}
                 <select name="kind" defaultValue={item?.kind}>
-                  {['Seed', 'Fertilizer', 'Other'].map((kind) => (
+                  {['Seed', 'Fertilizer', ...(pilot ? ['Lime'] : []), 'Other'].map((kind) => (
                     <option key={kind} value={kind}>
                       {translate(kind)}
                     </option>

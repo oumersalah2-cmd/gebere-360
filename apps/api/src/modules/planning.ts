@@ -10,6 +10,9 @@ import {
   reviewSchema,
   districtKey,
   summarize,
+  harvestSchema,
+  receiptSchema,
+  pilotReport,
 } from '@gebere/shared';
 import { inMemoryStore, isUsingPrisma, prisma } from '../lib/db';
 import { requireAuth } from '../middleware/auth';
@@ -34,24 +37,36 @@ const actionSchema = z.discriminatedUnion('action', [
     id: z.string(),
     revision: z.string(),
   }),
+  z.object({
+    action: z.literal('harvest'),
+    id: z.string(),
+    revision: z.string(),
+    harvest: harvestSchema,
+  }),
   z.object({ action: z.literal('stock'), stock: stockSchema, expected: z.number().optional() }),
   z.object({ action: z.literal('review'), review: reviewSchema }),
   z.object({
     action: z.literal('decide'),
     id: z.string(),
     revision: z.string(),
+    receipt: receiptSchema.optional(),
     status: z.enum(['approved', 'rejected', 'fulfilled']),
   }),
 ]);
 type Decision = Extract<z.infer<typeof actionSchema>, { action: 'decide' }>;
-async function decide(input: Decision) {
+async function decide(input: Decision, recordedBy: string) {
   const run = async (database?: Prisma.TransactionClient) => {
     const plan = database
       ? ((await database.inputPlan.findUnique({ where: { id: input.id } }))?.data as
-          Plan | undefined)
+          | Plan
+          | undefined)
       : plans.get(input.id);
     if (
       !plan?.confirmed ||
+      plan.harvest ||
+      (input.status === 'approved' && plan.soil && !plan.review) ||
+      (input.status === 'fulfilled' &&
+        (!input.receipt || (plan.soil && input.receipt.date < plan.soil.date))) ||
       plan.revision !== input.revision ||
       (input.status === 'fulfilled'
         ? plan.status !== 'approved'
@@ -66,7 +81,8 @@ async function decide(input: Decision) {
           changes.get(id) ??
           (database
             ? ((await database.districtStock.findUnique({ where: { id } }))?.data as
-                Stock | undefined)
+                | Stock
+                | undefined)
             : stocks.get(id));
         if (!row || row.stock + 1e-9 < line.kg)
           throw new BadRequestError('Insufficient allocation for ' + line.product);
@@ -77,7 +93,16 @@ async function decide(input: Decision) {
       ? await database.landRecord.findUnique({ where: { id: plan.plotId } })
       : inMemoryStore.landRecords.get(plan.plotId);
     if (!owner) throw new NotFoundError('Plot no longer exists');
-    const data = { ...plan, status: input.status, revision: randomUUID() };
+    if (input.status !== 'rejected' && owner.areaHectares !== plan.area)
+      throw new BadRequestError('Plot area changed. Reject and revise the order.');
+    const data = {
+      ...plan,
+      ...(input.status === 'fulfilled' && input.receipt
+        ? { receipt: { ...input.receipt, recordedBy } }
+        : {}),
+      status: input.status,
+      revision: randomUUID(),
+    };
     const notice = {
       id: randomUUID(),
       userId: owner.userId,
@@ -151,7 +176,7 @@ async function handle(req: Request, res: Response, next: NextFunction) {
       const input = result.data;
       if (input.action === 'decide') {
         if (!admin) throw new ForbiddenError('Administrator required');
-        await decide(input);
+        await decide(input, user.id);
       } else if (input.action === 'stock') {
         if (!admin) throw new ForbiddenError('Administrator required');
         const data = input.stock,
@@ -193,7 +218,12 @@ async function handle(req: Request, res: Response, next: NextFunction) {
             : await owned(input.action === 'save' ? input.plan.plotId : (current?.plotId ?? ''));
         const conflict = new BadRequestError('Plan changed. Refresh before editing.');
         if (current?.revision !== revision) throw conflict;
-        if (current?.status === 'fulfilled' || current?.status === 'approved')
+        if (current?.harvest && input.action !== 'harvest')
+          throw new BadRequestError('Harvest recorded. This season is closed.');
+        if (
+          input.action !== 'harvest' &&
+          (current?.status === 'fulfilled' || current?.status === 'approved')
+        )
           throw new BadRequestError('Approved and fulfilled orders are locked.');
         const where = { id, data: { path: ['revision'], equals: revision } };
         if (input.action === 'cancel') {
@@ -202,9 +232,31 @@ async function handle(req: Request, res: Response, next: NextFunction) {
           } else plans.delete(id);
         } else {
           let data: Plan;
-          if (input.action === 'review') {
+          if (input.action === 'harvest') {
+            const h = input.harvest;
+            if (
+              !current ||
+              current.area <= 0 ||
+              current.area !== plot.areaHectares ||
+              (current.confirmed &&
+                current.status !== 'fulfilled' &&
+                current.status !== 'rejected') ||
+              (h.group === 'advised' && !current.review) ||
+              (h.group === 'control' && current.review) ||
+              (current.harvest && current.harvest.group !== h.group) ||
+              Number(h.date.slice(0, 4)) < current.year ||
+              h.date < (current.receipt?.date ?? current.soil?.date ?? '')
+            )
+              throw new BadRequestError('Check season, group, plot area and outstanding orders.');
+            data = { ...current, harvest: h, revision: randomUUID() };
+          } else if (input.action === 'review') {
             if (!current?.soil) throw new BadRequestError('Soil test required');
-            data = { ...current, review: input.review, revision: randomUUID() };
+            data = {
+              ...current,
+              review: input.review,
+              reviewedBy: user.id,
+              revision: randomUUID(),
+            };
           } else {
             data = {
               ...input.plan,
@@ -212,8 +264,10 @@ async function handle(req: Request, res: Response, next: NextFunction) {
               id,
               revision: randomUUID(),
             };
-            if (current?.review && isDeepStrictEqual(context(current), context(data)))
+            if (current?.review && isDeepStrictEqual(context(current), context(data))) {
               data.review = current.review;
+              if (current.reviewedBy) data.reviewedBy = current.reviewedBy;
+            }
           }
           if (isUsingPrisma) {
             if (!current)
@@ -259,23 +313,29 @@ async function handle(req: Request, res: Response, next: NextFunction) {
       success: true,
       data: {
         demo,
+        supportsPilot: true,
         services: services(),
         plans: records.filter((plan) => !own || own.has(plan.plotId)),
         ...(advisor
           ? {
               queue: records
                 .filter(
-                  (plan) => plan.soil && plan.status !== 'approved' && plan.status !== 'fulfilled',
+                  (plan) =>
+                    plan.soil &&
+                    !plan.harvest &&
+                    plan.status !== 'approved' &&
+                    plan.status !== 'fulfilled',
                 )
-                .map((plan) => ({ ...plan, lines: [] })),
+                .map(({ receipt, ...plan }) => ({ ...plan, lines: [] })),
             }
           : {}),
         ...(admin
           ? {
+              pilot: pilotReport(records),
               demand: summarize(records, inventory),
               requests: records
                 .filter((plan) => plan.confirmed)
-                .map(({ soil, review, ...plan }) => plan),
+                .map(({ harvest, ...plan }) => plan),
             }
           : {}),
       },

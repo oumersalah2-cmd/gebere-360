@@ -13,3 +13,6 @@
 .root summary,.root a {cursor:pointer;color:#247052;font-weight:650}
 .root fieldset {min-width:0}
 .root fieldset:disabled {opacity:.65}
+.practice {margin:16px 0;padding:16px 20px;background:#f3f8ef;border:1px solid #caddcd;border-radius:14px}
+.practice output {display:block;padding:14px;background:#164633;color:white;border-radius:12px;font-variant-numeric:tabular-nums}
+.root summary:focus-visible,.root button:focus-visible {outline:3px solid #a87916;outline-offset:3px}

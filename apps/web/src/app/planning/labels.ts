@@ -24,6 +24,7 @@ const labels: Record<string, [string, string]> = {
   Input: ['ግብዓት', 'Galtee'],
   Seed: ['ዘር', 'Sanyii'],
   Fertilizer: ['ማዳበሪያ', 'Xaa’oo'],
+  Lime: ['ኖራ', 'Nooraa'],
   Other: ['ሌላ', 'Kan biraa'],
   'Product / variety': ['ምርት / ዝርያ', 'Oomisha / gosa'],
   'Total kg': ['ጠቅላላ ኪ.ግ', 'Ida’ama kg'],

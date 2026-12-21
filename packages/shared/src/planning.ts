@@ -15,7 +15,7 @@ const district = z.object({
   crop: label,
 });
 const line = z.object({
-  kind: z.enum(['Seed', 'Fertilizer', 'Other']),
+  kind: z.enum(['Seed', 'Fertilizer', 'Lime', 'Other']),
   product: label,
   kg: amount.positive(),
 });
@@ -24,10 +24,14 @@ export const planFields = district.extend({
   kebele: label,
   previous: label,
   lines: z.array(line).max(10),
+  observation: z.boolean().optional(),
   confirmed: z.boolean(),
   sms: z.boolean().optional(),
   soil: z
     .object({
+      sampleId: label.optional(),
+      cost: amount.optional(),
+      affordable: z.enum(['yes', 'no', 'unknown']).optional(),
       type: label,
       source: label,
       date: z
@@ -43,17 +47,18 @@ export const planFields = district.extend({
     .optional(),
 });
 export const planSchema = planFields.refine(
-  (plan) => plan.lines.length > 0 || (plan.soil && !plan.confirmed),
+  (plan) =>
+    plan.observation
+      ? !plan.confirmed && !plan.soil && !plan.lines.length
+      : plan.lines.length > 0 || (plan.soil && !plan.confirmed),
   'Add inputs or submit a soil test without a pre-order.',
 );
-export const stockSchema = district
-  .merge(line.omit({ kg: true }))
-  .extend({
-    stock: amount,
-    priorIntent: amount,
-    priorSales: amount,
-    center: z.tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)]).optional(),
-  });
+export const stockSchema = district.merge(line.omit({ kg: true })).extend({
+  stock: amount,
+  priorIntent: amount,
+  priorSales: amount,
+  center: z.tuple([z.number().min(-90).max(90), z.number().min(-180).max(180)]).optional(),
+});
 export const reviewSchema = z.object({
   id: z.string().max(500),
   revision: label,
@@ -67,10 +72,28 @@ export const reviewSchema = z.object({
     .min(1)
     .max(10),
 });
+const pastDate = z
+  .string()
+  .date()
+  .refine((day) => Date.parse(day) <= Date.now());
+export const harvestSchema = z.object({
+  date: pastDate,
+  kg: amount,
+  group: z.enum(['advised', 'control', 'unassigned']),
+});
+export const receiptSchema = z.object({
+  cooperative: label,
+  reference: label,
+  total: amount,
+  date: pastDate,
+});
 export type Plan = z.infer<typeof planSchema> & {
   id: string;
   revision: string;
   area: number;
+  harvest?: z.infer<typeof harvestSchema>;
+  receipt?: z.infer<typeof receiptSchema> & { recordedBy: string };
+  reviewedBy?: string;
   status?: 'approved' | 'rejected' | 'fulfilled';
   review?: z.infer<typeof reviewSchema>;
 };
@@ -83,6 +106,8 @@ export type Demand = Stock & {
   plots: number;
 };
 export type PlanningView = {
+  pilot?: ReturnType<typeof pilotReport>;
+  supportsPilot?: boolean;
   services?: string[];
   requests?: Plan[];
   plans: Plan[];
@@ -112,8 +137,19 @@ export function summarize(plans: Plan[], stocks: Stock[]) {
       forecast: 0,
       plots: 0,
     });
-  for (const { status, region, zone, woreda, year, season, crop, confirmed, lines } of plans) {
-    if (status === 'fulfilled' || status === 'rejected') continue;
+  for (const {
+    harvest,
+    status,
+    region,
+    zone,
+    woreda,
+    year,
+    season,
+    crop,
+    confirmed,
+    lines,
+  } of plans) {
+    if (harvest || status === 'fulfilled' || status === 'rejected') continue;
     const seen = new Set<string>();
     for (const { kind, product, kg } of lines) {
       const stock = {
@@ -163,4 +199,93 @@ export function summarize(plans: Plan[], stocks: Stock[]) {
     }
     return { ...row, method, forecast: row.orders + row.intent * Math.min(1, rate) };
   });
+}
+
+export function recommendedLines(plan: Plan) {
+  return plan.review?.items.map((item) => ({
+    ...item,
+    kg: Number((item.rate * plan.area).toFixed(3)),
+  }));
+}
+
+// Compare totals by product and category, regardless of ordering or split lines.
+export function matchesAdvice(plan: Plan) {
+  const advice = recommendedLines(plan);
+  if (!advice) return null;
+  const totals = (lines: Plan['lines']) => {
+    const sums = new Map<string, number>();
+    for (const line of lines) {
+      const key = JSON.stringify([line.kind, line.product.toLowerCase()]);
+      sums.set(key, (sums.get(key) ?? 0) + line.kg);
+    }
+    return sums;
+  };
+  const ordered = totals(plan.lines),
+    expected = totals(advice);
+  return (
+    ordered.size === expected.size &&
+    [...expected].every(([key, kg]) => Math.abs((ordered.get(key) ?? -1) - kg) < 0.000001)
+  );
+}
+
+export function pilotReport(plans: Plan[]) {
+  const tests = new Map<string, NonNullable<Plan['soil']>>();
+  const groups = new Map<string, { label: string; advised: number[]; control: number[] }>();
+  let limeRecommended = 0,
+    limeMatched = 0;
+  let receipts = 0,
+    compared = 0,
+    matched = 0;
+  for (const plan of plans) {
+    const { soil, harvest, crop, season, year, woreda, region, zone } = plan;
+    if (soil) tests.set(JSON.stringify([plan.plotId, soil.source, soil.date, soil.sampleId]), soil);
+    if (plan.receipt) {
+      receipts++;
+      const match = matchesAdvice(plan);
+      if (plan.review?.items.some((i) => i.kind === 'Lime')) {
+        limeRecommended++;
+        if (
+          matchesAdvice({
+            ...plan,
+            lines: plan.lines.filter((i) => i.kind === 'Lime'),
+            review: { ...plan.review, items: plan.review.items.filter((i) => i.kind === 'Lime') },
+          })
+        )
+          limeMatched++;
+      }
+      if (match !== null) {
+        compared++;
+        if (match) matched++;
+      }
+    }
+    if (harvest && harvest.group !== 'unassigned' && plan.area > 0) {
+      const label = [region, zone, woreda, crop, season, year].join(' · ');
+      const key = label.toLowerCase();
+      const row = groups.get(key) ?? { label, advised: [], control: [] };
+      row[harvest.group].push(harvest.kg / plan.area);
+      groups.set(key, row);
+    }
+  }
+  const mean = (values: number[]) =>
+    values.length ? values.reduce((a, b) => a + b, 0) / values.length : null;
+  const samples = [...tests.values()];
+  return {
+    plots: new Set(plans.filter((p) => p.soil).map((p) => p.plotId)).size,
+    tests: samples.length,
+    meanCost: mean(samples.flatMap((s) => (s.cost === undefined ? [] : [s.cost]))),
+    affordable: samples.filter((s) => s.affordable === 'yes').length,
+    responses: samples.filter((s) => s.affordable === 'yes' || s.affordable === 'no').length,
+    receipts,
+    limeRecommended,
+    limeMatched,
+    compared,
+    matched,
+    yields: [...groups.values()].map((g) => ({
+      label: g.label,
+      advised: mean(g.advised),
+      control: mean(g.control),
+      advisedCount: g.advised.length,
+      controlCount: g.control.length,
+    })),
+  };
 }

@@ -1,4 +1,5 @@
 'use client';
+import {Practice} from './practice';
 import { useDiagnosisSessionScope } from "@/lib/use-session";
 import { useCopy } from "@/lib/use-copy";
 
@@ -6,6 +7,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { Farm, LandRecord, Plan, PlanningView } from '@gebere/shared';
 import { apiClient, apiRequest } from '@/lib/api-client';
+import { Sample, Harvest, Counter, usePilotText } from './pilot';
 import { Operations } from './operations';
 import styles from './planning.module.css';
 import { useApp } from '@/context/AppContext';
@@ -13,12 +15,14 @@ import { useLabels } from './labels';
 
 import { Field, Lines, readLines, type Submit } from './fields';
 function Editor({
+  pilot,
   services,
   plot,
   farm,
   plan,
   submit,
 }: {
+  pilot:boolean;
   services: string[];
   plot: LandRecord;
   farm?: Farm;
@@ -26,13 +30,15 @@ function Editor({
   submit: Submit;
 }) {
   const copy = useCopy();
+  const t=usePilotText();
+  const [observation,setObservation]=useState(!!plan?.observation);
   const [tested, setTested] = useState(!!plan?.soil);
   const translate = useLabels();
   const [soilProfile, setSoil] = useState(plan?.soil);
   const [sample, setSample] = useState('');
   const { language } = useApp();
   const [apply, setApply] = useState(false);
-  const [wait, setWait] = useState(plan?.lines.length === 0);
+  const [wait, setWait] = useState(!plan?.lines.length);
   const advice = plan?.area === plot.areaHectares ? plan?.review : undefined;
   const recommended = advice?.items.map((item) => ({
     ...item,
@@ -67,7 +73,8 @@ function Editor({
           plan: {
             ...Object.fromEntries(form),
             year: Number(form.get('year')),
-            soil,
+            observation,
+            soil:soil && pilot ? {...soil,sampleId:form.get('sampleId'),cost:form.get('cost') ? Number(form.get('cost')):undefined,affordable:form.get('affordable')} : soil,
             plotId: plot.id,
             confirmed: form.has('confirmed'),
             sms: form.has('sms'),
@@ -115,6 +122,8 @@ function Editor({
       <h2>
         {copy(language === 'am' ? 'የአፈር መረጃ' : language === 'om' ? 'Odeeffannoo biyyee' : 'Soil profile')}
       </h2>
+      {pilot && !plan?.review && <label><input type="checkbox" checked={observation} onChange={e=>{setObservation(e.target.checked);setTested(false)}}/> {t('Track harvest only, without advice or orders','Gorsaa fi ajaja malee callaa qofa galmeessi','ያለ ምክርና ትዕዛዝ ምርት ብቻ ይመዝግቡ')}</label>}
+      {!observation && <>
       {services.includes('soil') && (
         <section>
           <label>
@@ -135,7 +144,7 @@ function Editor({
                 body: JSON.stringify({ service: 'soil', plotId: plot.id, sample }),
               });
               if (!response.data) return alert(response.error?.message);
-              setSoil(response.data);
+              setSoil({...response.data,sampleId:response.data.sampleId || sample});
               setTested(true);
             }}
           >
@@ -164,6 +173,7 @@ function Editor({
       </label>
       {tested && (
         <section>
+          {pilot && <Sample key={JSON.stringify(soilProfile)} soil={soilProfile}/>}
           {soilFields.map((key, index) => (
             <Field
               key={key + JSON.stringify(soilProfile)}
@@ -171,7 +181,7 @@ function Editor({
               title={
                 [
                   'Soil type',
-                  'Lab / dataset & sample ID',
+                  pilot ? t('Testing laboratory or provider','Laaboraatorii','የምርመራ ተቋም') : 'Lab / dataset & sample ID',
                   'Test date',
                   'pH',
                   'Organic matter %',
@@ -246,6 +256,7 @@ function Editor({
       {!(tested && wait) && (
         <>
           <Lines
+            pilot={pilot}
             key={String(apply)}
             lines={apply ? recommended : plan?.lines.length ? plan.lines : undefined}
           />
@@ -255,6 +266,7 @@ function Editor({
           </label>
         </>
       )}
+      </>}
       <section>
         <button className={styles.primary}>
           {copy(language === 'am'
@@ -350,6 +362,7 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
         </h1>
         <p>{copy("Choose a plot to review recommendations and request supplies.")}</p>
       </header>
+      <Practice/>
       <Link href="/soil" className="inline-flex items-center font-semibold underline underline-offset-4">
         {{en:"Check soil and purchase quantities without signing in",om:"Osoo hin seenin biyyee fi hamma bittaa ilaali",am:"ሳይገቡ አፈርና የግዢ መጠን ያረጋግጡ"}[language]} →
       </Link>
@@ -396,6 +409,8 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
                     · {item.lines.map((line) => line.product + ' ' + line.kg + ' kg').join(', ')}{' '}
                     {item.review ? ' · Advice ready' : ''}
                   </p>
+                  <Counter plan={item}/>
+                  {view.supportsPilot && <Harvest plan={item} submit={submit}/>}
                   {item.status === 'approved' && view.services?.includes('checkout') && (
                     <button
                       onClick={async () => {
@@ -412,7 +427,7 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
                   )}
                   <button onClick={() => select(item.id)}>
                     {translate(
-                      item.status === 'approved' || item.status === 'fulfilled'
+                      item.harvest || item.status === 'approved' || item.status === 'fulfilled'
                         ? 'View order'
                         : 'Review / edit',
                     )}
@@ -435,8 +450,9 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
               </label>
               <Link href="/land-calculator">{translate('Measure and save a plot')} →</Link>
               {plot && (
-                <fieldset disabled={plan?.status === 'approved' || plan?.status === 'fulfilled'}>
+                <fieldset disabled={!!plan?.harvest || plan?.status === 'approved' || plan?.status === 'fulfilled'}>
                   <Editor
+                    pilot={!!view.supportsPilot}
                     services={view.services ?? []}
                     key={selection}
                     plot={plot}
