@@ -22,13 +22,13 @@ export const translations = {
       'Look up crop protection products, review safety information and compare local suppliers.',
     regionalNote: 'Serving Farmers Across All Zones of Oromia',
     aiDiagnoseBtn: 'Check a crop photo',
-    listDealerBtn: 'List as Authorized Agro-Dealer',
+    listDealerBtn: 'Submit supplier listing for review',
 
     // Stats
-    statRegistered: 'Registered Medicines',
+    statRegistered: 'Reviewed registered products',
     statOffers: 'Verified Dealer Offers',
-    statCoverage: 'Oromia Wide Coverage',
-    statVerified: '100% MoA / EAA Verified',
+    statCoverage: 'Zones with offers',
+    statVerified: 'Reviewed suppliers',
 
     // Search and Filters
     searchPlaceholder:
@@ -106,7 +106,7 @@ export const translations = {
       'The dealer has received your contact details and will call you shortly.',
 
     // Dealer Listing Modal
-    dealerListingTitle: 'Authorized Agro-Dealer Listing',
+    dealerListingTitle: 'Supplier listing for review',
     dealerListingSubtitle:
       'Publish verified inventory for legal crop-protection medicines in Oromia.',
     selectProductLabel: 'Select Registered Product (Mandatory Registration Check):',
@@ -119,8 +119,8 @@ export const translations = {
     woredaLabel: 'Woreda:',
     licenseLabel: 'Dealer License #:',
     contactPhoneLabel: 'Contact Phone:',
-    publishBtn: 'Publish Inventory',
-    publishingBtn: 'Publishing...',
+    publishBtn: 'Submit for review',
+    publishingBtn: 'Submitting...',
     publishSuccessTitle: 'Inventory Listed Successfully!',
     publishSuccessMsg: 'Your offer is now visible to farmers across Oromia.',
 
@@ -156,13 +156,13 @@ export const translations = {
       'Qorichoota farra fangaasii, farra ilbiisotaa, farra aramaa, qoricha sanyii, fi to’annoo baayoloojikaalaa Itiyoophiyaatti beekamtii argatan argadhaa. Gatii daldaltoota hayyama qaban aanaalee Oromiyaa keessaa wal-bira qabaa, qajeelfama fayyadama nageenyaa dubbisaa, akkasumas Gebere Vision AI waliin qindeessaa.',
     regionalNote: 'Qonnaan Bultoota Godinoota Oromiyaa Hundaaf',
     aiDiagnoseBtn: 'Dhibee Baalaa AI dhaan Qoradhu',
-    listDealerBtn: 'Akka Daldalaa Qorichaatti Galmaa’i',
+    listDealerBtn: 'Tarree dhiyeessaa gamaaggamaaf ergi',
 
     // Stats
     statRegistered: 'Qorichoota Galmaa’an',
     statOffers: 'Dhiyeessii Daldaltootaa',
-    statCoverage: 'Oromiyaa Guutuu',
-    statVerified: '100% MoA / EAA Eeyyamame',
+    statCoverage: 'Godinaalee dhiyeessii qaban',
+    statVerified: 'Dhiyeessitoota mirkanaa’an',
 
     // Search and Filters
     searchPlaceholder:
@@ -240,7 +240,7 @@ export const translations = {
       'Daldalaan odeeffannoo keessan argatee jira, dafee isiniif bilbila.',
 
     // Dealer Listing Modal
-    dealerListingTitle: 'Galmee Daldalaa Qoricha Qonnaa Hayyama Qabuu',
+    dealerListingTitle: 'Galmee dhiyeessaa gamaaggamaaf',
     dealerListingSubtitle:
       'Qorichoota seeraan eeyyamaman qonnaan bultoota Oromiyaatiif dhiyeessaa.',
     selectProductLabel: 'Qoricha Galmaa’e Filadhu (Dirqama Seeraa):',
@@ -253,7 +253,7 @@ export const translations = {
     woredaLabel: 'Aanaa:',
     licenseLabel: 'Lakk. Hayyama Daldalaa:',
     contactPhoneLabel: 'Lakk. Bilbilaa:',
-    publishBtn: 'Gabaaf Dhiyeessi',
+    publishBtn: 'Gamaaggamaaf ergi',
     publishingBtn: 'Dhiyaachaa jira...',
     publishSuccessTitle: 'Qorichi Milkaa’inaan Galmaa’eera!',
     publishSuccessMsg: 'Qorichi keessan amma qonnaan bultoota Oromiyaa hundaaf mul’ata.',
@@ -290,13 +290,13 @@ export const translations = {
       'በኢትዮጵያ ውስጥ የተመዘገቡ የፈንገስ፣ የተባይ፣ የአረም፣ የዘር ማከሚያ እና ባዮሎጂካል መድኃኒቶችን ያግኙ። በኦሮሚያ ወረዳዎች ውስጥ ካሉ ሕጋዊ አቅራቢዎች ዋጋዎችን ያወዳድሩ፣ የደህንነት መመሪያዎችን ይመልከቱ፣ እና ከገበሬ ቪዥን AI ጋር ያገናኙ።',
     regionalNote: 'ለሁሉም የኦሮሚያ ዞኖች አርሶ አደሮች የቀረበ',
     aiDiagnoseBtn: 'የቅጠል በሽታን በAI መርምር',
-    listDealerBtn: 'ሕጋዊ አቅራቢ ሆነው ይመዝገቡ',
+    listDealerBtn: 'የአቅራቢ ዝርዝር ለግምገማ ያስገቡ',
 
     // Stats
     statRegistered: 'የተመዘገቡ መድኃኒቶች',
     statOffers: 'የአቅራቢዎች ምርቶች',
-    statCoverage: 'መላው ኦሮሚያ ሽፋን',
-    statVerified: '100% ሕጋዊና የተረጋገጠ',
+    statCoverage: 'አቅርቦት ያላቸው ዞኖች',
+    statVerified: 'የተረጋገጡ አቅራቢዎች',
 
     // Search and Filters
     searchPlaceholder:
@@ -373,7 +373,7 @@ export const translations = {
     inquirySuccessMsg: 'አቅራቢው የእርስዎን መረጃ ተቀብሏል፤ በቅርቡ በስልክ ያነጋግርዎታል።',
 
     // Dealer Listing Modal
-    dealerListingTitle: 'የሕጋዊ ግብርና መድኃኒት አቅራቢ ምዝገባ',
+    dealerListingTitle: 'የአቅራቢ ዝርዝር ለግምገማ',
     dealerListingSubtitle:
       'በኦሮሚያ ላሉ አርሶ አደሮች ሕጋዊ የሆኑ የግብርና መድኃኒቶችን ያቅርቡ።',
     selectProductLabel: 'የተመዘገበውን መድኃኒት ይምረጡ (የሕግ ግዴታ):',
@@ -386,7 +386,7 @@ export const translations = {
     woredaLabel: 'ወረዳ:',
     licenseLabel: 'የንግድ ፈቃድ ቁጥር:',
     contactPhoneLabel: 'ስልክ ቁጥር:',
-    publishBtn: 'ምርቱን ለገበያ አቅርብ',
+    publishBtn: 'ለግምገማ ያስገቡ',
     publishingBtn: 'እየቀረበ ነው...',
     publishSuccessTitle: 'ምርቱ በተሳካ ሁኔታ ተመዝግቧል!',
     publishSuccessMsg: 'ያቀረቡት ምርት አሁን በመላው ኦሮሚያ ላሉ አርሶ አደሮች ይታያል።',

@@ -31,6 +31,7 @@ model UserProfile {
   diagnosisReviews CropDiagnosisReview[]
   listings        MarketplaceListing[]
   cropProtectionListings CropProtectionListing[]
+  cropProtectionInquiries CropProtectionInquiry[] @relation("CropProtectionSender")
 
   @@map("user_profiles")
 }
@@ -344,7 +345,10 @@ model CropProtectionProduct {
   packagingSizes         String[]                   @default([])
   sourceOrganization     String                     @default("Ethiopian Agricultural Authority (EAA)")
   lastVerifiedAt         DateTime                   @default(now())
-  isVerified             Boolean                    @default(true)
+  isVerified             Boolean                    @default(false)
+  registrySourceRef      String?
+  registryReviewerId     String?
+  registryReviewedAt     DateTime?
   isSampleData           Boolean                    @default(false)
   createdAt              DateTime                   @default(now())
   updatedAt              DateTime                   @updatedAt
@@ -383,6 +387,11 @@ model CropProtectionListing {
   storeName        String?
   licenseNumber    String?
   isVerifiedDealer Boolean               @default(false)
+  dealerReviewStatus String              @default("pending")
+  dealerReviewerId String?
+  dealerReviewedAt DateTime?
+  dealerReviewNote String?
+  dealerEvidenceRef String?
   packageSize      String
   priceAmount      Float
   currency         String                @default("ETB")
@@ -400,10 +409,30 @@ model CropProtectionListing {
 
   product          CropProtectionProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
   supplier         UserProfile           @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  inquiries        CropProtectionInquiry[]
 
   @@index([productId])
   @@index([supplierId])
   @@index([region])
   @@index([status])
   @@map("crop_protection_listings")
+}
+
+model CropProtectionInquiry {
+  id                String   @id @default(uuid())
+  listingId         String
+  senderId          String
+  senderName        String
+  senderPhone       String
+  senderEmail       String?
+  message           String
+  quantityRequested Int?
+  status            String   @default("pending")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  listing CropProtectionListing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  sender UserProfile @relation("CropProtectionSender", fields: [senderId], references: [id], onDelete: Cascade)
+  @@index([listingId, createdAt])
+  @@index([senderId, createdAt])
+  @@map("crop_protection_inquiries")
 }

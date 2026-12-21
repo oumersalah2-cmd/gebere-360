@@ -44,9 +44,8 @@ async function privatePhoto(imageUrl: string): Promise<Buffer> {
   }
 }
 
-// Purge the photo and close expired pending cases on queue activity. A scheduled
-// database cleanup should also be configured before long-running deployment.
-async function expirePending(now = new Date()) {
+// Purge the photo and close expired pending cases on queue activity and server maintenance.
+export async function expirePending(now = new Date()) {
   if (isUsingPrisma) {
     await prisma.cropDiagnosisReview.updateMany({where:{status:'pending_review', expiresAt:{lte:now}}, data:{status:'expired', photo:null, observedSymptoms:null}});
   } else {

@@ -48,8 +48,10 @@ export function errorHandler(
   next: NextFunction
 ): void {
   // Handle Zod validation errors
-  if (err instanceof ZodError) {
-    const formattedErrors = err.errors.map((e) => ({
+  // Shared schemas may resolve a separate Zod installation in the monorepo.
+  // Recognize validation errors across module boundaries without treating them as server failures.
+  if (err instanceof ZodError || (err?.name === 'ZodError' && Array.isArray((err as ZodError).issues))) {
+    const formattedErrors = (err as ZodError).issues.map((e) => ({
       path: e.path.join('.'),
       message: e.message,
     }));

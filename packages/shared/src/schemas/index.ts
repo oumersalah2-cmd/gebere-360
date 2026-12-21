@@ -206,7 +206,7 @@ export const CropProtectionListingCreateSchema = z.object({
   productId: z.string().min(1, 'Product ID is required'),
   supplierName: z.string().min(2, 'Supplier name is required').max(120),
   storeName: z.string().max(120).optional().nullable(),
-  licenseNumber: z.string().max(80).optional().nullable(),
+  licenseNumber: z.string().trim().min(2).max(80).optional().nullable(),
   packageSize: z.string().min(1, 'Package size is required').max(60),
   priceAmount: z.number().positive('Price must be greater than zero'),
   currency: CurrencySchema.default('ETB'),
@@ -228,8 +228,41 @@ export const CropProtectionInquirySchema = z.object({
   senderPhone: z.string().min(7, 'Contact phone is required').max(30),
   senderEmail: z.string().email('Invalid email address').optional().nullable(),
   message: z.string().min(5, 'Message must be at least 5 characters').max(1000),
-  quantityRequested: z.number().int().positive().optional().nullable(),
+  quantityRequested: z.number().int().positive().max(1000000).optional().nullable(),
+  consentToShareContact: z.literal(true),
 });
+
+export const CropProtectionDealerDecisionSchema = z.object({
+  approved: z.boolean(),
+  confirmed: z.boolean().default(false),
+  evidenceRef: z.string().trim().min(5).max(500),
+  note: z.string().trim().min(5).max(500),
+  expectedUpdatedAt: z.string().datetime(),
+}).refine(v => !v.approved || v.confirmed, 'Confirm independent license verification before approval.');
+
+const RegistryText = z.string().trim().min(1).max(300);
+export const CropProtectionRegistrySchema = z.object({
+  confirmed: z.literal(true),
+  tradeName: RegistryText,
+  brandName: RegistryText.optional(),
+  activeIngredient: RegistryText,
+  category: CropProtectionCategorySchema,
+  formulation: RegistryText,
+  registrationNumber: z.string().trim().min(2).max(80),
+  registrationAuthority: RegistryText,
+  sourceOrganization: RegistryText,
+  registrySourceRef: z.string().trim().min(5).max(500),
+  whoToxicityClass: z.enum(['Class Ia (Extremely Hazardous)','Class Ib (Highly Hazardous)','Class II (Moderately Hazardous)','Class III (Slightly Hazardous)','Class U (Unlikely Acute Hazard)']),
+  supportedCrops: z.array(RegistryText).min(1).max(30),
+  targetPests: z.array(RegistryText).min(1).max(50),
+  safetyPrecautions: z.array(RegistryText).min(1).max(30),
+  ppeRequirements: z.array(RegistryText).min(1).max(30),
+  packagingSizes: z.array(RegistryText).max(30),
+  withholdingPeriodDays: z.number().int().min(0).max(365),
+  storageInstructions: z.string().trim().min(1).max(1000),
+  disposalInstructions: z.string().trim().min(1).max(1000),
+  approvedUses: z.array(z.object({crop:RegistryText,targetProblem:RegistryText,applicationMethod:z.string().trim().min(1).max(1000),applicationTiming:z.string().trim().min(1).max(1000),safetyNotes:z.string().trim().min(1).max(1000),phiDays:z.number().int().min(0).max(365)})).min(1).max(30),
+}).refine(v => v.approvedUses.every(u => v.supportedCrops.includes(u.crop) && u.phiDays <= v.withholdingPeriodDays), 'Use only listed crops and set the summary withholding period to at least the maximum documented crop-specific interval.');
 
 export const MarketplaceInquiryUpdateSchema = z.object({
   status: z.enum(['pending', 'read', 'responded']),

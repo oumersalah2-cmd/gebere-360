@@ -171,6 +171,8 @@ export default function UserProfilePage() {
 
       {profile?.role === 'admin' && <Link href="/admin/diagnosis-reviews" className="block rounded-2xl border border-[#dbe4da] bg-white p-5 font-bold text-[#2D6A4F]">{copy('Crop diagnosis review queue')}</Link>}
 
+      {profile?.role === 'admin' && <Link href="/admin/crop-protection" className="block rounded-2xl border border-[#dbe4da] bg-white p-5 font-bold text-[#2D6A4F]">{copy('Crop protection registry and dealer review')}</Link>}
+
       {/* Edit Form Card */}
       <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 sm:p-8">
         <form onSubmit={handleSave} className="space-y-5">

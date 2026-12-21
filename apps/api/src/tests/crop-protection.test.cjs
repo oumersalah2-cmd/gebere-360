@@ -107,6 +107,8 @@ describe('Crop Protection & Agricultural Medicines Test Suite', () => {
 
   describe('3. Supplier Listings & Authorization Rules', () => {
     let createdListingId;
+    let inquiryId;
+    const adminHeader='Bearer demo-user-registry-admin';
 
     test('GET /api/v1/crop-protection/listings returns active offers across Oromia', async () => {
       const res = await request(app).get('/api/v1/crop-protection/listings');
@@ -172,6 +174,8 @@ describe('Crop Protection & Agricultural Medicines Test Suite', () => {
       assert.equal(res.body.success, true);
       assert.ok(res.body.data.id);
       assert.equal(res.body.data.priceAmount, 840);
+      assert.equal(res.body.data.isVerifiedDealer,false);
+      assert.equal(res.body.data.dealerReviewStatus,'pending');
       createdListingId = res.body.data.id;
     });
 
@@ -198,21 +202,42 @@ describe('Crop Protection & Agricultural Medicines Test Suite', () => {
       assert.equal(res.body.data.priceAmount, 830);
     });
 
-    test('POST /api/v1/crop-protection/listings/:id/inquiries allows farmer to send inquiry', async () => {
-      const res = await request(app)
-        .post(`/api/v1/crop-protection/listings/${createdListingId}/inquiries`)
-        .send({
-          senderName: 'Gemechu Desta',
-          senderPhone: '+251 92 111 2233',
-          message: 'Is this available for pickup tomorrow morning?',
-          quantityRequested: 5,
-        });
-      assert.equal(res.status, 201);
-      assert.equal(res.body.success, true);
-      assert.ok(res.body.data.id);
-      assert.equal(res.body.data.senderName, 'Gemechu Desta');
+    test('Pending supplier listing is private; owner cannot approve their own credentials', async () => {
+      const publicRows=(await request(app).get('/api/v1/crop-protection/listings')).body.data;
+      assert.ok(!publicRows.some(x=>x.id===createdListingId));
+      const own=(await request(app).get('/api/v1/crop-protection/listings?myOnly=true').set('Authorization',supplierA.authHeader)).body.data;
+      const row=own.find(x=>x.id===createdListingId);
+      const decision={approved:true,confirmed:true,evidenceRef:'Synthetic authority reference',note:'Test approval',expectedUpdatedAt:row.updatedAt};
+      await request(app).patch('/api/v1/crop-protection/admin/listings/'+createdListingId).set('Authorization',supplierA.authHeader).send(decision).expect(403);
+      await request(app).patch('/api/v1/crop-protection/admin/listings/'+createdListingId).set('Authorization',adminHeader).set('X-Demo-Role','admin').send({...decision,confirmed:false}).expect(400);
+      await request(app).patch('/api/v1/crop-protection/admin/listings/'+createdListingId).set('Authorization',adminHeader).set('X-Demo-Role','admin').send(decision).expect(200);
+      const published=(await request(app).get('/api/v1/crop-protection/listings')).body.data.find(x=>x.id===createdListingId);
+      assert.equal(published.isVerifiedDealer,true);assert.equal(published.licenseNumber,undefined);assert.equal(published.dealerEvidenceRef,undefined);
     });
-
+    test('Only signed-in buyers with consent can send persisted supplier inquiries', async () => {
+      const url='/api/v1/crop-protection/listings/'+createdListingId+'/inquiries';
+      const input={senderName:'Synthetic Buyer',senderPhone:'0000000000',message:'Synthetic test inquiry only',quantityRequested:5,consentToShareContact:true};
+      await request(app).post(url).send(input).expect(401);
+      await request(app).post(url).set('Authorization',supplierB.authHeader).send({...input,consentToShareContact:false}).expect(400);
+      await request(app).post(url).set('Authorization',supplierA.authHeader).send(input).expect(400);
+      const res=await request(app).post(url).set('Authorization',supplierB.authHeader).send(input).expect(201);
+      inquiryId=res.body.data.id;assert.equal(res.body.data.status,'pending');
+      const supplier=(await request(app).get('/api/v1/crop-protection/inquiries').set('Authorization',supplierA.authHeader)).body.data;
+      assert.ok(supplier.some(x=>x.id===inquiryId));
+      const notification=(await request(app).get('/api/v1/notifications').set('Authorization',supplierA.authHeader)).body.data;
+      assert.ok(notification.some(n=>n.title==='New crop protection inquiry'));
+      const unrelated=(await request(app).get('/api/v1/crop-protection/inquiries').set('Authorization','Bearer demo-user-unrelated')).body.data;
+      assert.ok(!unrelated.some(i=>i.id===inquiryId));
+      await request(app).patch('/api/v1/crop-protection/inquiries/'+inquiryId).set('Authorization',supplierB.authHeader).send({status:'responded'}).expect(403);
+      await request(app).patch('/api/v1/crop-protection/inquiries/'+inquiryId).set('Authorization',supplierA.authHeader).send({status:'responded'}).expect(200);
+      const sender=(await request(app).get('/api/v1/crop-protection/inquiries').set('Authorization',supplierB.authHeader)).body.data;
+      assert.ok(sender.some(i=>i.id===inquiryId&&i.status==='responded'));
+    });
+    test('Editing a license revokes approval and hides listing again', async () => {
+      const res=await request(app).patch('/api/v1/crop-protection/listings/'+createdListingId).set('Authorization',supplierA.authHeader).send({licenseNumber:'CHANGED-SYNTHETIC'}).expect(200);
+      assert.equal(res.body.data.isVerifiedDealer,false);
+      const publicRows=(await request(app).get('/api/v1/crop-protection/listings')).body.data;assert.ok(!publicRows.some(x=>x.id===createdListingId));
+    });
     test('DELETE /api/v1/crop-protection/listings/:id blocks Supplier B from deleting Supplier A listing (403)', async () => {
       const res = await request(app)
         .delete(`/api/v1/crop-protection/listings/${createdListingId}`)
@@ -226,6 +251,7 @@ describe('Crop Protection & Agricultural Medicines Test Suite', () => {
         .set('Authorization', supplierA.authHeader);
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
+      assert.ok((await request(app).get('/api/v1/crop-protection/inquiries').set('Authorization',supplierB.authHeader)).body.data.some(i=>i.id===inquiryId));
     });
   });
 });

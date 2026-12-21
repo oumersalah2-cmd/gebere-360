@@ -19,6 +19,8 @@ export default function LoginPage() {
   const [isTopLangOpen, setIsTopLangOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [resetMessage,setResetMessage]=useState<string|null>(null);
+  const [resetPending,setResetPending]=useState(false);
   const allowDevDemo = process.env.NODE_ENV !== "production";
 
   const handleDemoLogin = () => {
@@ -31,6 +33,7 @@ export default function LoginPage() {
     e.preventDefault();
     setLoading(true);
     setErrorMsg(null);
+    setResetMessage(null);
 
     const response = await apiRequest<{accessToken:string}>("/auth/login", {
       method: "POST",
@@ -125,6 +128,7 @@ export default function LoginPage() {
               </div>
             )}
 
+            {resetMessage && <p role="status" className="rounded-xl bg-emerald-50 text-emerald-900 p-3 text-xs">{copy(resetMessage)}</p>}
             {/* Email */}
             <div>
               <label className="text-xs font-medium text-gray-700 block mb-1">
@@ -146,14 +150,21 @@ export default function LoginPage() {
                 <label className="text-xs font-medium text-gray-700">{t.auth.password}</label>
                 <button
                   type="button"
+                  disabled={resetPending}
                   onClick={async () => {
+                    setResetMessage(null);setErrorMsg(null);
                     const email = identifier.includes("@") ? identifier.trim() : "";
                     if (!email) {
                       setErrorMsg("Enter your email address above first to receive a password reset link.");
                       return;
                     }
-                    const res = await apiClient.forgotPassword(email);
-                    setErrorMsg(res.success ? res.message || "Reset link sent to your email." : res.error || "Unable to send reset link.");
+                    setResetPending(true);
+                    try {
+                      const res = await apiClient.forgotPassword(email);
+                      if(res.success) setResetMessage(res.message || "If the account exists and mail delivery succeeds, a reset link will arrive.");
+                      else setErrorMsg(res.error || "Unable to request reset link.");
+                    } catch { setErrorMsg("Unable to request reset link."); }
+                    finally { setResetPending(false); }
                   }}
                   className="text-xs text-[#2D6A4F] hover:underline"
                 >

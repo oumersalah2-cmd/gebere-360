@@ -20,224 +20,30 @@ import {
   Store,
 } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
+import { useSession, useDiagnosisSessionScope } from "@/lib/use-session";
+import CropProtectionAccount from "@/components/CropProtectionAccount";
 import {
   CropProtectionProduct,
   CropProtectionListing,
 } from "@gebere/shared";
 import { useApp } from "@/context/AppContext";
-import { Language, translations } from "@/lib/i18n";
+import { translations } from "@/lib/i18n";
 
-// Helper to provide natural localized product information in Afaan Oromoo, Amharic, and English
-function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
-  if (lang === "om") {
-    switch (p.id) {
-      case "prod-copper-oxychloride":
-        return {
-          tradeName: "Koppar Oksiikilooraayidii 50% WP",
-          brandName: "Cobox 50 WP / Koppar Qonnaa",
-          targetPests: [
-            "Dhibee Firiilee Bunaa (CBD - Colletotrichum kahawae)",
-            "Waagii Baala Bunaa (CLR - Hemileia vastatrix)",
-            "Dhibee Baakteeriyaa fi Bulaayitii",
-          ],
-          summary: "Farra fangaasii oomisha bunaatiif eeyyamame. Firiilee fi baala dhibee irraa ittisa.",
-          usesNotes: "Biifa dursaa yeroo rooba dura godhaa; guyyoota 21-28 gidduutti irra deebisaa.",
-        };
-      case "prod-tilt-propiconazole":
-        return {
-          tradeName: "Piroopikonaazoolii 250 EC (Tilt 250)",
-          brandName: "Tilt 250 EC / Agro-Propico",
-          targetPests: [
-            "Waagii Qamadii Boraatii/Dilbii (Stripe Rust)",
-            "Waagii Hundee Qamadii (Ug99 Lineage)",
-            "Dhibee Baala Garbuu (Net Blotch)",
-            "Iskaldii Garbuu (Scald)",
-          ],
-          summary: "Farra fangaasii sirnaawaa waagii qamadii fi dhibee baala garbuu ittisu.",
-          usesNotes: "Mallattoon waagii jalqaba yommuu mul'atu battalumatti biifama.",
-        };
-      case "prod-24d-amine-720":
-        return {
-          tradeName: "2,4-D Amiin 720 SL (Farra Aramaa)",
-          brandName: "Weedone / 2,4-D Suupparii",
-          targetPests: [
-            "Aramaa baala bal’aa (Mech/Guzootiyaa, Qobboo, Raafuu boqqolloo, Amaranthus)",
-          ],
-          summary: "Farra aramaa filatamaa maasii xaafii, qamadii fi garbuu keessaa aramaa balleessu.",
-          usesNotes: "Xaafiin yeroo damee baasu (torbee 4-6) qofa biifama; baala dhangaggoo irraa fageessaa.",
-        };
-      case "prod-mancozeb-80wp":
-        return {
-          tradeName: "Mankoozebii 80% WP (Diiteen M-45)",
-          brandName: "Dithane M-45 / Agro-Mancozeb",
-          targetPests: [
-            "Waagii Xaafii (Uromyces eragrostidis)",
-            "Waagii Baala Garbuu",
-            "Dhibee Bulaayitii Baalaa",
-          ],
-          summary: "Farra fangaasii ittisaa bal’aa dhibee waagii xaafii fi baala garbuutiif oolu.",
-          usesNotes: "Biifa ittisaa dhibeen utuu hin babal'atin dura kan kennamu.",
-        };
-      case "prod-cruiser-seed-protectant":
-        return {
-          tradeName: "Kiruuzar Pilaas 312.5 FS (Qoricha Sanyii)",
-          brandName: "Cruiser Plus Seed Dressing",
-          targetPests: [
-            "Tisiisa sanyii Xaafii (Shoot fly)",
-            "Dhibee buutii sanyii Qamadii fi Garbuu (Smuts)",
-            "Dhibee biqiltuu daangoo fi Pythium",
-          ],
-          summary: "Qoricha sirnaawaa sanyiin utuu hin facaafamin dura ittiin dibamu.",
-          usesNotes: "Sanyiin dibame matumaa nyaata namaa fi beelladaaf hin oolu.",
-        };
-      case "prod-trichoderma-viride":
-        return {
-          tradeName: "Tiraayikoodarmaa Viriidii 1% WP (To’annoo Uumamaa)",
-          brandName: "Bio-Cure-F / Eko-Faangayii",
-          targetPests: [
-            "Tortora hidda Bunaa (Root Rot)",
-            "Dhibee daangoo biqiltuu bunaa",
-            "Dhibee fangaasii biyyee fi midhaanii",
-          ],
-          summary: "Qoricha baayoloojikaalaa uumamaa qulqulluu biqiltuu bunaa fi qamadii eegu.",
-          usesNotes: "Keemikaala biraa waliin hin makin; qoricha uumamaa 100% nageenya qabudha.",
-        };
-      case "prod-decis-deltamethrin":
-        return {
-          tradeName: "Deltameetiriin 25 g/L EC (Decis 2.5)",
-          brandName: "Decis 2.5 EC / Agro-Delta",
-          targetPests: [
-            "Hawaanisa qamadii (Armyworm)",
-            "Ilbiisa baala bunaa (Leaf Miner)",
-            "Bollworm fi Aafidii midhaanii",
-          ],
-          summary: "Farra ilbiisotaa saffisaan hojjatu hawaanisa qamadii fi ilbiisa bunaatiif.",
-          usesNotes: "Abaaboo yeroo kanniisi dammaa jirtutti matumaa hin biifinaa.",
-        };
-      case "prod-pallas-pyroxsulam":
-        return {
-          tradeName: "Paallaas 45 OD (Farra Aramaa Qamadii)",
-          brandName: "Pallas 45 OD Wheat Herbicide",
-          targetPests: [
-            "Sinbila qamadii (Wild Oats - Avena fatua)",
-            "Aramaa saardoo (Ryegrass)",
-            "Aramaa baala bal’aa qamadii keessaa",
-          ],
-          summary: "Farra aramaa addaa maasii qamadii qofaaf eeyyamame. Garbuu fi xaafii irratti hin fayyadominaa.",
-          usesNotes: "Qamadii qofaaf; garbuu fi xaafii ni ajjeesa waan ta'eef of eeggadhaa.",
-        };
-    }
-  } else if (lang === "am") {
-    switch (p.id) {
-      case "prod-copper-oxychloride":
-        return {
-          tradeName: "ኮፐር ኦክሲክሎራይድ 50% WP",
-          brandName: "ኮቦክስ 50 WP / አግሮ-ኮፐር",
-          targetPests: [
-            "የቡና ፍሬ በሽታ (ቦረንቲ / Colletotrichum kahawae)",
-            "የቡና ቅጠል ዝገት (CLR / Hemileia vastatrix)",
-            "የባክቴሪያ ቅርፊት በሽታ",
-          ],
-          summary: "በቡና ምርት ላይ የሚከሰተውን ቦረንቲ እና የቅጠል ዝገት የሚከላከል ፈቃድ ያለው መድኃኒት።",
-          usesNotes: "ከዝናብ በፊት የቅድመ-መከላከል ርጭት ያድርጉ፤ በየ3-4 ሳምንቱ ይደገማል።",
-        };
-      case "prod-tilt-propiconazole":
-        return {
-          tradeName: "ፕሮፒኮናዞል 250 EC (ቲልት 250)",
-          brandName: "Tilt 250 EC / አግሮ-ፕሮፒኮ",
-          targetPests: [
-            "የስንዴ ቢጫ ዝገት (Stripe Rust)",
-            "የስንዴ ግንድ ዝገት (Ug99 ዝርያ)",
-            "የገብስ ቅጠል ጥቁረት (Net Blotch)",
-            "የገብስ ስካልድ በሽታ",
-          ],
-          summary: "በስንዴና ገብስ ላይ የሚከሰተውን አደገኛ የዝገት በሽታ የሚቆጣጠር ሲስተሚክ ፈንገስ ማጥፊያ።",
-          usesNotes: "የዝገት ምልክት በቅጠል ላይ እንደታየ ወዲያውኑ ይርጩ፤ የ30 ቀናት የጥበቃ ጊዜ አለው።",
-        };
-      case "prod-24d-amine-720":
-        return {
-          tradeName: "2,4-D አሚን 720 SL (የአረም ማጥፊያ)",
-          brandName: "ዊዶን / 2,4-D ሱፐር",
-          targetPests: [
-            "ሰፋፊ ቅጠል ያላቸው አረሞች (መጭ፣ ኮመሊና፣ አለብላቢት፣ አሜከላ)",
-          ],
-          summary: "በጤፍ፣ ስንዴና ገብስ ማሳ ውስጥ ሰፋፊ አረሞችን የሚመርጥና የሚያጠፋ መድኃኒት።",
-          usesNotes: "ጤፍ በደንብ ባበቀለበት ወቅት (ከተዘራ ከ4-6 ሳምንት) ብቻ ይርጩ፤ ወደ ጥራጥሬ ማሳ እንዳይሄድ ይጠንቀቁ።",
-        };
-      case "prod-mancozeb-80wp":
-        return {
-          tradeName: "ማንኮዜብ 80% WP (ዳይታይን M-45)",
-          brandName: "Dithane M-45 / አግሮ-ማንኮዜብ",
-          targetPests: [
-            "የጤፍ ዝገት በሽታ (Uromyces eragrostidis)",
-            "የገብስ ቅጠል ዝገት",
-            "የቅጠል ብላይት በሽታዎች",
-          ],
-          summary: "የጤፍ ዝገትን እና የሰብል ቅጠል በሽታዎችን የሚከላከል አስተማማኝ የፈንገስ መድኃኒት።",
-          usesNotes: "ከባድ ዝናብ ከዘነበ በኋላ እንደገና መርጨት ያስፈልጋል።",
-        };
-      case "prod-cruiser-seed-protectant":
-        return {
-          tradeName: "ክሩዘር ፕላስ 312.5 FS (የዘር ማከሚያ)",
-          brandName: "Cruiser Plus Seed Dressing",
-          targetPests: [
-            "የጤፍ ቡቃያ ዝንብ (Shoot fly)",
-            "የስንዴና ገብስ የዘር ላይ ጥቁረት (Smut)",
-            "የስንዴ ቡቃያ መበስበስ",
-          ],
-          summary: "ዘር ከመዘራቱ በፊት የሚቀባና ቡቃያውን ከመሬት ውስጥ ተባይና ፈንገስ የሚጠብቅ መድኃኒት።",
-          usesNotes: "የተቀባ ዘር በፍጹም ለሰው ምግብ ወይም ለእንስሳት መኖ መዋል የለበትም።",
-        };
-      case "prod-trichoderma-viride":
-        return {
-          tradeName: "ትራይኮደርማ ቪሪዲ 1% WP (ባዮ-ቁጥጥር)",
-          brandName: "Bio-Cure-F / ባዮ-ፈንገስ ጋርድ",
-          targetPests: [
-            "የቡና ችግኝ ሥር መበስበስ (Root Rot)",
-            "የችግኝ መድረቅ በሽታ",
-            "የአፈር ውስጥ ፈንገሶች",
-          ],
-          summary: "ተፈጥሯዊ እና ኦርጋኒክ የሆነ ጠቃሚ ፈንገስ፤ የቡና ችግኝ ማፍያዎችን ከሥር መበስበስ ይጠብቃል።",
-          usesNotes: "100% ተፈጥሯዊ ባዮሎጂካል መድኃኒት፤ ከኬሚካል ጋር አብረው አይቀላቅሉ።",
-        };
-      case "prod-decis-deltamethrin":
-        return {
-          tradeName: "ዴልታሜትሪን 25 g/L EC (ዴሲስ 2.5)",
-          brandName: "Decis 2.5 EC / አግሮ-ዴልታ",
-          targetPests: [
-            "የስንዴ አሜሪካን ትል (Armyworm)",
-            "የቡና ቅጠል ቆርጣጭ ነፍሳት",
-            "የስንዴ አፊዶች እና ግንዶች ቆርጣጭ",
-          ],
-          summary: "በሰብል ላይ ድንገት የሚከሰተውን የአሜሪካን የበረሃ ትልና ተባይ በአስተማማኝ ሁኔታ የሚያጠፋ።",
-          usesNotes: "ለማር ንቦች በጣም አደገኛ ስለሆነ ሰብል ባበበበት ወቅት በጭራሽ አይርጩ።",
-        };
-      case "prod-pallas-pyroxsulam":
-        return {
-          tradeName: "ፓላስ 45 OD (የስንዴ አረም ማጥፊያ)",
-          brandName: "Pallas 45 OD Wheat Herbicide",
-          targetPests: [
-            "የስንዴ አጃ (Wild Oats - Avena fatua)",
-            "የስንዴ ጎመንዘር እና ሰፋፊ አረሞች",
-          ],
-          summary: "ለስንዴ ሰብል ብቻ የተፈቀደ ልዩ የአረም ማጥፊያ። በገብስ እና ጤፍ ላይ በጭራሽ አይጠቀሙ።",
-          usesNotes: "ለስንዴ ብቻ የተፈቀደ፤ በገብስ ወይም ጤፍ ላይ ቢረጩ ሰብሉን ሙሉ በሙሉ ያጠፋል።",
-        };
-    }
-  }
-
-  return {
-    tradeName: p.tradeName,
-    brandName: p.brandName || "",
-    targetPests: p.targetPests,
-    summary: p.activeIngredient,
-    usesNotes: p.safetyPrecautions[0] || "",
-  };
+// Product-specific directions are only read from the reviewed registry, never from translations or bundled examples.
+function getLocalizedProductInfo(p: CropProtectionProduct) {
+  return {tradeName:p.tradeName,brandName:p.brandName || "",targetPests:p.targetPests,summary:p.activeIngredient,usesNotes:p.safetyPrecautions[0] || ""};
 }
 
 export default function CropProtectionPage() {
+  const scope = useDiagnosisSessionScope();
+  return <CropProtectionContent key={scope}/>;
+}
+
+function CropProtectionContent() {
   const copy = useCopy();
-  const { language, addNotification } = useApp();
+  const { language } = useApp();
+  const signedIn = useSession();
+  const [accountVersion,setAccountVersion] = useState(0);
   const t = translations[language] || translations.en;
 
   // State
@@ -264,6 +70,8 @@ export default function CropProtectionPage() {
   const [inquiryQuantity, setInquiryQuantity] = useState<number>(1);
   const [inquirySending, setInquirySending] = useState(false);
   const [inquirySuccess, setInquirySuccess] = useState(false);
+  const [inquiryConsent,setInquiryConsent] = useState(false);
+  const [inquiryError,setInquiryError] = useState<string|null>(null);
 
   // Add Listing Form State
   const [newListingProductId, setNewListingProductId] = useState("");
@@ -360,8 +168,9 @@ export default function CropProtectionPage() {
   // Submit Inquiry
   const handleSubmitInquiry = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!inquiryListing) return;
+    if (!inquiryListing || !inquiryConsent || !signedIn || inquirySending) return;
 
+    setInquiryError(null);
     setInquirySending(true);
     try {
       const res = await apiClient.sendCropProtectionInquiry(inquiryListing.id, {
@@ -370,23 +179,15 @@ export default function CropProtectionPage() {
         senderPhone: inquiryPhone,
         message: inquiryMessage || `I am requesting availability for ${inquiryListing.packageSize}.`,
         quantityRequested: inquiryQuantity,
+        consentToShareContact: inquiryConsent,
       });
 
       if (res.success) {
         setInquirySuccess(true);
-        addNotification({
-          title: language === "om" ? "Gaaffiin Daldalaaf Ergameera" : language === "am" ? "ጥያቄዎት ለአቅራቢው ተልኳል" : "Inquiry Sent to Input Dealer",
-          message: `${inquiryListing.packageSize} - ${inquiryListing.supplierName}`,
-          type: "marketplace",
-        });
-        setTimeout(() => {
-          setInquirySuccess(false);
-          setInquiryListing(null);
-          setInquiryMessage("");
-        }, 2000);
-      }
+        setAccountVersion(v=>v+1);
+      } else setInquiryError(res.error || "Could not save inquiry.");
     } catch (err) {
-      console.error(err);
+      setInquiryError(err instanceof Error ? err.message : "Could not save inquiry.");
     } finally {
       setInquirySending(false);
     }
@@ -408,7 +209,7 @@ export default function CropProtectionPage() {
         productId: newListingProductId,
         supplierName: newListingSupplierName,
         storeName: newListingStoreName,
-        licenseNumber: newListingLicense,
+        licenseNumber: newListingLicense.trim(),
         packageSize: newListingPackageSize,
         priceAmount: Number(newListingPrice),
         region: "Oromia",
@@ -420,11 +221,7 @@ export default function CropProtectionPage() {
 
       if (res.success) {
         setNewListingSuccess(true);
-        addNotification({
-          title: language === "om" ? "Qorichi Gabaaf Dhiyaateera" : language === "am" ? "ምርቱ ለገበያ ቀርቧል" : "Input Listing Published",
-          message: `${newListingPackageSize} @ ${newListingPrice} ETB`,
-          type: "marketplace",
-        });
+        setAccountVersion(v=>v+1);
         loadData();
         setTimeout(() => {
           setNewListingSuccess(false);
@@ -494,6 +291,8 @@ export default function CropProtectionPage() {
 
             <button
               onClick={() => setShowAddListingModal(true)}
+              disabled={!signedIn || products.length===0}
+              title={!signedIn ? String(copy("Sign in to submit a supplier listing.")) : products.length===0 ? String(copy("No reviewed products are available yet.")) : undefined}
               className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 px-4 py-2.5 rounded-xl font-semibold text-xs transition-all"
             >
               <Store className="h-4 w-4" />
@@ -530,7 +329,7 @@ export default function CropProtectionPage() {
             <MapPin className="h-6 w-6" />
           </div>
           <div>
-            <div className="text-xl font-bold text-gray-900">{copy("5+ Zones")}</div>
+            <div className="text-xl font-bold text-gray-900">{new Set(listings.map(l=>l.zone)).size}</div>
             <div className="text-xs text-gray-500 font-medium">{t.statCoverage}</div>
           </div>
         </div>
@@ -540,11 +339,13 @@ export default function CropProtectionPage() {
             <CheckCircle2 className="h-6 w-6" />
           </div>
           <div>
-            <div className="text-xl font-bold text-gray-900">{copy("100% Verified")}</div>
+            <div className="text-xl font-bold text-gray-900">{new Set(listings.filter(l=>l.isVerifiedDealer).map(l=>l.supplierId)).size}</div>
             <div className="text-xs text-gray-500 font-medium">{t.statVerified}</div>
           </div>
         </div>
       </div>
+
+      {signedIn ? <CropProtectionAccount version={accountVersion}/> : <p className="rounded-xl bg-white p-4 text-sm border"><Link href="/auth/login" className="font-semibold text-[#2D6A4F]">{copy("Sign in")}</Link> {copy("to submit a listing, send an inquiry, or view your saved records.")}</p>}
 
       {/* 3. Search and Filtering Bar */}
       <div className="bg-white rounded-3xl p-5 border border-[#E5DFD3] shadow-sm space-y-4">
@@ -656,7 +457,7 @@ export default function CropProtectionPage() {
           </div>
           <h3 className="text-base font-bold text-gray-900">{t.noProductsMatch}</h3>
           <p className="text-xs text-gray-500 max-w-md mx-auto">
-            {t.noProductsAdvice}
+            {copy("No independently reviewed products match your filters. Product records must be approved against current official registration and label information before they appear here.")}
           </p>
           <button
             onClick={() => {
@@ -673,7 +474,7 @@ export default function CropProtectionPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {products.map((product) => {
-            const locInfo = getLocalizedProductInfo(product, language);
+            const locInfo = getLocalizedProductInfo(product);
             const categoryLabel =
               t.categories[product.category as keyof typeof t.categories] || product.category;
 
@@ -840,8 +641,9 @@ export default function CropProtectionPage() {
                   </span>
                 </div>
                 <h2 className="text-2xl font-bold text-gray-900">
-                  {getLocalizedProductInfo(selectedProduct, language).tradeName}
+                  {getLocalizedProductInfo(selectedProduct).tradeName}
                 </h2>
+                {selectedProduct.registrySourceRef && <p className="text-xs text-gray-600 break-words">{copy("Registry reference:")} {selectedProduct.registrySourceRef} · {copy("Reviewed:")} {new Date(selectedProduct.registryReviewedAt||selectedProduct.lastVerifiedAt).toLocaleDateString()}</p>}
                 <p className="text-xs text-gray-500 font-medium">
                   {selectedProduct.brandName} {copy("• Formulation:")} {selectedProduct.formulation}
                 </p>
@@ -1005,7 +807,7 @@ export default function CropProtectionPage() {
                         </div>
 
                         <button
-                          onClick={() => setInquiryListing(dealerOffer)}
+                          onClick={() => {setInquiryListing(dealerOffer);setInquirySuccess(false);setInquiryConsent(false);setInquiryError(null);setInquiryName("");setInquiryPhone("+251 ");setInquiryMessage("");setInquiryQuantity(1);}}
                           className="bg-[#2D6A4F] hover:bg-[#1B4332] text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5"
                         >
                           <Send className="h-3 w-3" />
@@ -1056,13 +858,15 @@ export default function CropProtectionPage() {
             {inquirySuccess ? (
               <div className="py-8 text-center space-y-2">
                 <CheckCircle2 className="h-10 w-10 text-emerald-600 mx-auto" />
-                <h4 className="text-sm font-bold text-gray-900">{t.inquirySuccessTitle}</h4>
+                <h4 className="text-sm font-bold text-gray-900">{copy("Inquiry saved")}</h4>
                 <p className="text-xs text-gray-500">
-                  {t.inquirySuccessMsg}
+                  {copy("The supplier has a notification in Gebere 360. This does not mean they have read or responded yet.")}
                 </p>
               </div>
             ) : (
               <form onSubmit={handleSubmitInquiry} className="space-y-3.5 text-xs">
+                {inquiryError && <p role="alert" className="text-red-800">{copy(inquiryError)}</p>}
+                {!signedIn && <p className="text-sm"><Link href="/auth/login" className="underline">{copy("Sign in")}</Link> {copy("to send an inquiry.")}</p>}
                 <div className="bg-[#FAF7F2] p-3 rounded-xl border border-[#E5DFD3]">
                   <div className="font-bold text-gray-800">{inquiryListing.packageSize}</div>
                   <div className="text-emerald-800 font-bold">
@@ -1131,6 +935,7 @@ export default function CropProtectionPage() {
                   />
                 </div>
 
+                <label className="flex items-start gap-2"><input type="checkbox" required checked={inquiryConsent} onChange={e=>setInquiryConsent(e.target.checked)}/>{copy("Share my name, phone number and message with this supplier to respond to my inquiry.")}</label>
                 <div className="pt-2 flex gap-2">
                   <button
                     type="button"
@@ -1141,7 +946,7 @@ export default function CropProtectionPage() {
                   </button>
                   <button
                     type="submit"
-                    disabled={inquirySending}
+                    disabled={inquirySending || !inquiryConsent || !signedIn}
                     className="flex-1 bg-[#2D6A4F] hover:bg-[#1B4332] text-white font-bold py-2 rounded-xl text-xs shadow-sm flex items-center justify-center gap-1.5"
                   >
                     {inquirySending ? (
@@ -1168,7 +973,7 @@ export default function CropProtectionPage() {
               <div>
                 <h3 className="text-base font-bold text-gray-900">{t.dealerListingTitle}</h3>
                 <p className="text-xs text-gray-500">
-                  {t.dealerListingSubtitle}
+                  {copy("Submit an offer for administrator review. A license number alone does not verify a dealer.")}
                 </p>
               </div>
               <button
@@ -1182,8 +987,8 @@ export default function CropProtectionPage() {
             {newListingSuccess ? (
               <div className="py-8 text-center space-y-2">
                 <CheckCircle2 className="h-10 w-10 text-emerald-600 mx-auto" />
-                <h4 className="text-sm font-bold text-gray-900">{t.publishSuccessTitle}</h4>
-                <p className="text-xs text-gray-500">{t.publishSuccessMsg}</p>
+                <h4 className="text-sm font-bold text-gray-900">{copy("Listing submitted for review")}</h4>
+                <p className="text-xs text-gray-500">{copy("Your listing is private until an administrator verifies the dealer credentials. Check My supplier listings for the decision.")}</p>
               </div>
             ) : (
               <form onSubmit={handleCreateListing} className="space-y-3.5 text-xs">
@@ -1206,7 +1011,7 @@ export default function CropProtectionPage() {
                     <option value="">{t.selectProductDefault}</option>
                     {products.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {getLocalizedProductInfo(p, language).tradeName} ({p.registrationNumber}) - {t.categories[p.category as keyof typeof t.categories] || p.category}
+                        {getLocalizedProductInfo(p).tradeName} ({p.registrationNumber}) - {t.categories[p.category as keyof typeof t.categories] || p.category}
                       </option>
                     ))}
                   </select>
@@ -1294,6 +1099,7 @@ export default function CropProtectionPage() {
                     <label className="block font-semibold text-gray-700 mb-1">{t.licenseLabel}</label>
                     <input
                       type="text"
+                      required minLength={2}
                       value={newListingLicense}
                       onChange={(e) => setNewListingLicense(e.target.value)}
                       placeholder={copy("e.g. ETH-OR-AG-2024-0891")}

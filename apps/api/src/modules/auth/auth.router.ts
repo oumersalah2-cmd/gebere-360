@@ -20,6 +20,7 @@ import { randomUUID } from 'node:crypto';
 import { rateLimit } from 'express-rate-limit';
 import { z } from 'zod';
 import { accessToken, digest, matches, passwordHash, secret } from '../../lib/tokens';
+import { resetMailConfiguration, deliverResetMail } from '../../lib/reset-mail';
 
 export const authRouter = Router();
 
@@ -48,6 +49,7 @@ authRouter.get('/status', (_req, res) => {
     success: true,
     data: {
       authConfigured: ready(),
+      passwordResetConfigured: !!ready() && !!resetMailConfiguration(),
       isProduction: config.isProduction,
       demoTokensAllowed: !config.isProduction && !isUsingPrisma,
     },
@@ -181,36 +183,24 @@ authRouter.post(
   validateBody(AuthForgotPasswordSchema),
   async (req, res, next) => {
     try {
-      const { RESET_MAIL_URL, RESET_MAIL_TOKEN } = process.env;
-      if (!RESET_MAIL_URL?.startsWith('https://') || !RESET_MAIL_TOKEN || !config.frontendUrl)
-        throw new AppError('Password reset email is not configured.', 503, 'MAIL_UNAVAILABLE');
+      const settings = resetMailConfiguration();
+      if (!settings) throw new AppError('Password reset email is not configured. Contact support.', 503, 'MAIL_UNAVAILABLE');
       const email = req.body.email.trim().toLowerCase();
-      const token = secret();
+      const token = secret(), resetHash = digest(token);
       const updated = await prisma.credential.updateMany({
         where: { user: { email } },
-        data: {
-          resetHash: digest(token),
-          resetExpires: new Date(Date.now() + 900000),
-        },
+        data: { resetHash, resetExpires: new Date(Date.now() + 900000) },
       });
-      if (updated.count)
-        void fetch(RESET_MAIL_URL, {
-          method: 'POST',
-          redirect: 'error',
-          signal: AbortSignal.timeout(8000),
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: 'Bearer ' + RESET_MAIL_TOKEN,
-          },
-          body: JSON.stringify({ email, resetUrl: config.frontendUrl + '/auth/reset#' + token }),
-        })
-          .then((response) => {
-            if (!response.ok) console.warn('Reset email rejected');
-          })
-          .catch(() => console.warn('Reset email unavailable'));
+      // Do not disclose account existence or claim that a gateway accepted delivery.
+      // Invalidate only this request's token if dispatch fails; never log the recipient or token.
+      if (updated.count) void deliverResetMail(settings,email,token).catch(async()=>{
+        console.warn('Password reset delivery failed; check transactional mail gateway.');
+        try { await prisma.credential.updateMany({where:{resetHash},data:{resetHash:null,resetExpires:null}}); }
+        catch { console.warn('Could not invalidate failed reset request. Token will expire.'); }
+      });
       res.json({
         success: true,
-        message: 'If the account exists, check your email for a reset link.',
+        message: 'If the account exists and mail delivery succeeds, a reset link will arrive. Check spam and retry later if needed.',
       });
     } catch (error) {
       next(error);
