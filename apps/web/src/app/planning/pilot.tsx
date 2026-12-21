@@ -1,3 +1,5 @@
+import { yieldDifference } from '@/lib/yield-comparison';
+import styles from './planning.module.css';
 import { useApp } from '@/context/AppContext';
 import { matchesAdvice, recommendedLines, type Plan, type PlanningView } from '@gebere/shared';
 import { Field, type Submit } from './fields';
@@ -204,12 +206,54 @@ export function Report({ data: d }: { data: NonNullable<PlanningView['pilot']> }
         )}{' '}
         (kg/ha)
       </strong>
-      {d.yields.map((y) => (
-        <p key={y.label}>
-          {y.label} — {y.advised?.toFixed(1) ?? '—'} (n={y.advisedCount}) /{' '}
-          {y.control?.toFixed(1) ?? '—'} (n={y.controlCount})
-        </p>
-      ))}
+      {d.yields.map((y) => {
+        const diff = yieldDifference(y.advised, y.control);
+        const signed = (v: number) => (v > 0 ? '+' : '') + v.toFixed(1);
+        return (
+          <div key={y.label} className={styles.yieldRow}>
+            {/^KAMA QA ONLY ·/i.test(y.label) && (
+              <strong>
+                {t(
+                  'Simulated data · not field evidence',
+                  'Ragaa fakkeenyaa · bu’aa maasii miti',
+                  'የምሳሌ መረጃ · የመስክ ማስረጃ አይደለም',
+                )}
+              </strong>
+            )}
+            <p>{y.label}</p>
+            <dl>
+              <div>
+                <dt>
+                  {t('Advised', 'Gorsa argate', 'ምክር ያገኘ')} (n={y.advisedCount})
+                </dt>
+                <dd>{y.advised?.toFixed(1) ?? '—'} kg/ha</dd>
+              </div>
+              <div>
+                <dt>
+                  {t('Control', 'Walbira qabuu', 'ማነጻጸሪያ')} (n={y.controlCount})
+                </dt>
+                <dd>{y.control?.toFixed(1) ?? '—'} kg/ha</dd>
+              </div>
+              <div>
+                <dt>
+                  {t(
+                    'Difference vs control',
+                    'Garaagarummaa garee madaallii irraa',
+                    'ከማነጻጸሪያው ያለው ልዩነት',
+                  )}
+                </dt>
+                <dd>
+                  {diff
+                    ? signed(diff.delta) +
+                      ' kg/ha' +
+                      (diff.percent === null ? '' : ' (' + signed(diff.percent) + '%)')
+                    : '—'}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        );
+      })}
     </article>
   );
 }
