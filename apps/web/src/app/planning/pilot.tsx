@@ -1,5 +1,5 @@
 import { pilotRate } from '@/lib/pilot-measures';
-import { yieldDifference } from '@/lib/yield-comparison';
+import { yieldDifference, yieldWidths } from '@/lib/yield-comparison';
 import styles from './planning.module.css';
 import { useApp } from '@/context/AppContext';
 import { matchesAdvice, recommendedLines, type Plan, type PlanningView } from '@gebere/shared';
@@ -186,6 +186,46 @@ export function Harvest({ plan, submit }: { plan: Plan; submit: Submit }) {
     </details>
   );
 }
+function RateChart({
+  count,
+  total,
+  caption,
+  empty,
+}: {
+  count: number;
+  total: number;
+  caption: string;
+  empty: string;
+}) {
+  const value = pilotRate(count, total);
+  if (!value) return <div className={styles.empty}>{empty}</div>;
+  return (
+    <figure className={styles.rateChart}>
+      <div className={styles.donut}>
+        <svg aria-hidden="true" viewBox="0 0 100 100" fill="none" strokeWidth="9">
+          <circle cx="50" cy="50" r="44" stroke="#e1ebe8" />
+          <circle
+            cx="50"
+            cy="50"
+            r="44"
+            pathLength="100"
+            stroke="currentColor"
+            strokeDasharray={value.percentage + ' 100'}
+            transform="rotate(-90 50 50)"
+          />
+        </svg>
+        <b>{value.percentage}%</b>
+      </div>
+      <figcaption>
+        <strong>
+          {count} / {total}
+        </strong>
+        {caption}
+      </figcaption>
+    </figure>
+  );
+}
+
 export function Report({ data: d }: { data: NonNullable<PlanningView['pilot']> }) {
   const t = usePilotText();
   const rate = (yes: number, total: number, empty: string) => {
@@ -211,20 +251,16 @@ export function Report({ data: d }: { data: NonNullable<PlanningView['pilot']> }
             <span>1</span>
             {t('Soil testing affordability', 'Gatii qorannoo biyyee', 'የአፈር ምርመራ አቅም')}
           </h3>
-          <strong>
-            {rate(
-              d.affordable,
-              d.responses,
-              t('No responses yet', 'Hanga ammaatti deebiin hin jiru', 'እስካሁን መልስ የለም'),
-            )}
-          </strong>
-          <p>
-            {t(
+          <RateChart
+            count={d.affordable}
+            total={d.responses}
+            empty={t('No responses yet', 'Hanga ammaatti deebiin hin jiru', 'እስካሁን መልስ የለም')}
+            caption={t(
               'Reported affordable among responses',
               'Deebii keessaa gatiin madaalawaa kan jedhan',
               'ከመለሱት መካከል ዋጋው ተመጣጣኝ ነው ያሉ',
             )}
-          </p>
+          />
           <dl>
             <div>
               <dt>{t('Plots tested', 'Maasii qoratame', 'የተመረመሩ ማሳዎች')}</dt>
@@ -247,20 +283,16 @@ export function Report({ data: d }: { data: NonNullable<PlanningView['pilot']> }
             <span>2</span>
             {t('Purchases matching advice', 'Bittaa gorsa waliin walsimu', 'ከምክሩ ጋር የተዛመዱ ግዢዎች')}
           </h3>
-          <strong>
-            {rate(
-              d.matched,
-              d.compared,
-              t('No reviewed purchases', 'Bittaan ilaalame hin jiru', 'የተገመገመ ግዢ የለም'),
-            )}
-          </strong>
-          <p>
-            {t(
+          <RateChart
+            count={d.matched}
+            total={d.compared}
+            empty={t('No reviewed purchases', 'Bittaan ilaalame hin jiru', 'የተገመገመ ግዢ የለም')}
+            caption={t(
               'Product and quantity matched the review',
               'Oomishaa fi hammi gorsa waliin walsiman',
               'የምርት ዓይነትና መጠን ከምክሩ ጋር ተዛምደዋል',
             )}
-          </p>
+          />
           <dl>
             <div>
               <dt>{t('Receipts', 'Nagaheewwan', 'ደረሰኞች')}</dt>
@@ -290,6 +322,7 @@ export function Report({ data: d }: { data: NonNullable<PlanningView['pilot']> }
       )}
       {d.yields.map((y) => {
         const diff = yieldDifference(y.advised, y.control);
+        const widths = yieldWidths(y.advised, y.control);
         const signed = (v: number) => (v > 0 ? '+' : '') + v.toFixed(1);
         return (
           <div key={y.label} className={styles.yieldRow}>
@@ -302,19 +335,29 @@ export function Report({ data: d }: { data: NonNullable<PlanningView['pilot']> }
                 )}
               </strong>
             )}
-            <p>{y.label}</p>
+            <p>{y.label.replace(/^KAMA QA ONLY · TEST · KAMA QA 21DEC TEST · /i, '')}</p>
             <dl>
               <div>
                 <dt>
                   {t('Advised', 'Gorsa argate', 'ምክር ያገኘ')} (n={y.advisedCount})
                 </dt>
                 <dd>{y.advised?.toFixed(1) ?? '—'} kg/ha</dd>
+                {widths.advised !== null && (
+                  <dd aria-hidden="true" className={styles.bar}>
+                    <i style={{ width: widths.advised + '%' }} />
+                  </dd>
+                )}
               </div>
               <div>
                 <dt>
                   {t('Control', 'Walbira qabuu', 'ማነጻጸሪያ')} (n={y.controlCount})
                 </dt>
                 <dd>{y.control?.toFixed(1) ?? '—'} kg/ha</dd>
+                {widths.control !== null && (
+                  <dd aria-hidden="true" className={styles.bar}>
+                    <i style={{ width: widths.control + '%' }} />
+                  </dd>
+                )}
               </div>
               <div>
                 <dt>
@@ -325,11 +368,14 @@ export function Report({ data: d }: { data: NonNullable<PlanningView['pilot']> }
                   )}
                 </dt>
                 <dd>
-                  {diff
-                    ? signed(diff.delta) +
-                      ' kg/ha' +
-                      (diff.percent === null ? '' : ' (' + signed(diff.percent) + '%)')
-                    : '—'}
+                  {diff ? (
+                    <>
+                      {diff.percent !== null && <b>{signed(diff.percent)}%</b>}
+                      {signed(diff.delta)} kg/ha
+                    </>
+                  ) : (
+                    '—'
+                  )}
                 </dd>
               </div>
             </dl>

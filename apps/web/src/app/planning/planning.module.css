@@ -1,33 +1,339 @@
-.root {max-width:960px;margin:auto;padding:clamp(12px,3vw,38px);color:#193e32;overflow-wrap:anywhere}
-.root header {background:#164633;color:white;padding:28px;border-radius:20px}
-.root h1 {font-size:clamp(24px,4vw,38px);font-weight:750}
-.root h2 {font-size:20px;font-weight:700;margin:18px 0 8px}
-.root p {margin:10px 0}
-.root article,.root form {background:white;border:1px solid #d5e3d9;border-radius:16px;padding:18px;margin:16px 0}
-.root article article,.root form article {background:#f2f8ef}
-.root section {display:flex;gap:12px;flex-wrap:wrap;align-items:end;margin:12px 0}
-.root label {display:block;flex:1 1 170px;font-weight:600;font-size:14px}
-.root input:not([type=checkbox]),.root select {background:white;display:block;width:100%;border:1px solid #abc2b5;padding:10px;border-radius:9px;margin-top:5px}
-.root button {border-radius:10px;background:#dfefe3;padding:10px 16px;cursor:pointer;font-weight:650}
-.root button:hover,.root .primary {background:#236348;color:white}
-.root summary,.root a {cursor:pointer;color:#247052;font-weight:650}
-.root fieldset {min-width:0}
-.root fieldset:disabled {opacity:.65}
-.practice {margin:16px 0;padding:16px 20px;background:#f3f8ef;border:1px solid #caddcd;border-radius:14px}
-.practice output {display:block;padding:14px;background:#164633;color:white;border-radius:12px;font-variant-numeric:tabular-nums}
-.root summary:focus-visible,.root button:focus-visible {outline:3px solid #a87916;outline-offset:3px}
-.yieldRow {margin-top:12px;padding:16px;border-radius:12px;background:#f1f7ef}
-.yieldRow > strong {color:#804408;font-size:14px}
-.yieldRow dl {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:14px}
-.yieldRow dt {font-size:14px}
-.yieldRow dd {margin:4px 0 0;font-weight:700;font-size:18px;font-variant-numeric:tabular-nums}
-.pilot h3 {display:flex;gap:9px;align-items:center;font-size:16px;font-weight:700}
-.pilot h3 span {background:#164633;color:white;border-radius:50%;flex:none;width:26px;line-height:26px;text-align:center;font-size:14px}
-.pilot .demo {border-left:3px solid #a87916;background:#fff6df;color:#744514;padding:10px 14px;font-size:14px}
-.metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(285px,100%),1fr));gap:14px;margin:18px 0 22px}
-.metrics > div {padding:16px;background:#f1f7ef;border-radius:12px;display:flex;flex-direction:column}
-.metrics strong {font-size:clamp(21px,3vw,28px);font-weight:750;line-height:1.25;margin-top:16px;color:#16573d}
-.metrics p {font-size:14px;margin:5px 0 14px}
-.metrics dl {margin-top:auto;font-size:14px}
-.metrics dl div {display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid #cedecc;padding:7px 0}
-.metrics dd {font-weight:700;margin:0;font-variant-numeric:tabular-nums}
+.root {
+  max-width: 960px;
+  margin: auto;
+  padding: clamp(12px, 3vw, 38px);
+  color: #193e32;
+  overflow-wrap: anywhere;
+}
+.root header {
+  background: #164633;
+  color: white;
+  padding: 28px;
+  border-radius: 20px;
+}
+.root h1 {
+  font-size: clamp(24px, 4vw, 38px);
+  font-weight: 750;
+}
+.root h2 {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 18px 0 8px;
+}
+.root p {
+  margin: 10px 0;
+}
+.root article,
+.root form {
+  background: white;
+  border: 1px solid #d5e3d9;
+  border-radius: 16px;
+  padding: 18px;
+  margin: 16px 0;
+}
+.root article article,
+.root form article {
+  background: #f2f8ef;
+}
+.root section {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: end;
+  margin: 12px 0;
+}
+.root label {
+  display: block;
+  flex: 1 1 170px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.root input:not([type='checkbox']),
+.root select {
+  background: white;
+  display: block;
+  width: 100%;
+  border: 1px solid #abc2b5;
+  padding: 10px;
+  border-radius: 9px;
+  margin-top: 5px;
+}
+.root button {
+  border-radius: 10px;
+  background: #dfefe3;
+  padding: 10px 16px;
+  cursor: pointer;
+  font-weight: 650;
+}
+.root button:hover,
+.root .primary {
+  background: #236348;
+  color: white;
+}
+.root summary,
+.root a {
+  cursor: pointer;
+  color: #247052;
+  font-weight: 650;
+}
+.root fieldset {
+  min-width: 0;
+}
+.root fieldset:disabled {
+  opacity: 0.65;
+}
+.practice {
+  margin: 16px 0;
+  padding: 16px 20px;
+  background: #f3f8ef;
+  border: 1px solid #caddcd;
+  border-radius: 14px;
+}
+.practice output {
+  display: block;
+  padding: 14px;
+  background: #164633;
+  color: white;
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.root summary:focus-visible,
+.root button:focus-visible {
+  outline: 3px solid #a87916;
+  outline-offset: 3px;
+}
+.root .banner {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(112deg, #0c3931, #1b5f49);
+  padding: 22px 28px;
+}
+.banner svg {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  height: 100%;
+  width: 40%;
+  z-index: -1;
+}
+.banner span {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  color: #d5eeba;
+  font-weight: 700;
+}
+.banner h1 {
+  color: white;
+  line-height: 1.2;
+  margin-top: 6px;
+  max-width: 68%;
+}
+.root article.pilot {
+  background: #f4f8f6;
+  padding: clamp(12px, 2.5vw, 24px);
+  font-variant-numeric: tabular-nums;
+}
+.pilot h2 {
+  margin: 0;
+  font-size: 23px;
+  letter-spacing: -0.025em;
+}
+.pilot h3 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.pilot h3 span {
+  background: #e4f3e9;
+  color: #145039;
+  border-radius: 9px;
+  flex: none;
+  width: 30px;
+  line-height: 30px;
+  text-align: center;
+  font-size: 14px;
+}
+.pilot .demo {
+  border-radius: 8px;
+  background: #fff2d7;
+  color: #754208;
+  padding: 9px 13px;
+  font-size: 13px;
+}
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
+  gap: 16px;
+  margin: 16px 0 24px;
+}
+.metrics > div,
+.yieldRow {
+  padding: clamp(14px, 2vw, 20px);
+  background: white;
+  border-radius: 16px;
+  border: 1px solid #dce8e1;
+  box-shadow: 0 3px 8px #204b3510;
+}
+.metrics > div {
+  display: flex;
+  flex-direction: column;
+  --chart: #13825d;
+}
+.metrics > div + div {
+  --chart: #176e94;
+}
+.metrics > div + div h3 span {
+  color: #145578;
+  background: #e1f1f8;
+}
+.rateChart {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin: 18px 0;
+  flex-wrap: wrap;
+}
+.donut {
+  width: 108px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--chart);
+}
+.donut svg {
+  width: 100%;
+  display: block;
+}
+.donut b {
+  position: absolute;
+  font-size: 21px;
+  letter-spacing: -0.04em;
+}
+.rateChart figcaption {
+  flex: 1 1 105px;
+  color: #486355;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.rateChart strong {
+  display: block;
+  font-size: 23px;
+  line-height: 1.3;
+  color: #123b32;
+  margin-bottom: 4px;
+}
+.empty {
+  margin: 22px 0;
+  font-weight: 650;
+}
+.metrics dl {
+  margin-top: auto;
+  font-size: 14px;
+}
+.metrics dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  border-top: 1px solid #e5ede9;
+  padding: 8px 0;
+}
+.metrics dd {
+  font-weight: 700;
+  margin: 0;
+}
+.yieldRow {
+  margin-top: 12px;
+}
+.yieldRow > strong {
+  color: #804408;
+  font-size: 13px;
+}
+.yieldRow p {
+  font-weight: 700;
+}
+.yieldRow dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(160px, 32%);
+  gap: 16px 24px;
+}
+.yieldRow dl > div:not(:last-child) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 6px;
+}
+.yieldRow dt {
+  font-size: 14px;
+}
+.yieldRow dd {
+  font-weight: 700;
+  margin: 0;
+}
+.yieldRow .bar {
+  grid-column: 1/-1;
+  background: #eff3f1;
+  border-radius: 6px;
+  height: 14px;
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: #13825d;
+  border-radius: inherit;
+}
+.yieldRow dl > div:nth-child(2) i {
+  background: #176e94;
+}
+.yieldRow dl > div:last-child {
+  grid-column: 2;
+  grid-row: 1/3;
+  background: #103f36;
+  color: white;
+  padding: 16px;
+  border-radius: 12px;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.yieldRow b {
+  display: block;
+  color: #c7ef9c;
+  font-size: 30px;
+  letter-spacing: -0.04em;
+}
+@media (max-width: 680px) {
+  .yieldRow dl {
+    display: flex;
+    flex-direction: column;
+  }
+  .yieldRow dl > div:not(:last-child) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  .yieldRow .bar {
+    width: 100%;
+  }
+  .root .banner {
+    padding: 18px;
+  }
+  .banner svg {
+    width: 34%;
+  }
+  .donut {
+    width: 92px;
+  }
+  .donut b {
+    font-size: 18px;
+  }
+  .rateChart {
+    gap: 12px;
+  }
+}

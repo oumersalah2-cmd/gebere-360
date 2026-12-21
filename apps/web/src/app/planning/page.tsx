@@ -351,6 +351,18 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
   const plot = plots.find((item) => item.id === (plan?.plotId ?? selection));
   return (
     <div className={styles.root}>
+      {admin ? (
+        <header className={styles.banner}>
+          <div>
+            <span>{view?.demand ? 'EABC' : 'Gebere 360'}  /  KAMA</span>
+            <h1>{view?.demand ? {en:'Pilot dashboard',om:'Gabatee yaalii',am:'የሙከራ ዳሽቦርድ'}[language] : copy('Agronomist workspace')}</h1>
+          </div>
+          <svg viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
+            <circle cx="218" cy="42" r="23" fill="#e4c16e"/>
+            {Array.from({length:13},(_,i)=><path key={i} d={`M0 ${114+i*5} Q90 ${20+i*6} 170 ${72+i*5} T320 ${32+i*7}`} fill="none" stroke="#a5d3a2" strokeWidth="1.5"/>)}
+          </svg>
+        </header>
+      ) : <>
       <header>
 
         <h1 className="text-white">
@@ -366,6 +378,7 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
       <Link href="/soil" className="inline-flex items-center font-semibold underline underline-offset-4">
         {{en:"Check soil and purchase quantities without signing in",om:"Osoo hin seenin biyyee fi hamma bittaa ilaali",am:"ሳይገቡ አፈርና የግዢ መጠን ያረጋግጡ"}[language]} →
       </Link>
+      </>}
       {signedIn ? <p role="status">{copy(message)}</p> : (
         <article>
           <Link href="/auth/login?next=planning" className="inline-flex items-center font-semibold underline underline-offset-4">
