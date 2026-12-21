@@ -43,7 +43,7 @@ export default function LoginPage() {
     }
     setDemoMode(false);
     setAuthToken(response.data.accessToken);
-    router.push("/farms");
+    router.push(new URLSearchParams(window.location.search).get("next") === "planning" ? "/planning" : "/farms");
   };
 
   return (
