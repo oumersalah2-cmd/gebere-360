@@ -361,7 +361,42 @@ export interface DiagnosisRequestInput {
   zone?: string;
   imageUrl?: string;
   observedSymptoms?: string;
+  /** Explicit permission to privately store unclear photos for staff review. */
+  reviewIfUncertain?: boolean;
 }
+
+export type DiagnosisReviewStatus = "pending_review" | "approved" | "needs_new_photo" | "expired";
+export type DiagnosisReviewReason = "model_uncertain" | "inconclusive" | "analysis_unavailable";
+
+export interface DiagnosisReview {
+  id: string;
+  crop: string;
+  region?: string | null;
+  zone?: string | null;
+  reason: DiagnosisReviewReason;
+  status: DiagnosisReviewStatus;
+  createdAt: string;
+  expiresAt: string;
+  reviewedAt?: string | null;
+  assessmentStatus?: "healthy" | "disease_detected" | null;
+  diseaseName?: string | null;
+  reviewerNote?: string | null;
+}
+
+export interface PendingDiagnosisReview extends DiagnosisReview {
+  status: "pending_review";
+  /** Returned once for guest cases. Do not put this secret in a URL. */
+  receipt?: string;
+}
+
+export interface AdminDiagnosisReview extends DiagnosisReview {
+  observedSymptoms?: string | null;
+  photoUrl?: string | null;
+}
+
+export type DiagnosisReviewDecision =
+  | { action: "approve"; confirmed: true; assessmentStatus: "healthy" | "disease_detected"; diseaseName: string; note: string }
+  | { action: "request_new_photo"; note: string };
 
 export interface DiagnosisResult {
   localizedName?: string;

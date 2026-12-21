@@ -6,6 +6,7 @@ test('vision provider receives the uploaded bytes and missing confidence is not 
   const previous = { ...process.env };
   t.after(() => { process.env = previous; });
   process.env.NODE_ENV = 'development';
+  delete process.env.MAIZE_MODEL_PATH;
   process.env.GEMINI_API_KEY = 'local-test-only';
   const bytes = '/9j/2Q==';
   const provider = t.mock.method(global, 'fetch', async (url, options) => {
@@ -34,6 +35,7 @@ test('vision provider receives the uploaded bytes and missing confidence is not 
 test('maize differential is crop-specific and does not override an inconclusive image', async (t) => {
   const previous = { ...process.env };
   t.after(() => { process.env = previous; });
+  delete process.env.MAIZE_MODEL_PATH;
   process.env.GEMINI_API_KEY = 'local-test-only';
   process.env.NODE_ENV = "development";
   const prompts = [];
@@ -66,6 +68,7 @@ test('photo submissions call the provider once, including on transient failures'
   const previous = { ...process.env };
   t.after(() => { process.env = previous; });
   process.env.NODE_ENV = 'development';
+  delete process.env.MAIZE_MODEL_PATH;
   process.env.GEMINI_API_KEY = 'local-test-only';
   const input = { crop: 'Coffee', language: 'om', imageUrl: 'data:image/jpeg;base64,/9j/2Q==' };
   const success = () => Response.json({ candidates: [{ content: { parts: [
@@ -101,13 +104,37 @@ test('maize screening rejects ambiguous, malformed and non-maize results', () =>
     ids.forEach((id, view) => { logits[view*38 + id] = 12; });
     return logits;
   }
-  assert.equal(chooseMaizeClass(batch([7,7,7,7])), 7);
-  assert.equal(chooseMaizeClass(batch([9,9,9,9])), 9);
-  assert.equal(chooseMaizeClass(batch([7,9,7,9])), null);
-  assert.equal(chooseMaizeClass(batch([2,2,2,2])), null);
+  assert.equal(chooseMaizeClass(batch([7,7,7,7,7,7])), 7);
+  assert.equal(chooseMaizeClass(batch([9,9,9,9,9,9])), 9);
+  assert.equal(chooseMaizeClass(batch([7,9,7,9,7,9])), null);
+  assert.equal(chooseMaizeClass(batch([2,2,2,2,2,2])), null);
   assert.equal(chooseMaizeClass(batch([9,7,9,7,9,9])), 9);
+  // A large center vote is not sufficient when wider context disagrees.
+  assert.equal(chooseMaizeClass(batch([7,7,7,7,9,9])), null);
+  assert.equal(chooseMaizeClass(batch([7,7,7,7,7,9])), null);
+  assert.equal(chooseMaizeClass(batch([9,7,7,7,7,9])), null);
+  assert.equal(chooseMaizeClass(batch([10,10,10,10,10,10])), 10);
   assert.equal(chooseMaizeClass(batch([9,7,9,7,9,7])), null);
   assert.equal(chooseMaizeClass(batch([10,7,10,7,10,10])), null);
   assert.equal(chooseMaizeClass(new Float32Array(1)), null);
   assert.equal(chooseMaizeClass(new Float32Array(228).fill(NaN)), null);
+});
+
+
+test('photo diagnosis never invents a severity when the provider omits it', async t => {
+  const previous = { ...process.env };
+  t.after(() => { process.env = previous; });
+  process.env.NODE_ENV = 'development';
+  delete process.env.MAIZE_MODEL_PATH;
+  process.env.GEMINI_API_KEY = 'local-test-only';
+  const input = { crop: 'Coffee', imageUrl: 'data:image/jpeg;base64,/9j/2Q==' };
+  let severity;
+  t.mock.method(global, 'fetch', async () => Response.json({ candidates: [{ content: { parts: [{
+    text: JSON.stringify({ status: 'disease_detected', diseaseName: 'Example disease', severity }),
+  }] } }] }));
+  assert.equal((await GebereVisionAIEngine.analyzeCrop(input)).severity, 'Not assessed');
+  severity = 'None';
+  assert.equal((await GebereVisionAIEngine.analyzeCrop(input)).severity, 'Not assessed');
+  severity = 'High';
+  assert.equal((await GebereVisionAIEngine.analyzeCrop(input)).severity, 'High');
 });

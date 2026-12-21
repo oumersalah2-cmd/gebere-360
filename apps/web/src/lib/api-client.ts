@@ -15,6 +15,10 @@ import {
   EthiopiaRegionSummary,
   DiagnosisRequestInput,
   DiagnosisResult,
+  PendingDiagnosisReview,
+  DiagnosisReview,
+  AdminDiagnosisReview,
+  DiagnosisReviewDecision,
   RectangularCalculationInput,
   PolygonCalculationInput,
   calculateRectangularArea,
@@ -190,7 +194,7 @@ export async function apiRequest<T>(endpoint: string, options: RequestInit = {},
 }
 
 export const regionsUrl = API_BASE_URL + '/locations/regions';
-export const prepareGuestDiagnosis = guestReadiness(() => fetch(API_BASE_URL + "/health", {cache: "no-store", credentials: "omit"}));
+export const prepareGuestDiagnosis = guestReadiness(() => fetch(API_BASE_URL + "/health", {cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(15_000)}));
 
 export const apiClient = {
   // 1. Health
@@ -493,13 +497,52 @@ export const apiClient = {
   },
 
   // 12. Gebere Vision AI Diagnostic Assistant
-  async diagnoseCrop(input: DiagnosisRequestInput): Promise<DiagnosisResult | null> {
-    const res = await apiRequest<DiagnosisResult>('/crop-health/diagnose', {
+  async diagnoseCrop(input: DiagnosisRequestInput): Promise<DiagnosisResult | PendingDiagnosisReview | null> {
+    const token = getAuthToken();
+    const res = await apiRequest<DiagnosisResult | PendingDiagnosisReview>('/crop-health/diagnose', {
       method: 'POST',
       body: JSON.stringify(input),
     }, !input.imageUrl); // Do not replay photo submissions after an authentication failure.
     if (res.success && res.data) return res.data;
+    // Refresh the login, but never replay an image submission automatically.
+    if (input.imageUrl && token && res.error?.code === 'UNAUTHORIZED' && !isDemoMode()) {
+      if (token === getAuthToken()) {
+        refreshing ??= refreshAccess(token).finally(() => { refreshing = undefined; });
+        if (await refreshing) throw new Error('Your session was renewed. Select Analyze photo again.');
+      }
+      throw new Error('Your session expired. Sign in again or continue as a guest.');
+    }
     throw new Error(res.error?.message || 'Could not analyze this crop.');
+  },
+
+  async getMyDiagnosisReviews(): Promise<DiagnosisReview[]> {
+    const res = await apiRequest<DiagnosisReview[]>('/crop-health/reviews/mine', {cache:'no-store'});
+    if (res.success && res.data) return res.data;
+    throw new Error(res.error?.message || 'Could not load reviews.');
+  },
+
+  async getDiagnosisReviewByReceipt(receipt: string): Promise<DiagnosisReview> {
+    const res = await apiRequest<DiagnosisReview>('/crop-health/reviews/receipt', {method:'POST', cache:'no-store', body:JSON.stringify({receipt})}, false);
+    if (res.success && res.data) return res.data;
+    throw new Error(res.error?.message || 'Review receipt not found.');
+  },
+
+  async getPendingDiagnosisReviews(): Promise<DiagnosisReview[]> {
+    const res = await apiRequest<DiagnosisReview[]>('/crop-health/reviews/admin', {cache:'no-store'});
+    if (res.success && res.data) return res.data;
+    throw new Error(res.error?.message || 'Could not load reviews.');
+  },
+
+  async getAdminDiagnosisReview(id: string): Promise<AdminDiagnosisReview> {
+    const res = await apiRequest<AdminDiagnosisReview>(`/crop-health/reviews/admin/${encodeURIComponent(id)}`, {cache:'no-store'});
+    if (res.success && res.data) return res.data;
+    throw new Error(res.error?.message || 'Could not load review.');
+  },
+
+  async decideDiagnosisReview(id: string, decision: DiagnosisReviewDecision): Promise<DiagnosisReview> {
+    const res = await apiRequest<DiagnosisReview>(`/crop-health/reviews/admin/${encodeURIComponent(id)}`, {method:'PATCH', body:JSON.stringify(decision)}, false);
+    if (res.success && res.data) return res.data;
+    throw new Error(res.error?.message || 'Could not save the decision.');
   },
 
   async getDiagnosisHistory(): Promise<DiagnosisHistoryItem[]> {

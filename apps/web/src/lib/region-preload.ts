@@ -19,11 +19,20 @@ export function sharedRegions<T>(load: () => Promise<T[]>) {
 // Triggered by a visit or photo selection only. No recurring keep-alive traffic.
 export function guestReadiness(check: () => Promise<Response>) {
   let nextCheck = 0;
+  let pending = false;
   return () => {
-    if (Date.now() < nextCheck) return;
+    if (pending || Date.now() < nextCheck) return;
+    pending = true;
     nextCheck = Date.now() + 240_000;
-    void check().then(response => {
-      if (!response.ok) nextCheck = 0;
-    }).catch(() => { nextCheck = 0; });
+    // A readiness request is best-effort; don't block local camera controls.
+    void (async () => {
+      try {
+        if (!(await check()).ok) nextCheck = 0;
+      } catch {
+        nextCheck = 0;
+      } finally {
+        pending = false;
+      }
+    })();
   };
 }

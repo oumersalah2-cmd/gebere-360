@@ -1,11 +1,12 @@
 import { Router, Request, Response, NextFunction } from 'express';
-import { requireBotApiKey, optionalAuth, requireAuth } from '../../middleware/auth';
+import { requireBotApiKey, optionalAuth, requireAuth, requireRole } from '../../middleware/auth';
 import { cropHealthService } from './crop-health.service';
 import { GebereVisionAIEngine } from './gebere-vision.engine';
 import { inMemoryStore, isUsingPrisma, prisma, ensureUserProfile } from '../../lib/db';
 import { z } from 'zod';
 import { validateBody } from '../../middleware/validate';
-import { BadRequestError } from '../../middleware/errorHandler';
+import { AppError, BadRequestError } from '../../middleware/errorHandler';
+import { adminReview, decideReview, ownReviews, pendingReviews, queueDiagnosisReview, reviewByReceipt } from './diagnosis-review';
 import { DiagnosisRequestInput, AgriculturalQuestionInput } from '@gebere/shared';
 
 export const cropHealthRouter = Router();
@@ -27,9 +28,13 @@ function validateCropImage(imageUrl?: string): void {
     if (!ALLOWED_IMAGE_MIME_TYPES.includes(mimeType)) {
       throw new BadRequestError('Unsupported image format. Allowed formats: JPEG, PNG, WebP.');
     }
-    const approxBytes = Math.ceil((match[2].length * 3) / 4);
+    const encoded = match[2];
+    const approxBytes = Math.ceil((encoded.length * 3) / 4);
     if (approxBytes > MAX_IMAGE_DATA_URI_BYTES) {
       throw new BadRequestError('Image file size exceeds the 10 MB maximum limit.');
+    }
+    if (encoded.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) {
+      throw new BadRequestError('Invalid base64 image data.');
     }
   } else {
     throw new BadRequestError('Upload a JPEG, PNG or WebP image directly.');
@@ -38,11 +43,12 @@ function validateCropImage(imageUrl?: string): void {
 
 const DiagnosisRequestSchema = z.object({
   language: z.enum(['en', 'om', 'am']).optional(),
-  crop: z.string().min(1, 'Crop name is required'),
-  region: z.string().optional(),
-  zone: z.string().optional(),
+  crop: z.string().trim().min(1, 'Crop name is required').max(80),
+  region: z.string().max(120).optional(),
+  zone: z.string().max(120).optional(),
   imageUrl: z.string().optional(),
-  observedSymptoms: z.string().optional(),
+  observedSymptoms: z.string().max(1500).optional(),
+  reviewIfUncertain: z.boolean().optional(),
 });
 
 const AgriculturalQuestionSchema = z.object({
@@ -89,14 +95,30 @@ cropHealthRouter.get('/status', async (req: Request, res: Response, next: NextFu
 // POST /api/v1/crop-health/diagnose - Gebere Vision AI Diagnostic Analysis Engine
 cropHealthRouter.post(
   '/diagnose',
-  optionalAuth,
+  // Guests may submit without credentials. An invalid supplied token must not
+  // silently turn an account's diagnosis into an anonymous record.
+  (req, res, next) => req.headers.authorization !== undefined
+    ? requireAuth(req, res, next) : optionalAuth(req, res, next),
   validateBody(DiagnosisRequestSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const input: DiagnosisRequestInput = req.body;
       validateCropImage(input.imageUrl);
 
-      const rawResult = await GebereVisionAIEngine.analyzeCrop(input);
+      let rawResult;
+      try {
+        rawResult = await GebereVisionAIEngine.analyzeCrop(input);
+      } catch (error) {
+        if (input.imageUrl && input.reviewIfUncertain && error instanceof AppError &&
+            ['VISION_REVIEW_REQUIRED','VISION_INCONCLUSIVE','VISION_UNAVAILABLE','VISION_QUOTA'].includes(error.code)) {
+          const reason = error.code === 'VISION_REVIEW_REQUIRED' ? 'model_uncertain' :
+            error.code === 'VISION_INCONCLUSIVE' ? 'inconclusive' : 'analysis_unavailable';
+          const review = await queueDiagnosisReview(input, reason, req.user);
+          res.set('Cache-Control','private, no-store').status(202).json({success:true,data:review});
+          return;
+        }
+        throw error;
+      }
       const result = {
         ...rawResult,
         disclaimer: AI_DISCLAIMER,
@@ -110,6 +132,7 @@ cropHealthRouter.post(
         }
         await prisma.cropDiagnosisLog.create({
           data: {
+            id: result.id,
             userId,
             source: result.method === 'image' ? 'gebere_vision_ai_web' : 'symptom_reference',
             crop: result.crop,
@@ -142,6 +165,29 @@ cropHealthRouter.post(
   }
 );
 
+// Human review routes: the guest receipt is supplied in a POST body, never a URL.
+const ReceiptSchema = z.object({ receipt: z.string().trim().regex(/^[a-f0-9-]{36}\.[A-Za-z0-9_-]{43}$/) });
+const ReviewDecisionSchema = z.discriminatedUnion('action', [
+  z.object({action:z.literal('approve'),confirmed:z.literal(true),assessmentStatus:z.enum(['healthy','disease_detected']),diseaseName:z.string().trim().min(1).max(120),note:z.string().trim().min(1).max(1000)}).strict(),
+  z.object({action:z.literal('request_new_photo'),note:z.string().trim().min(1).max(1000)}).strict(),
+]);
+cropHealthRouter.use('/reviews', (_req,res,next) => { res.set('Cache-Control','private, no-store'); next(); });
+cropHealthRouter.post('/reviews/receipt', validateBody(ReceiptSchema), async (req,res,next) => {
+  try { res.json({success:true,data:await reviewByReceipt(req.body.receipt)}); } catch(error) { next(error); }
+});
+cropHealthRouter.get('/reviews/mine', requireAuth, async (req,res,next) => {
+  try { res.json({success:true,data:await ownReviews(req.user!.id)}); } catch(error) { next(error); }
+});
+cropHealthRouter.get('/reviews/admin', requireAuth, requireRole('admin'), async (_req,res,next) => {
+  try { res.json({success:true,data:await pendingReviews()}); } catch(error) { next(error); }
+});
+cropHealthRouter.get('/reviews/admin/:id', requireAuth, requireRole('admin'), async (req,res,next) => {
+  try { res.json({success:true,data:await adminReview(String(req.params.id))}); } catch(error) { next(error); }
+});
+cropHealthRouter.patch('/reviews/admin/:id', requireAuth, requireRole('admin'), validateBody(ReviewDecisionSchema), async (req,res,next) => {
+  try { res.json({success:true,data:await decideReview(String(req.params.id),req.body,req.user!.id)}); } catch(error) { next(error); }
+});
+
 // POST /api/v1/crop-health/ask - Agricultural advisory Q&A
 cropHealthRouter.post(
   '/ask',
@@ -162,7 +208,8 @@ cropHealthRouter.post(
 cropHealthRouter.get('/history', requireAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
     const userId = req.user!.id;
-    const limit = Math.min(50, Math.max(1, parseInt(String(req.query.limit || '10'), 10)));
+    const requestedLimit = Number(req.query.limit ?? 10);
+    const limit = Number.isInteger(requestedLimit) ? Math.min(50, Math.max(1, requestedLimit)) : 10;
 
     if (isUsingPrisma && prisma) {
       const logs = await prisma.cropDiagnosisLog.findMany({

@@ -1,5 +1,6 @@
 import { assessMaize } from './maize-classifier';
 import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { AppError, BadRequestError } from '../../middleware/errorHandler';
@@ -80,6 +81,7 @@ const photoSchema = {
   type: 'object',
   properties: {
     status: { type: 'string', enum: ['healthy', 'disease_detected', 'inconclusive'] },
+    reviewRequired: {type:'boolean', description:'True when a clear assessment cannot be supported by the photo.'},
     observedSymptoms: textList,
     diagnosticIndicators: textList,
     diseaseName: { type: 'string' },
@@ -97,6 +99,7 @@ const photoSchema = {
 
 const visionResponse = z.object({
   status: z.enum(['healthy', 'disease_detected', 'inconclusive']),
+  reviewRequired: z.boolean().optional(),
   localizedName: z.string().trim().optional(),
   diseaseName: z.string().trim().min(1).optional(),
   scientificName: z.string().nullish(),
@@ -345,6 +348,12 @@ export class GebereVisionAIEngine {
     } catch (error) {
       console.warn('Local maize screening unavailable', error instanceof Error ? error.name : 'unknown');
     }
+    // In this pilot, a configured maize model that abstains must not be
+    // overridden by a speculative second diagnosis. The route queues the case
+    // only when the caller has explicitly allowed private staff review.
+    if (process.env.MAIZE_MODEL_PATH && /^(maize|corn)\b/i.test(req.crop.trim())) {
+      throw new AppError('The local model needs human review. Allow private review or submit a clearer photo.', 422, 'VISION_REVIEW_REQUIRED');
+    }
     if (apiKey?.trim() && process.env.NODE_ENV !== 'test') {
       // One assessment per submission. Never replay a paid request or invent a result.
       try {
@@ -451,7 +460,7 @@ Reserve English disease names for diseaseName only. Do not include English
 translations, headings, aliases, or parenthetical glosses in localized text.
 Put Latin organism names only in scientificName. In localized advice refer to
 the condition in the selected language, including any alternative diagnoses.
-Keep each list to one or two short items. Report only visible signs and never invent a confidence score.
+Keep each list to one or two short items. Report only visible signs and never invent a confidence score. Set reviewRequired to true and status to inconclusive if the photo does not support a clear assessment.
 
 Strict Agronomic & Safety Guidelines:
 1. Ground advice strictly in Ethiopian agricultural practices (e.g., EIAR recommended certified resistant varieties like 74110/74112 for coffee, Kingbird/Utuba for wheat, DZ-01-354 for teff).
@@ -484,7 +493,7 @@ Strict Agronomic & Safety Guidelines:
       .map((part: { text?: string }) => part.text || '').join('');
     if (!text) return null;
     const parsed = visionResponse.parse(JSON.parse(text));
-    if (parsed.status === 'inconclusive') {
+    if (parsed.status === 'inconclusive' || parsed.reviewRequired || /\b(?:uncertain|unclear|suspected|undetermined|inconclusive|unknown)\b/i.test(parsed.diseaseName || '')) {
       throw new AppError('No clear assessment. Upload a sharp, well-lit close-up of the affected plant.', 422, 'VISION_INCONCLUSIVE');
     }
     if (!parsed.diseaseName) return null;
@@ -492,12 +501,13 @@ Strict Agronomic & Safety Guidelines:
       ...parsed,
       status: parsed.status,
       diseaseName: parsed.diseaseName,
-      id: `diag-gemini-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      id: randomUUID(),
       timestamp: new Date().toISOString(),
       crop: req.crop,
       scientificName: parsed.scientificName || 'N/A',
       confidenceScore: parsed.confidenceScore ?? null,
-      severity: parsed.severity || (parsed.status === 'healthy' ? 'None' : 'Moderate'),
+      severity: parsed.status === 'healthy' ? 'None' :
+        (parsed.severity && parsed.severity !== 'None' ? parsed.severity : 'Not assessed'),
       quarantineWarning: parsed.quarantineWarning || undefined,
       sourceAuthority: 'Gemini image analysis',
       method: 'image',
@@ -537,7 +547,7 @@ Strict Agronomic & Safety Guidelines:
     const isHealthy = matchedItem.severity === 'None';
 
     return {
-      id: `diag-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      id: randomUUID(),
       timestamp: new Date().toISOString(),
       crop: req.crop,
       status: isHealthy ? 'healthy' : 'disease_detected',

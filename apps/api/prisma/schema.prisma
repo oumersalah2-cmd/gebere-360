@@ -28,6 +28,7 @@ model UserProfile {
   farmActivities  FarmActivity[]
   notifications   Notification[]
   diagnosisLogs   CropDiagnosisLog[]
+  diagnosisReviews CropDiagnosisReview[]
   listings        MarketplaceListing[]
   cropProtectionListings CropProtectionListing[]
 
@@ -276,6 +277,33 @@ model CropDiagnosisLog {
 
   @@index([userId])
   @@map("crop_diagnosis_logs")
+}
+
+model CropDiagnosisReview {
+  id                  String   @id @default(uuid())
+  userId              String?
+  guestReceiptHash    String?  @unique
+  crop                String
+  region              String?
+  zone                String?
+  observedSymptoms    String?
+  photo               Bytes?
+  reason              String
+  status              String   @default("pending_review")
+  assessmentStatus    String?
+  diseaseName         String?
+  reviewerNote        String?
+  reviewerId          String?
+  createdAt           DateTime @default(now())
+  expiresAt           DateTime
+  reviewedAt          DateTime?
+
+  user UserProfile? @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+  @@index([status, expiresAt])
+  @@map("crop_diagnosis_reviews")
 }
 
 model Notification {

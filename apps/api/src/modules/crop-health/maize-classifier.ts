@@ -49,7 +49,10 @@ export function chooseMaizeClass(scores: Float32Array) {
   }
   const best = means.indexOf(Math.max(...means));
   // Screening threshold, not a calibrated probability or disease severity.
-  if (means[best] >= 0.65 && classes[best]) return best;
+  // The center mean can be dominated by quarter turns (gray spot vs northern
+  // blight). Require independent support from both aligned center views and
+  // both wider views. If they disagree, defer to the general vision provider.
+  if (means[best] >= 0.65 && aligned[best] >= 0.5 && classes[best]) return best;
   // A quarter turn can distort a directional model's reading of long lesions.
   // Resolve a split vote only with strong agreement at both scales and both
   // aligned orientations. Never use this exception for a healthy assessment.
