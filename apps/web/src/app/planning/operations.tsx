@@ -1,4 +1,5 @@
 
+import { useLabels } from './labels';
 import {Counter, Report, usePilotText} from './pilot';
 import { useCopy } from "@/lib/use-copy";
 import { useEffect, useRef, useState } from 'react';
@@ -93,6 +94,7 @@ function download(rows: Demand[]) {
 export function Operations({ view, submit }: { view: PlanningView; submit: Submit }) {
   const copy = useCopy();
   const t=usePilotText();
+  const translate = useLabels();
   const [filter, setFilter] = useState('');
   const rows = (view.demand ?? []).filter((row) =>
     districtKey(row).includes(filter.toLowerCase().trim()),
@@ -125,7 +127,8 @@ export function Operations({ view, submit }: { view: PlanningView; submit: Submi
                   {order.woreda} / {order.kebele} · {copy(order.crop)} · {copy(order.season)} {order.year}
                 </strong>
                 <p>
-                  {order.id} · {copy(order.status ?? 'Requested')}
+                  {translate(order.status ?? 'Pre-order requested')} · {order.area} ha
+                  {order.receipt && <> · #{order.receipt.reference}</>}
                 </p>
                 <p>{order.lines.map((line) => line.product + ' ' + line.kg + ' kg').join(' · ')}</p>
                 <section>

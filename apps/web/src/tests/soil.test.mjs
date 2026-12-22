@@ -155,3 +155,46 @@ it("opens a dashboard plot without guessing between products or other plots", as
   assert.equal(choices.expert, "");
   assert.equal(plotWorksheet({ ...plot, id: "b" }, [row]).data.product, "");
 });
+
+it("carries test fees, receipts and harvests into the matching product only", () => {
+  const saved = {
+    ...reviewed,
+    soil: { ...plan.soil, cost: 90 },
+    review: { ...reviewed.review, items: [
+      { kind: "Fertilizer", product: "NPS", rate: 50, price: 40 },
+      { kind: "Lime", product: "Lime", rate: 20, price: 5 },
+    ] },
+    receipt: { total: 2100 },
+    lines: [
+      { kind: "Fertilizer", product: "nps", kg: 30 },
+      { kind: "Fertilizer", product: "NPS", kg: 20 },
+      { kind: "Other", product: "NPS", kg: 100 },
+    ],
+    harvest: { kg: 2456.2, group: "advised" },
+  };
+  const [fert, lime] = savedSoilRows([plot], [saved]);
+  assert.equal(fert.data.fee, "90");
+  assert.equal(fert.data.bought, "50");
+  assert.equal(lime.data.bought, "0");
+  assert.equal(soilPlan(lime.data, day).yieldPerHa, 2000);
+  assert.equal(lime.data.group, "advised");
+  const [pending] = savedSoilRows([plot], [{...saved, receipt: undefined,
+    soil: {...plan.soil, cost: 0}, harvest: {kg: 0, group: "control"}}]);
+  assert.equal(pending.data.bought, "");
+  assert.equal(pending.data.fee, "0");
+  assert.equal(pending.data.harvest, "0");
+  assert.equal(pending.data.group, "control");
+});
+
+it("shows shared test data across products but never assumes a season or a rate", async () => {
+  const { plotWorksheet } = await import("../lib/soil.ts");
+  const multi = { ...reviewed, id: "p1", review: { ...reviewed.review,
+    items: [...reviewed.review.items, { product: "Lime", rate: 20, price: 5 }] } };
+  const rows = savedSoilRows([plot], [multi]);
+  const {data} = plotWorksheet(plot, rows);
+  assert.equal(data.ph, "5.1");
+  assert.equal(data.rate, "");
+  assert.equal(data.product, "");
+  const seasons = savedSoilRows([plot], [multi, {...multi, id: "p2", season: "Belg"}]);
+  assert.equal(plotWorksheet(plot, seasons).data.ph, "");
+});

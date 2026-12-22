@@ -56,6 +56,6 @@ export function useLabels() {
   const { language } = useApp();
   return (label: string) =>
     language === 'en'
-      ? label
+      ? (["approved", "fulfilled", "rejected"].includes(label) ? label[0].toUpperCase() + label.slice(1) : label)
       : (labels[label]?.[language === 'am' ? 0 : 1] ?? label);
 }

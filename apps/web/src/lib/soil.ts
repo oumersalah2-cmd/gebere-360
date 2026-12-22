@@ -94,6 +94,9 @@ export function savedSoilRows(plots: LandRecord[], plans: Plan[]) {
       ph: String(plan.soil.ph),
       date: plan.soil.date,
       lab: plan.soil.source,
+      fee: String(plan.soil.cost ?? ""),
+      harvest: String(plan.harvest?.kg ?? ""),
+      group: plan.harvest?.group ?? "unassigned",
     };
     const label = [plot.plotName, plan.year, plan.season, plan.crop].join(
       " · ",
@@ -101,6 +104,7 @@ export function savedSoilRows(plots: LandRecord[], plans: Plan[]) {
     return (
       plan.review?.items.map((item) => ({
         plot,
+        planId: plan.id,
         expert: [
           plan.review?.expert,
           plan.review?.reference,
@@ -115,8 +119,16 @@ export function savedSoilRows(plots: LandRecord[], plans: Plan[]) {
           product: item.product,
           rate: String(item.rate),
           price: String(item.price),
+          // A request alone is not proof of purchase. Match the receipt by
+          // category and product, including split cooperative order lines.
+          bought: plan.receipt
+            ? String(+plan.lines.reduce((kg, line) =>
+                line.kind === item.kind &&
+                line.product.toLowerCase() === item.product.toLowerCase()
+                  ? kg + line.kg : kg, 0).toFixed(3))
+            : "",
         },
-      })) ?? [{ label, data, plot, expert: "" }]
+      })) ?? [{ label, data, plot, planId: plan.id, expert: "" }]
     );
   });
 }
@@ -133,11 +145,20 @@ export async function loadSoilRecords(
 // A plot can have several seasons or products. Never pick a rate by row order.
 export function plotWorksheet(
   plot: LandRecord,
-  rows: { plot: LandRecord; data: RecordFields; expert: string }[],
+  rows: { plot: LandRecord; data: RecordFields; expert: string; planId?: string }[],
 ) {
   const matching = rows.filter((row) => row.plot.id === plot.id);
   if (matching.length === 1)
     return { data: matching[0].data, expert: matching[0].expert };
+  // All products in one plan share a test. Leave the rate and receipt
+  // quantity empty until the farmer chooses a specific product.
+  const first = matching[0];
+  if (first?.planId && matching.every((row) => row.planId === first.planId)) {
+    return {
+      data: { ...first.data, product: "", rate: "", price: "", bought: "" },
+      expert: "",
+    };
+  }
   return {
     data: {
       ...blank,

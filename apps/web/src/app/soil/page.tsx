@@ -48,6 +48,8 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
   const choices = saved.filter(
     (row) => !selectedId || row.plot.id === selectedId,
   );
+  const [loadedRow, setLoadedRow] = useState<RecordFields | null>(null);
+  const rowIndex = choices.findIndex((row) => row.data === loadedRow);
   const edited = useRef(false);
   function choose(
     point: Point | null,
@@ -55,8 +57,10 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
     data: RecordFields,
     source = "",
     id = "",
+    selection: RecordFields | null = data,
   ) {
     edited.current = false;
+    setLoadedRow(selection);
     selectId(id);
     locate({ point, polygon });
     review(source);
@@ -70,7 +74,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
         point.lat === location.point.lat &&
         point.lng === location.point.lng)
     ) {
-      choose(point, location.polygon, f, expert, selectedId);
+      choose(point, location.polygon, f, expert, selectedId, loadedRow);
       edited.current = true;
       return;
     }
@@ -194,7 +198,10 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
             "lab",
             "product",
           ].includes(key);
-          if (reset || key === "rate") review("");
+          if (reset || key === "rate") {
+            review("");
+            setLoadedRow(null);
+          }
           if ((key === "plot" || key === "district") && f[key] && selectedId) {
             selectId("");
             locate({ point: null, polygon: [] });
@@ -205,6 +212,8 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
           set({
             ...f,
             ...(reset ? { rate: "", price: "", bought: "" } : {}),
+            ...(["plot", "crop", "area", "district"].includes(key)
+              ? { harvest: "", group: "unassigned" } : {}),
             [key]: e.target.value,
           });
         }}
@@ -458,7 +467,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
                 )}
               </p>
             )}
-            {selectedId && choices.length > 1 && !f.lab && (
+            {selectedId && choices.length > 1 && !f.product && (
               <p role="status" className={s.tip}>
                 {t(
                   "Choose a season and product below to load the matching rate.",
@@ -487,7 +496,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
                   "የተቀመጠ የአፈር ዕቅድ ይክፈቱ",
                 )}
                 <select
-                  value=""
+                  value={rowIndex < 0 ? "" : String(rowIndex)}
                   onChange={(e) => {
                     if (
                       e.target.value &&
@@ -503,7 +512,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
                       const row = choices[Number(e.target.value)],
                         polygon = row.plot.coordinates ?? [];
                       choose(
-                        plotPoint(polygon),
+                        plotPoint(polygon) ?? (row.plot.id === selectedId ? location.point : null),
                         polygon,
                         row.data,
                         row.expert,
@@ -632,6 +641,9 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
                       set({ ...f, group: e.target.value });
                     }}
                   >
+                    <option value="unassigned">
+                      {t("Unassigned", "Hin ramadamne", "ያልተመደበ")}
+                    </option>
                     <option value="advised">
                       {t("Advised", "Gorsa argate", "ምክር ያገኘ")}
                     </option>
