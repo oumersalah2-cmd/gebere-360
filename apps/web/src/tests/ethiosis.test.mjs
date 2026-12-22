@@ -43,3 +43,12 @@ it("rejects out-of-area points and picks an interior point in a U-shaped plot", 
     { lat: 8.5, lng: 36.5 },
   );
 });
+
+it("samples the Jimma demo square from its boundary, with the saved hectare preserved", async () => {
+  const { calculatePolygonArea } = await import("@gebere/shared");
+  const boundary = [{"lat":7.6695508424,"lng":36.8295467876},{"lat":7.6695508424,"lng":36.8304532124},{"lat":7.6704491576,"lng":36.8304532124},{"lat":7.6704491576,"lng":36.8295467876}];
+  assert.equal(calculatePolygonArea(boundary).squareMeters, 10000);
+  const cell = gridCell(plotPoint(boundary));
+  const tile = gunzipSync(readFileSync(new URL("../../public" + cell.path, import.meta.url)));
+  assert.equal(tile.readUInt16LE(cell.offset) / 100, 6.06);
+});

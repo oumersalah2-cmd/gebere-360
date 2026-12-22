@@ -198,3 +198,22 @@ it("shows shared test data across products but never assumes a season or a rate"
   const seasons = savedSoilRows([plot], [multi, {...multi, id: "p2", season: "Belg"}]);
   assert.equal(plotWorksheet(plot, seasons).data.ph, "");
 });
+
+it("loads one mapped season with both reviewed inputs and exports each product once", async () => {
+  const { reviewedProducts, plotWorksheet, exportProducts } = await import("../lib/soil.ts");
+  const record = {...plot, areaHectares: 1};
+  const season = {...reviewed, id: "season", area: 1, review: {...reviewed.review,
+    items: [{product:"Fertilizer",rate:50,price:40},{product:"Lime",rate:20,price:5}]}};
+  const rows = savedSoilRows([record],[season]);
+  const field = {...plotWorksheet(record,rows).data, map:"6.06"};
+  const products = reviewedProducts(rows,field,day);
+  assert.deepEqual(products.map(p => [p.result.kg,p.result.cost,p.result.difference]),
+    [[50,2000,-0.96],[20,100,-0.96]]);
+  const csv = exportProducts(products.map(p=>p.data),day).split("\r\n");
+  assert.equal(csv.length,3);
+  assert.match(csv[1],/Fertilizer/);
+  assert.match(csv[2],/Lime/);
+  for (const patch of [{ph:"6"},{area:"2"},{product:"Other"},{crop:"Wheat"}])
+    assert.deepEqual(reviewedProducts(rows,{...field,...patch},day),[]);
+  assert.deepEqual(reviewedProducts([rows[0],{...rows[1],planId:"another"}],field,day),[]);
+});

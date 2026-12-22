@@ -18,7 +18,9 @@ import {
   loadSoilRecords,
   plotWorksheet,
   soilPlan,
-  exportRecord,
+  exportProducts,
+  reviewedProducts,
+  type savedSoilRows,
   type RecordFields,
 } from "@/lib/soil";
 import SoilMap from "./SoilMap";
@@ -40,9 +42,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
   }>({ point: null, polygon: [] });
   const [state, status] = useState("");
   const [plots, records] = useState<LandRecord[]>([]);
-  const [saved, setSaved] = useState<
-    { label: string; data: RecordFields; plot: LandRecord; expert: string }[]
-  >([]);
+  const [saved, setSaved] = useState<ReturnType<typeof savedSoilRows>>([]);
   const [expert, review] = useState("");
   const [selectedId, selectId] = useState("");
   const choices = saved.filter(
@@ -158,6 +158,9 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
     timeZone: "Africa/Addis_Ababa",
   }).format(new Date());
   const r = soilPlan(f, today);
+  const products = selectedId ? reviewedProducts(choices, f, today) : [];
+  const simulated = plots.find(plot => plot.id === selectedId)?.notes?.includes("[SIMULATED BOUNDARY]");
+  const reviewer = products.length ? choices[0].expert : expert;
   const exampleCrop = t("Maize", "Boqqolloo", "በቆሎ");
   const displayCrop = example && f.crop === "Maize" ? exampleCrop : f.crop;
   const field = (
@@ -251,7 +254,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
   function download() {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
-      new Blob(["\uFEFF", exportRecord(f, today)], {
+      new Blob(["\uFEFF", exportProducts(products.length ? products.map(item => item.data) : [f], today)], {
         type: "text/csv;charset=utf-8",
       }),
     );
@@ -458,6 +461,13 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
                 </select>
               </label>
             )}
+            {simulated && (
+              <p className={s.notice}>
+                {t("Demo boundary near Jimma. The map estimate is real. The plot test and rates are fictional.",
+                  "Daangaa fakkeenyaa naannoo Jimmaa. Tilmaamni kaartaa dhugaa dha. Qorannoon maasii fi hammi galtee fakkeenya qofa.",
+                  "በጅማ አቅራቢያ የተሳለ ምሳሌ ነው። የካርታው ግምት እውነተኛ ነው። የማሳው ምርመራና የግብዓት መጠኖች ለማሳያ ብቻ ናቸው።")}
+              </p>
+            )}
             {selectedId && !location.point && (
               <p className={s.tip}>
                 {t(
@@ -467,7 +477,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
                 )}
               </p>
             )}
-            {selectedId && choices.length > 1 && !f.product && (
+            {selectedId && choices.length > 1 && !products.length && !f.product && (
               <p role="status" className={s.tip}>
                 {t(
                   "Choose a season and product below to load the matching rate.",
@@ -718,12 +728,29 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
           <p role="status" className={r.acid ? s.notice : s.tip}>
             {advice}
           </p>
-          {expert && (
+          {reviewer && (
             <p className={s.tip}>
-              {t("Reviewed by", "Kan gamaaggame", "የገመገመው")} · {expert}
+              {t("Reviewed by", "Kan gamaaggame", "የገመገመው")} · {reviewer}
             </p>
           )}
-          <dl>
+          {products.length ? (
+            <div className={s.bundle}>
+              <strong>{t("Reviewed inputs", "Galteewwan mirkanaa’an", "የተገመገሙ ግብዓቶች")}</strong>
+              <dl>
+                {products.map(({data, result}, index) => (
+                  <div key={index}>
+                    <dt>{data.product}<br/>{data.rate} kg/ha</dt>
+                    <dd>{show(result.kg, "kg")}<br/>{show(result.cost, "ETB")}</dd>
+                  </div>
+                ))}
+                <div>
+                  <dt>{t("Total input cost", "Baasii galtee waliigalaa", "ጠቅላላ የግብዓት ወጪ")}</dt>
+                  <dd>{show(products.reduce((sum, item) => sum + (item.result.cost ?? 0), 0), "ETB")}</dd>
+                </div>
+                <div><dt>{t("Yield", "Oomisha", "ምርታማነት")}</dt><dd>{show(r.yieldPerHa, "kg/ha")}</dd></div>
+              </dl>
+            </div>
+          ) : <dl>
             {[
               [product, f.product || "—"],
               [t("Quantity", "Hamma", "መጠን"), show(r.kg, "kg")],
@@ -752,7 +779,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
                 <dd>{v}</dd>
               </div>
             ))}
-          </dl>
+          </dl>}
           {!example && (
             <p>
               {t(

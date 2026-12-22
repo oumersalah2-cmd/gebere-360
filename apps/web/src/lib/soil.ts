@@ -169,3 +169,28 @@ export function plotWorksheet(
     expert: "",
   };
 }
+
+// Only combine products from one reviewed season while its test still matches.
+export function reviewedProducts(
+  rows: ReturnType<typeof savedSoilRows>,
+  field: RecordFields,
+  today: string,
+) {
+  const first = rows[0];
+  if (rows.length < 2 || !first?.planId || field.product || field.rate ||
+      field.price || field.bought || !soilPlan(field, today).tested) return [];
+  const keys = ["plot", "crop", "district", "area", "date", "lab", "ph"] as const;
+  if (!rows.every(row => row.planId === first.planId && row.expert &&
+      keys.every(key => row.data[key] === field[key]))) return [];
+  return rows.map(({data: {product, rate, price, bought}}) => {
+    const data = {...field, product, rate, price, bought};
+    return {data, result: soilPlan(data, today)};
+  });
+}
+
+export function exportProducts(rows: RecordFields[], today: string) {
+  return rows.map((row, index) => {
+    const csv = exportRecord(row, today);
+    return index === 0 ? csv : csv.slice(csv.indexOf("\r\n") + 2);
+  }).join("\r\n");
+}

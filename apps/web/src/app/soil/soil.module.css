@@ -526,3 +526,11 @@
     print-color-adjust: exact;
   }
 }
+.bundle {
+  background: #f1f7ee;
+  padding: 16px;
+  border-radius: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.bundle dd { flex-shrink: 0; }
+.root .bundle dl div:last-child { border-bottom: 0; padding-bottom: 0; }
