@@ -48,6 +48,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
   const choices = saved.filter(
     (row) => !selectedId || row.plot.id === selectedId,
   );
+  const edited = useRef(false);
   function choose(
     point: Point | null,
     polygon: Point[],
@@ -55,6 +56,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
     source = "",
     id = "",
   ) {
+    edited.current = false;
     selectId(id);
     locate({ point, polygon });
     review(source);
@@ -69,6 +71,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
         point.lng === location.point.lng)
     ) {
       choose(point, location.polygon, f, expert, selectedId);
+      edited.current = true;
       return;
     }
     if (
@@ -83,6 +86,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
     )
       return;
     choose(point, [], { ...blank, crop: f.crop });
+    edited.current = true;
   }
   useEffect(() => {
     if (!location.point) return;
@@ -179,6 +183,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
         maxLength={90}
         step="any"
         onChange={(e) => {
+          edited.current = true;
           const reset = [
             "plot",
             "district",
@@ -412,7 +417,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
                     const plot = plots.find((p) => p.id === e.target.value);
                     if (!plot) return;
                     if (
-                      Object.values({ ...f, group: "" }).some(Boolean) &&
+                      edited.current &&
                       !confirm(
                         t(
                           "Replace current entry?",
@@ -486,7 +491,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
                   onChange={(e) => {
                     if (
                       e.target.value &&
-                      (!Object.values({ ...f, group: "" }).some(Boolean) ||
+                      (!edited.current ||
                         confirm(
                           t(
                             "Replace current entry?",
@@ -622,7 +627,10 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
                   {t("Group", "Garee", "ቡድን")}
                   <select
                     value={f.group}
-                    onChange={(e) => set({ ...f, group: e.target.value })}
+                    onChange={(e) => {
+                      edited.current = true;
+                      set({ ...f, group: e.target.value });
+                    }}
                   >
                     <option value="advised">
                       {t("Advised", "Gorsa argate", "ምክር ያገኘ")}
