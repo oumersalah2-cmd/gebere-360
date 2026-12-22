@@ -1,0 +1,69 @@
+.page {
+  max-width: 1220px;
+  margin-inline: auto;
+  padding-bottom: 3rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  color: #163e32;
+}
+.page :global(.vision-form), .page :global(.vision-guide) {
+  box-shadow: 0 7px 24px #143e3110;
+  border-radius: 21px;
+}
+.page :global(.method-switch) button[aria-pressed=true] {
+  color: white;
+  background: #124c3a;
+}
+.crop, .tag {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: .92rem;
+  font-weight: 650;
+}
+.crop { margin-bottom: 10px; }
+.page :global(.photo-drop):not(:global(.dragging)) {
+  background: radial-gradient(ellipse at top, #f9fcf5, #edf6ee);
+  border-color: #82a992;
+  padding-block: 20px;
+}
+.scan {
+  display: grid;
+  place-items: center;
+  color: #176146;
+  margin-bottom: 4px;
+}
+.scan svg { grid-area: 1 / 1; }
+.scan svg:last-child { fill: #cfeba2; }
+.page :global(.photo-drop) > div { width: 100%; }
+.page :global(.photo-drop) :is(button,label) {
+  flex: 1 1 140px;
+  max-width: 205px;
+  min-height: 48px;
+}
+.page label:focus-within:has(input[type=file]), .page button:focus-visible {
+  outline: 3px solid #ab6914;
+  outline-offset: 3px;
+}
+.page :is(select,textarea) { font-size: 1rem; }
+.page :global(.photo-preview) img { height: clamp(210px, 32vh, 360px); }
+.page :global(.photo-preview) button { flex-shrink: 0; }
+.tag {
+  position: absolute;
+  bottom: 14px;
+  left: 16px;
+  background: #092f26eb;
+  color: white;
+  border: 1px solid #ffffff52;
+  border-radius: 24px;
+  padding: 6px 13px;
+}
+.page :global(.vision-guide) h2 { color: #fff; }
+.page :global(.vision-guide) li { color: #eff9ef; }
+.page :global(.vision-guide) p { color: #d9ecdf; }
+@media (max-width: 480px) {
+  .page { gap: 14px; }
+  .page :global(.photo-drop) :is(button,label) { max-width: none; }
+  .page :global(.method-switch) button { padding: 6px; overflow-wrap: anywhere; }
+}

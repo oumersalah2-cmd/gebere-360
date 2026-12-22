@@ -1,4 +1,6 @@
 "use client";
+import { FieldBanner } from "@/components/FieldBanner";
+import styles from "./vision.module.css";
 import { diagnosisText } from "@/lib/diagnosis-text";
 import { captureFrame, focusLeaf, requestCamera, stopCamera, supportsNativeCamera } from "@/lib/camera";
 import { plainJpeg } from "@/lib/photo";
@@ -8,7 +10,7 @@ import Link from "next/link";
 import NextImage from "next/image";
 import {
   Sparkles,
-  Upload,
+  Upload, Leaf, Scan, Sprout,
   Camera,
   CheckCircle2,
   AlertTriangle,
@@ -329,6 +331,7 @@ function DiagnosisPage() {
 
   const handleSelectSample = (sample: SymptomExample) => {
     setIsCustomPhoto(false);
+    setReviewEnabled(false);
     setPhotoName("");
     setErrorMessage(null);
     setUploadError(null);
@@ -342,6 +345,7 @@ function DiagnosisPage() {
   const clearInput = () => {
     closeCamera();
     setIsCustomPhoto(false);
+    setReviewEnabled(false);
     setPhotoName("");
     setUploadedImagePreview("");
     setSelectedSample("");
@@ -455,18 +459,15 @@ function DiagnosisPage() {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 pb-12">
+    <div className={styles.page}>
       
-      <div className="vision-intro">
-        <h1>Gebere Vision AI</h1>
-        <p>{tr("Check a plant photo or describe symptoms for a preliminary assessment.","Suuraa biqiltuu sakatta’i ykn mallattoolee ibsi.","ለመጀመሪያ ግምገማ የሰብል ፎቶ ይስቀሉ ወይም ምልክቶችን ይግለጹ።")}</p>
-      </div>
+      <FieldBanner title="Gebere Vision AI" description={tr("Check a plant photo or describe symptoms for a preliminary assessment.","Suuraa biqiltuu sakatta’i ykn mallattoolee ibsi.","ለመጀመሪያ ግምገማ የሰብል ፎቶ ይስቀሉ ወይም ምልክቶችን ይግለጹ።")} />
 
       {/* Main Grid: Input Form on Left (7 cols), Diagnostic Analysis Output on Right (5 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         
         {/* Left Column (7 cols): Input & Leaf Image Selection */}
-        <div className="lg:col-span-7 space-y-6">
+        <div className="min-w-0 lg:col-span-7 space-y-6">
           <fieldset disabled={analyzing} className="vision-form min-w-0 bg-white rounded-3xl border border-[#dbe4da] p-4 sm:p-6 space-y-5">
             <div className="method-switch">
               {[true,false].map(photo => <button key={String(photo)} type="button" aria-pressed={photoMode === photo}
@@ -477,17 +478,17 @@ function DiagnosisPage() {
 
             {/* Crop Selector */}
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-gray-700">{tr("Choose a crop","Midhaan filadhu","ሰብል ይምረጡ")}</label>
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+              <h2 className={styles.crop}><Sprout size={18}/>{tr("Choose a crop","Midhaan filadhu","ሰብል ይምረጡ")}</h2>
+              <div className="flex flex-wrap gap-2">
                 {["Coffee", "Teff", "Wheat", "Barley", "Maize"].map((c) => (
                   <button
                     key={c} aria-pressed={selectedCrop === c}
                     type="button"
                     onClick={() => handleCropChange(c)}
-                    className={`py-2 px-1 rounded-xl text-xs font-bold transition-all border ${
+                    className={`grow py-2 px-3 rounded-xl text-sm font-semibold transition-colors border ${
                       selectedCrop === c
                         ? "bg-[#1B4332] text-white border-[#1B4332] shadow-sm"
-                        : "bg-[#F5F0E8] text-gray-800 border-[#E5DFD3] hover:bg-gray-100"
+                        : "bg-white text-[#254e40] border-[#d7e4dc] hover:bg-emerald-50"
                     }`}
                   >
                     {copy(c)}
@@ -523,7 +524,7 @@ function DiagnosisPage() {
               ) :
               <div onDragOver={handleDragOver} onDragLeave={handleDragLeave} onDrop={handleDrop}
                 className={isDragging ? "photo-drop dragging" : "photo-drop"}>
-                <Upload size={28}/>
+                <span className={styles.scan} aria-hidden="true"><Scan size={54} strokeWidth={1.3}/><Leaf size={25}/></span>
                 <strong>{tr("Add a crop photo","Suuraa midhaanii dabali","የሰብል ፎቶ ያክሉ")}</strong>
                 <p>{tr("Drop a JPG, PNG or WebP here","Suuraa JPG, PNG ykn WebP as kaa’i","JPG፣ PNG ወይም WebP እዚህ ይጣሉ")}</p>
                 <div>
@@ -579,7 +580,7 @@ function DiagnosisPage() {
                 <select aria-label={copy("Region")}
                   value={selectedRegion}
                   onChange={(e) => { clearResult(); setZones([]); setSelectedZone(""); setSelectedRegion(e.target.value); }}
-                  className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3.5 py-2.5 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
+                  className="w-full bg-[#f7faf7] border border-[#ceded4] rounded-xl px-3.5 py-2.5 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
                 >
                   {!regions.length && <option value={selectedRegion}>{copy(selectedRegion)}</option>}
                   {regions.map((r) => (
@@ -595,7 +596,7 @@ function DiagnosisPage() {
                 <select aria-label={copy("Zone")}
                   value={selectedZone}
                   onChange={(e) => { clearResult(); setSelectedZone(e.target.value); }}
-                  className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3.5 py-2.5 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
+                  className="w-full bg-[#f7faf7] border border-[#ceded4] rounded-xl px-3.5 py-2.5 text-xs font-medium text-gray-900 focus:outline-none focus:border-[#2D6A4F]"
                 >
                   {!zones.length && <option value={selectedZone}>{copy(selectedZone || "No zone selected")}</option>}
                   {zones.map((z) => (
@@ -616,7 +617,7 @@ function DiagnosisPage() {
                 onChange={(e) => { clearResult(); setSelectedSample(""); setErrorMessage(null); setObservedSymptoms(e.target.value); }}
                 rows={2} maxLength={1500}
                 placeholder={copy("Describe visible pustules, leaf color changes, spots, or wilting...")}
-                className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl p-3 text-xs text-gray-900 focus:outline-none focus:border-[#2D6A4F] resize-none"
+                className="w-full bg-[#f7faf7] border border-[#ceded4] rounded-xl p-3 text-xs text-gray-900 focus:outline-none focus:border-[#2D6A4F] resize-none"
               ></textarea>
             </div>
 
@@ -662,7 +663,7 @@ function DiagnosisPage() {
         </div>
 
         {/* Right Column (5 cols): AI Diagnostic Result */}
-        <div ref={resultRef} tabIndex={-1} aria-label={copy("Crop assessment")} className="lg:col-span-5 space-y-6 scroll-mt-20">
+        <div ref={resultRef} tabIndex={-1} aria-label={copy("Crop assessment")} className="min-w-0 lg:col-span-5 space-y-6 scroll-mt-20">
           {latestReview && <ReviewSubmitted key={latestReview.id} review={latestReview}/>}
           {diagnosisResult ? (
             <div className="bg-white rounded-3xl shadow-md border border-[#E5DFD3] p-6 sm:p-7 space-y-5 animate-fade-in">
@@ -840,7 +841,7 @@ function DiagnosisPage() {
             </div>
           ) : (
             <section className="vision-guide">
-              <div className="guide-image"><NextImage fill sizes="(max-width: 1024px) 100vw, 36vw" src="/images/crops/coffee.jpg" alt={copy("Coffee leaves and ripening cherries")}/></div>
+              <div className="guide-image"><NextImage fill sizes="(max-width: 1024px) 100vw, 36vw" src={selectedCrop === "Maize" ? "/images/ethiopian_farmer_terrace.jpg" : `/images/crops/${selectedCrop.toLowerCase()}.jpg`} alt=""/><span className={styles.tag}><Leaf size={16}/>{copy(selectedCrop)}</span></div>
               <div>
                 <h2>{copy(photoMode ? tr("For a clearer photo","Suuraa ifa ta’eef","ለተሻለ ፎቶ") : "What to describe")}</h2>
                 <ul>{(photoMode ? ["Use natural light and avoid glare.", "Fill the frame with one affected leaf.", "Keep the edges of spots in focus."] : ["Where did the symptoms start?", "What color and shape are the marks?", "Are nearby plants affected?"]).map(line =>
@@ -869,7 +870,7 @@ function DiagnosisPage() {
             {history.slice(0, 6).map((item, idx) => (
               <div
                 key={item.id || idx}
-                className="p-3.5 rounded-2xl bg-[#FAF7F2] border border-[#E5DFD3] flex items-center gap-3"
+                className="p-3.5 rounded-2xl bg-[#f4f8f4] border border-[#dbe6db] flex items-center gap-3"
               >
                 {item.imageUrl ? (
                   <NextImage unoptimized width={48} height={48}
