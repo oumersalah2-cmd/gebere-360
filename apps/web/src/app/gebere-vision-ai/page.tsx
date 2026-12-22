@@ -2,7 +2,7 @@
 import { FieldBanner } from "@/components/FieldBanner";
 import styles from "./vision.module.css";
 import { diagnosisText } from "@/lib/diagnosis-text";
-import { cameraFailure, captureFrame, focusLeaf, requestCamera, stopCamera, supportsNativeCamera } from "@/lib/camera";
+import { cameraFailure, captureFrame, prepareMaizeFrame, requestCamera, stopCamera, supportsNativeCamera } from "@/lib/camera";
 import { plainJpeg } from "@/lib/photo";
 import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect, useRef } from "react";
@@ -26,7 +26,7 @@ import {
   ScanLine,
 
 } from "lucide-react";
-import { preload } from "react-dom";
+import { flushSync, preload } from "react-dom";
 import { regionsUrl, apiClient, DiagnosisHistoryItem, getAuthToken, prepareGuestDiagnosis } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { EthiopiaRegionSummary, ZoneItem, DiagnosisResult, CropProtectionGuidanceResult, PendingDiagnosisReview } from "@gebere/shared";
@@ -228,7 +228,8 @@ function DiagnosisPage() {
       input.click();
       return;
     }
-    setCameraOpen(true);
+    // Mount the preview before an already-authorized camera can resolve.
+    flushSync(() => setCameraOpen(true));
     try {
       const stream = await requestCamera(navigator.mediaDevices, navigator.maxTouchPoints > 0);
       if (request !== imageRequest.current) {
@@ -319,7 +320,7 @@ function DiagnosisPage() {
 
         ctx.drawImage(img, 0, 0, width, height);
         const original = reader.result;
-        const focused = selectedCrop === "Maize" && focusLeaf(canvas);
+        const focused = selectedCrop === "Maize" && prepareMaizeFrame(canvas);
         const dataUrl = !focused && !fromCamera && typeof original === "string" && img.width === width &&
           img.height === height && plainJpeg(original)
           ? original : canvas.toDataURL("image/jpeg", focused ? 0.90 : 0.93);
@@ -562,6 +563,10 @@ function DiagnosisPage() {
                     "ከአድራሻው አጠገብ የጣቢያውን ቅንብሮች ይክፈቱ። ካሜራውን ይፍቀዱና ፎቶ አንሳ የሚለውን እንደገና ይጫኑ። ቅንብሩ ካልታየ ገጹን በChrome ወይም Safari ይክፈቱና በመሣሪያዎ ቅንብሮች ውስጥ የአሳሹን የካሜራ ፈቃድ ያረጋግጡ።"
                   )}</p>
                   <p className="mt-2 font-medium">{tr("You can also use Choose photo without camera access.", "Hayyama kaameraa malee Suuraa filadhu fayyadamuu dandeessa.", "ያለ ካሜራ ፈቃድ ፎቶ ይምረጡን መጠቀም ይችላሉ።")}</p>
+                  <div className="mt-3 hidden items-center gap-3 border-t border-amber-200 pt-3 sm:flex">
+                    <NextImage unoptimized width={112} height={112} className="shrink-0 rounded-lg" src="/images/vision-phone.png" alt="gebere-360.vercel.app/gebere-vision-ai"/>
+                    <p>{tr("Scan with your phone to open Vision AI. Select your crop and tap Take photo.", "Vision AI banuuf bilbila keetiin koodii kana dubbisi. Midhaan filadhuutii Suuraa kaasi tuqi.", "Vision AI ለመክፈት ኮዱን በስልክዎ ይቃኙ። ሰብልዎን ይምረጡና ፎቶ አንሳን ይጫኑ።")}</p>
+                  </div>
                 </aside>
               ) : uploadError && <p role="alert" className="text-red-800">{uploadError === "busy" ? tr("Close other apps using the camera, then tap Take photo.", "Appilikeeshinoota kaameraa fayyadamaa jiran cufiitii Suuraa kaasi tuqi.", "ካሜራውን የሚጠቀሙ ሌሎች መተግበሪያዎችን ዝጉና ፎቶ አንሳን ይጫኑ።") : copy(uploadError)}</p>}
             </> : <>

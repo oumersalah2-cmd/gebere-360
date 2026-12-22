@@ -29,7 +29,7 @@ export function captureFrame(video: HTMLVideoElement, canvas: HTMLCanvasElement,
   } else {
     context.drawImage(video, 0, 0, canvas.width, canvas.height);
   }
-  if (square) focusLeaf(canvas);
+  if (square) prepareMaizeFrame(canvas);
   const jpeg = canvas.toDataURL("image/jpeg", square ? 0.90 : 0.93);
   return jpeg.startsWith("data:image/jpeg;base64,") ? jpeg : null;
 }
@@ -86,4 +86,34 @@ export function cameraFailure(error: unknown) {
   if (name === "NotAllowedError" || name === "SecurityError") return "permission";
   if (name === "NotReadableError" || name === "AbortError") return "busy";
   return "unavailable";
+}
+
+// Keep the full field of view. A folded leaf can have a bright and a shaded
+// half with fine vertical veins. Align that structure horizontally for the
+// directional model, only when both texture and lighting support the axis.
+export function prepareMaizeFrame(canvas: HTMLCanvasElement) {
+  if (focusLeaf(canvas)) return true;
+  const w = canvas.width;
+  const ctx = canvas.getContext("2d");
+  if (w !== canvas.height || w < 256 || !ctx?.getImageData) return false;
+  const data = ctx.getImageData(0, 0, w, w).data;
+  const margin = Math.floor(w / 8);
+  let dx = 0, dy = 0, left = 0, right = 0, green = 0;
+  for (let y = margin; y < w - margin; y++) {
+    for (let x = margin; x < w - margin; x++) {
+      const i = 4 * (y * w + x) + 1;
+      if (data[i] > Math.max(data[i-1], data[i+1]) + 5) green++;
+      if (x < w / 2) left += data[i]; else right += data[i];
+      dx += Math.abs(data[i+4] - data[i-4]);
+      dy += Math.abs(data[i+4*w] - data[i-4*w]);
+    }
+  }
+  if (green < (w - 2 * margin) ** 2 / 4 || dx <= 1.2 * dy ||
+      Math.max(left, right) <= 1.5 * Math.min(left, right)) return false;
+  ctx.save();
+  ctx.translate(w, 0);
+  ctx.rotate(Math.PI / 2);
+  ctx.drawImage(canvas, 0, 0);
+  ctx.restore();
+  return true;
 }

@@ -90,3 +90,18 @@ it('distinguishes blocked permission, busy devices and missing cameras', async (
   assert.equal(cameraFailure(new DOMException('', 'NotFoundError')), 'unavailable');
   assert.equal(cameraFailure(undefined), 'unavailable');
 });
+
+it('aligns vertical texture on a folded maize leaf without cropping or rotating uniform light', async () => {
+  const { prepareMaizeFrame } = await import('../lib/camera.ts');
+  for (const [shade, vertical, expected] of [[true,true,true],[false,true,false],[true,false,false]]) {
+    const data = new Uint8ClampedArray(256*256*4);
+    for (let y=0;y<256;y++) for(let x=0;x<256;x++) {
+      data[(y*256+x)*4+1]=(shade && x<128 ? 150 : 70) + (vertical ? x : y)%8;
+    }
+    const ops=[];
+    const ctx={getImageData:()=>({data}),save:()=>ops.push('save'),translate:(...args)=>ops.push(args),
+      rotate:angle=>ops.push(angle),drawImage:(_,x,y)=>ops.push([x,y]),restore:()=>ops.push('restore')};
+    assert.equal(prepareMaizeFrame({width:256,height:256,getContext:()=>ctx}),expected);
+    assert.deepEqual(ops,expected?['save',[256,0],Math.PI/2,[0,0],'restore']:[]);
+  }
+});
