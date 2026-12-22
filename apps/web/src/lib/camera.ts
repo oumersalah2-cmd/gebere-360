@@ -80,3 +80,10 @@ export function focusLeaf(canvas: HTMLCanvasElement) {
   ctx.drawImage(canvas, left, top, size, size, 0, 0, w, h);
   return true;
 }
+
+export function cameraFailure(error: unknown) {
+  const name = error instanceof Error ? error.name : "";
+  if (name === "NotAllowedError" || name === "SecurityError") return "permission";
+  if (name === "NotReadableError" || name === "AbortError") return "busy";
+  return "unavailable";
+}

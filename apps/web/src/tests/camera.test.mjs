@@ -80,3 +80,13 @@ it('focuses a displaced leaf but preserves centered, empty and split frames', ()
   assert.equal(focusLeaf(image(()=>false)),false);
   assert.equal(focusLeaf(image(x=>x<60)),false);
 });
+
+it('distinguishes blocked permission, busy devices and missing cameras', async () => {
+  const { cameraFailure } = await import('../lib/camera.ts');
+  for (const name of ['NotAllowedError', 'SecurityError']) {
+    assert.equal(cameraFailure(new DOMException('', name)), 'permission');
+  }
+  assert.equal(cameraFailure(new DOMException('', 'NotReadableError')), 'busy');
+  assert.equal(cameraFailure(new DOMException('', 'NotFoundError')), 'unavailable');
+  assert.equal(cameraFailure(undefined), 'unavailable');
+});

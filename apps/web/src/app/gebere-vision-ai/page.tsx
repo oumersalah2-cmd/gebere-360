@@ -2,7 +2,7 @@
 import { FieldBanner } from "@/components/FieldBanner";
 import styles from "./vision.module.css";
 import { diagnosisText } from "@/lib/diagnosis-text";
-import { captureFrame, focusLeaf, requestCamera, stopCamera, supportsNativeCamera } from "@/lib/camera";
+import { cameraFailure, captureFrame, focusLeaf, requestCamera, stopCamera, supportsNativeCamera } from "@/lib/camera";
 import { plainJpeg } from "@/lib/photo";
 import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect, useRef } from "react";
@@ -162,12 +162,14 @@ function DiagnosisPage() {
   const nativeCamera = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [hasStream, setHasStream] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
 
   const closeCamera = () => {
     imageRequest.current++;
     stopCamera(camera.current);
     camera.current = null;
+    setHasStream(false);
     setCameraReady(false);
     setCameraOpen(false);
   };
@@ -189,7 +191,8 @@ function DiagnosisPage() {
   }, [cameraOpen]);
 
   useEffect(() => {
-    if (!cameraOpen || cameraReady) return;
+    // A permission prompt can take longer than the stream startup timeout.
+    if (!cameraOpen || !hasStream || cameraReady) return;
     const request = imageRequest.current;
     const timeout = window.setTimeout(() => {
       if (request !== imageRequest.current) return;
@@ -197,7 +200,7 @@ function DiagnosisPage() {
       setUploadError("Camera unavailable. Connect a camera or choose a photo.");
     }, 15000);
     return () => window.clearTimeout(timeout);
-  }, [cameraOpen, cameraReady]);
+  }, [cameraOpen, hasStream, cameraReady]);
 
   const acceptPhoto = (dataUrl: string, name: string) => {
     clearResult();
@@ -230,6 +233,7 @@ function DiagnosisPage() {
         return;
       }
       camera.current = stream;
+      setHasStream(true);
       const player = video.current;
       if (!player) throw new Error("Camera unavailable");
       stream.getVideoTracks()[0]?.addEventListener("ended", () => {
@@ -243,9 +247,10 @@ function DiagnosisPage() {
     } catch (error) {
       if (request !== imageRequest.current) return;
       closeCamera();
-      setUploadError(error instanceof DOMException && error.name === "NotAllowedError"
-        ? "Allow camera access in your browser or choose a photo."
-        : "Camera unavailable. Connect a camera or choose a photo.");
+      const failure = cameraFailure(error);
+      setUploadError(failure === "unavailable"
+        ? "Camera unavailable. Connect a camera or choose a photo."
+        : failure);
     }
   };
 
@@ -513,7 +518,7 @@ function DiagnosisPage() {
                       if (player.videoWidth && player.videoHeight && player.readyState >= 2) setCameraReady(true);
                     }}
                     onPlaying={() => setCameraReady(true)} />
-                  <p role="status">{copy(cameraReady ? "Center the affected leaf in the frame." : "Opening camera…")}</p>
+                  <p role="status">{!hasStream ? tr("Allow camera access if prompted.", "Yoo gaafatamte kaameraaf hayyama kenni.", "ሲጠየቁ ካሜራውን ይፍቀዱ።") : copy(cameraReady ? "Center the affected leaf in the frame." : "Opening camera…")}</p>
                   <div>
                     <button type="button" disabled={!cameraReady} onClick={takePhoto}>
                       <Camera size={17}/>{copy("Capture photo")}
@@ -544,7 +549,17 @@ function DiagnosisPage() {
                   </button>
                 </div>
               </div>}
-              {uploadError && <p role="alert" className="text-red-800">{copy(uploadError)}</p>}
+              {uploadError === "permission" ? (
+                <aside role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950">
+                  <strong>{tr("Camera access is blocked", "Kaameraan akka hin banamne dhorkameera", "የካሜራ ፈቃድ ታግዷል")}</strong>
+                  <p>{tr(
+                    "Open the site settings beside the address bar. Set Camera to Allow, then tap Take photo again. If the setting is missing, open this page in Chrome or Safari and check the browser’s camera permission in device settings.",
+                    "Teessoo fuula kanaa biraa qindaa’ina marsariitichaa bani. Kaameraaf hayyama kenni, achiis Suuraa kaasi irra deebi’ii tuqi. Yoo hin mul’anne, fuula kana Chrome ykn Safari keessatti baniitii qindaa’ina meeshaa keetii keessatti hayyama kaameraa mirkaneessi.",
+                    "ከአድራሻው አጠገብ የጣቢያውን ቅንብሮች ይክፈቱ። ካሜራውን ይፍቀዱና ፎቶ አንሳ የሚለውን እንደገና ይጫኑ። ቅንብሩ ካልታየ ገጹን በChrome ወይም Safari ይክፈቱና በመሣሪያዎ ቅንብሮች ውስጥ የአሳሹን የካሜራ ፈቃድ ያረጋግጡ።"
+                  )}</p>
+                  <p className="mt-2 font-medium">{tr("You can also use Choose photo without camera access.", "Hayyama kaameraa malee Suuraa filadhu fayyadamuu dandeessa.", "ያለ ካሜራ ፈቃድ ፎቶ ይምረጡን መጠቀም ይችላሉ።")}</p>
+                </aside>
+              ) : uploadError && <p role="alert" className="text-red-800">{uploadError === "busy" ? tr("Close other apps using the camera, then tap Take photo.", "Appilikeeshinoota kaameraa fayyadamaa jiran cufiitii Suuraa kaasi tuqi.", "ካሜራውን የሚጠቀሙ ሌሎች መተግበሪያዎችን ዝጉና ፎቶ አንሳን ይጫኑ።") : copy(uploadError)}</p>}
             </> : <>
             <details>
             <summary className="font-semibold text-sm">{copy("Use a symptom example")}</summary>
