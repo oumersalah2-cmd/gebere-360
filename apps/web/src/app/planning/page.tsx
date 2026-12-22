@@ -1,7 +1,9 @@
 'use client';
-import {Practice} from './practice';
-import { useDiagnosisSessionScope } from "@/lib/use-session";
-import { useCopy } from "@/lib/use-copy";
+import { FieldBanner } from '@/components/FieldBanner';
+import { Sprout, ClipboardList, FlaskConical, Wheat } from 'lucide-react';
+import { Practice } from './practice';
+import { useDiagnosisSessionScope } from '@/lib/use-session';
+import { useCopy } from '@/lib/use-copy';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
@@ -22,7 +24,7 @@ function Editor({
   plan,
   submit,
 }: {
-  pilot:boolean;
+  pilot: boolean;
   services: string[];
   plot: LandRecord;
   farm?: Farm;
@@ -30,8 +32,8 @@ function Editor({
   submit: Submit;
 }) {
   const copy = useCopy();
-  const t=usePilotText();
-  const [observation,setObservation]=useState(!!plan?.observation);
+  const t = usePilotText();
+  const [observation, setObservation] = useState(!!plan?.observation);
   const [tested, setTested] = useState(!!plan?.soil);
   const translate = useLabels();
   const [soilProfile, setSoil] = useState(plan?.soil);
@@ -74,7 +76,15 @@ function Editor({
             ...Object.fromEntries(form),
             year: Number(form.get('year')),
             observation,
-            soil:soil && pilot ? {...soil,sampleId:form.get('sampleId'),cost:form.get('cost') ? Number(form.get('cost')):undefined,affordable:form.get('affordable')} : soil,
+            soil:
+              soil && pilot
+                ? {
+                    ...soil,
+                    sampleId: form.get('sampleId'),
+                    cost: form.get('cost') ? Number(form.get('cost')) : undefined,
+                    affordable: form.get('affordable'),
+                  }
+                : soil,
             plotId: plot.id,
             confirmed: form.has('confirmed'),
             sms: form.has('sms'),
@@ -90,7 +100,11 @@ function Editor({
         {(['region', 'zone', 'woreda', 'kebele'] as const).map((key) => (
           <Field key={key} title={key} name={key} value={plan?.[key] ?? farm?.[key]} />
         ))}
-        <Field title={copy("Crop")} name="crop" value={plan?.crop ?? plot.crop ?? farm?.primaryCrop} />
+        <Field
+          title={copy('Crop')}
+          name="crop"
+          value={plan?.crop ?? plot.crop ?? farm?.primaryCrop}
+        />
         <Field title="Previous crop or fallow" name="previous" value={plan?.previous} />
         {plan ? (
           <>
@@ -111,169 +125,215 @@ function Editor({
             <label>
               {translate('Season')}
               <select name="season">
-                <option value={"Meher"}>{copy("Meher")}</option>
-                <option value={"Belg"}>{copy("Belg")}</option>
-                <option value={"Irrigated"}>{copy("Irrigated")}</option>
+                <option value={'Meher'}>{copy('Meher')}</option>
+                <option value={'Belg'}>{copy('Belg')}</option>
+                <option value={'Irrigated'}>{copy('Irrigated')}</option>
               </select>
             </label>
           </>
         )}
       </section>
       <h2>
-        {copy(language === 'am' ? 'የአፈር መረጃ' : language === 'om' ? 'Odeeffannoo biyyee' : 'Soil profile')}
+        {copy(
+          language === 'am'
+            ? 'የአፈር መረጃ'
+            : language === 'om'
+              ? 'Odeeffannoo biyyee'
+              : 'Soil profile',
+        )}
       </h2>
-      {pilot && !plan?.review && <label><input type="checkbox" checked={observation} onChange={e=>{setObservation(e.target.checked);setTested(false)}}/> {t('Track harvest only, without advice or orders','Gorsaa fi ajaja malee callaa qofa galmeessi','ያለ ምክርና ትዕዛዝ ምርት ብቻ ይመዝግቡ')}</label>}
-      {!observation && <>
-      {services.includes('soil') && (
-        <section>
-          <label>
-            {copy("Lab sample ID (optional for mapped plots)")}
-            <input value={sample} onChange={(event) => setSample(event.target.value)} />
-          </label>
-          <button
-            type="button"
-            onClick={async () => {
-              if (
-                !confirm(
-                  copy('Share this plot boundary and sample ID with the soil provider? Map estimates are not laboratory measurements.'),
-                )
-              )
-                return;
-              const response = await apiRequest<Plan['soil']>('/planning/partner', {
-                method: 'POST',
-                body: JSON.stringify({ service: 'soil', plotId: plot.id, sample }),
-              });
-              if (!response.data) return alert(response.error?.message);
-              setSoil({...response.data,sampleId:response.data.sampleId || sample});
-              setTested(true);
-            }}
-          >
-            {copy("Fetch plot data")}
-          </button>
-        </section>
-      )}
-      {tested && soilProfile && (
-        <article>
-          <strong>
-            {copy("Source:")} {soilProfile.source} · {soilProfile.date}
-          </strong>
-          <p>pH {soilProfile.ph} / 14</p>
-          <progress value={soilProfile.ph} max={14} />
-          <p>{copy("Organic matter")} {soilProfile.organic}%</p>
-          <progress value={soilProfile.organic} max={100} />
-        </article>
-      )}
-      <label>
-        <input
-          type="checkbox"
-          checked={tested}
-          onChange={(event) => setTested(event.target.checked)}
-        />{' '}
-        {translate('Include a soil test for expert review')}
-      </label>
-      {tested && (
-        <section>
-          {pilot && <Sample key={JSON.stringify(soilProfile)} soil={soilProfile}/>}
-          {soilFields.map((key, index) => (
-            <Field
-              key={key + JSON.stringify(soilProfile)}
-              name={key}
-              title={
-                [
-                  'Soil type',
-                  pilot ? t('Testing laboratory or provider','Laaboraatorii','የምርመራ ተቋም') : 'Lab / dataset & sample ID',
-                  'Test date',
-                  'pH',
-                  'Organic matter %',
-                  'Nitrogen + unit',
-                  'Phosphorus + unit',
-                  'Potassium + unit',
-                ][index]
-              }
-              type={index === 2 ? 'date' : index === 3 || index === 4 ? 'number' : 'text'}
-              value={soilProfile?.[key] ?? (key === 'type' ? farm?.soilType : '')}
-            />
-          ))}
-        </section>
-      )}
-      {plan?.soil && !advice && <p>{copy("Awaiting expert review. No automatic dose inferred from GPS.")}</p>}
-      {advice && recommended && (
-        <article>
-          <h2>{copy("Reviewed advice ·")} {advice.expert}</h2>
-          <p>{advice.health}</p>
-          <p>
-            {copy("Suitable crops:")} {advice.suitable} {copy("· Timing:")} {advice.timing}
-          </p>
-          <p>{copy("Source:")} {advice.reference}</p>
-          {recommended.map((item, index) => (
-            <p key={index}>
-              {item.product} · {item.rate} kg/ha → {item.kg} kg ·{' '}
-              {(item.price * item.kg).toFixed(2)} {copy("ETB")}
-            </p>
-          ))}
-          <strong>
-            {copy("Estimated total:")}{' '}
-            {recommended.reduce((sum, item) => sum + item.price * item.kg, 0).toFixed(2)} {copy("ETB")}
-          </strong>
-          <p>
-            {copy("For saved conditions only. Changing the test, area, crop or location requires fresh review.")}
-          </p>
-          {plot.areaHectares === plan?.area && (
-            <button
-              type="button"
-              onClick={() => {
-                setWait(false);
-                setApply(!apply);
-              }}
-            >
-              {apply ? 'Restore saved inputs' : 'Use recommended inputs'}
-            </button>
-          )}
-        </article>
-      )}
-      <h2>
-        {copy(language === 'am'
-          ? 'የግዢ ፍላጎት'
-          : language === 'om'
-            ? 'Fedhii bittaa'
-            : 'Purchase intentions')}
-      </h2>
-      {services.includes('sms') && (
-        <label>
-          <input type="checkbox" name="sms" defaultChecked={plan?.sms} /> {copy("Send order updates by SMS to my verified phone")}
-        </label>
-      )}
-      {tested && (
+      {pilot && !plan?.review && (
         <label>
           <input
             type="checkbox"
-            checked={wait}
-            onChange={(event) => setWait(event.target.checked)}
+            checked={observation}
+            onChange={(e) => {
+              setObservation(e.target.checked);
+              setTested(false);
+            }}
           />{' '}
-          {copy("Soil review only — clear input requests")}
+          {t(
+            'Track harvest only, without advice or orders',
+            'Gorsaa fi ajaja malee callaa qofa galmeessi',
+            'ያለ ምክርና ትዕዛዝ ምርት ብቻ ይመዝግቡ',
+          )}
         </label>
       )}
-      {!(tested && wait) && (
+      {!observation && (
         <>
-          <Lines
-            pilot={pilot}
-            key={String(apply)}
-            lines={apply ? recommended : plan?.lines.length ? plan.lines : undefined}
-          />
+          {services.includes('soil') && (
+            <section>
+              <label>
+                {copy('Lab sample ID (optional for mapped plots)')}
+                <input value={sample} onChange={(event) => setSample(event.target.value)} />
+              </label>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (
+                    !confirm(
+                      copy(
+                        'Share this plot boundary and sample ID with the soil provider? Map estimates are not laboratory measurements.',
+                      ),
+                    )
+                  )
+                    return;
+                  const response = await apiRequest<Plan['soil']>('/planning/partner', {
+                    method: 'POST',
+                    body: JSON.stringify({ service: 'soil', plotId: plot.id, sample }),
+                  });
+                  if (!response.data) return alert(response.error?.message);
+                  setSoil({ ...response.data, sampleId: response.data.sampleId || sample });
+                  setTested(true);
+                }}
+              >
+                {copy('Fetch plot data')}
+              </button>
+            </section>
+          )}
+          {tested && soilProfile && (
+            <article>
+              <strong>
+                {copy('Source:')} {soilProfile.source} · {soilProfile.date}
+              </strong>
+              <p>pH {soilProfile.ph} / 14</p>
+              <progress value={soilProfile.ph} max={14} />
+              <p>
+                {copy('Organic matter')} {soilProfile.organic}%
+              </p>
+              <progress value={soilProfile.organic} max={100} />
+            </article>
+          )}
           <label>
-            <input name="confirmed" type="checkbox" defaultChecked={plan?.confirmed} />{' '}
-            {translate('Confirm as a pre-order request (not payment or guaranteed stock)')}
+            <input
+              type="checkbox"
+              checked={tested}
+              onChange={(event) => setTested(event.target.checked)}
+            />{' '}
+            {translate('Include a soil test for expert review')}
           </label>
+          {tested && (
+            <section>
+              {pilot && <Sample key={JSON.stringify(soilProfile)} soil={soilProfile} />}
+              {soilFields.map((key, index) => (
+                <Field
+                  key={key + JSON.stringify(soilProfile)}
+                  name={key}
+                  title={
+                    [
+                      'Soil type',
+                      pilot
+                        ? t('Testing laboratory or provider', 'Laaboraatorii', 'የምርመራ ተቋም')
+                        : 'Lab / dataset & sample ID',
+                      'Test date',
+                      'pH',
+                      'Organic matter %',
+                      'Nitrogen + unit',
+                      'Phosphorus + unit',
+                      'Potassium + unit',
+                    ][index]
+                  }
+                  type={index === 2 ? 'date' : index === 3 || index === 4 ? 'number' : 'text'}
+                  value={soilProfile?.[key] ?? (key === 'type' ? farm?.soilType : '')}
+                />
+              ))}
+            </section>
+          )}
+          {plan?.soil && !advice && (
+            <p>{copy('Awaiting expert review. No automatic dose inferred from GPS.')}</p>
+          )}
+          {advice && recommended && (
+            <article>
+              <h2>
+                {copy('Reviewed advice ·')} {advice.expert}
+              </h2>
+              <p>{advice.health}</p>
+              <p>
+                {copy('Suitable crops:')} {advice.suitable} {copy('· Timing:')} {advice.timing}
+              </p>
+              <p>
+                {copy('Source:')} {advice.reference}
+              </p>
+              {recommended.map((item, index) => (
+                <p key={index}>
+                  {item.product} · {item.rate} kg/ha → {item.kg} kg ·{' '}
+                  {(item.price * item.kg).toFixed(2)} {copy('ETB')}
+                </p>
+              ))}
+              <strong>
+                {copy('Estimated total:')}{' '}
+                {recommended.reduce((sum, item) => sum + item.price * item.kg, 0).toFixed(2)}{' '}
+                {copy('ETB')}
+              </strong>
+              <p>
+                {copy(
+                  'For saved conditions only. Changing the test, area, crop or location requires fresh review.',
+                )}
+              </p>
+              {plot.areaHectares === plan?.area && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWait(false);
+                    setApply(!apply);
+                  }}
+                >
+                  {apply
+                    ? t('Restore saved inputs', 'Galtee olkaa’ame deebisi', 'የተቀመጠውን ግብዓት መልስ')
+                    : t('Use recommended inputs', 'Galtee gorfame fayyadami', 'የተመከረውን ግብዓት ተጠቀም')}
+                </button>
+              )}
+            </article>
+          )}
+          <h2>
+            {copy(
+              language === 'am'
+                ? 'የግዢ ፍላጎት'
+                : language === 'om'
+                  ? 'Fedhii bittaa'
+                  : 'Purchase intentions',
+            )}
+          </h2>
+          {services.includes('sms') && (
+            <label>
+              <input type="checkbox" name="sms" defaultChecked={plan?.sms} />{' '}
+              {copy('Send order updates by SMS to my verified phone')}
+            </label>
+          )}
+          {tested && (
+            <label>
+              <input
+                type="checkbox"
+                checked={wait}
+                onChange={(event) => setWait(event.target.checked)}
+              />{' '}
+              {copy('Soil review only — clear input requests')}
+            </label>
+          )}
+          {!(tested && wait) && (
+            <>
+              <Lines
+                pilot={pilot}
+                key={String(apply)}
+                lines={apply ? recommended : plan?.lines.length ? plan.lines : undefined}
+              />
+              <label>
+                <input name="confirmed" type="checkbox" defaultChecked={plan?.confirmed} />{' '}
+                {translate('Confirm as a pre-order request (not payment or guaranteed stock)')}
+              </label>
+            </>
+          )}
         </>
       )}
-      </>}
       <section>
         <button className={styles.primary}>
-          {copy(language === 'am'
-            ? 'ዕቅዱን አስቀምጥ'
-            : language === 'om'
-              ? 'Karoora olkaa’i'
-              : 'Save seasonal plan')}
+          {copy(
+            language === 'am'
+              ? 'ዕቅዱን አስቀምጥ'
+              : language === 'om'
+                ? 'Karoora olkaa’i'
+                : 'Save seasonal plan',
+          )}
         </button>
         {plan && (
           <button
@@ -287,7 +347,7 @@ function Editor({
                 });
             }}
           >
-            {copy("Delete plan")}
+            {copy('Delete plan')}
           </button>
         )}
       </section>
@@ -296,13 +356,16 @@ function Editor({
 }
 export default function Planning() {
   const scope = useDiagnosisSessionScope();
-  return <PlanningWorkspace key={scope} signedIn={scope !== "guest" && scope !== "invalid-session"} />;
+  return (
+    <PlanningWorkspace key={scope} signedIn={scope !== 'guest' && scope !== 'invalid-session'} />
+  );
 }
 
 function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
   const copy = useCopy();
   const translate = useLabels();
   const { language } = useApp();
+  const txt = usePilotText();
   const [view, setView] = useState<PlanningView>();
   const [plots, setPlots] = useState<LandRecord[]>([]);
   const [farms, setFarms] = useState<Farm[]>([]);
@@ -348,41 +411,74 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
     window.scrollTo(0, 0);
   };
   const plan = view?.plans.find((item) => item.id === selection);
+  const openEditor = (id: string) => {
+    select(id);
+    if (id)
+      requestAnimationFrame(() =>
+        document.getElementById('plan-editor')?.scrollIntoView({ block: 'start' }),
+      );
+  };
   const plot = plots.find((item) => item.id === (plan?.plotId ?? selection));
   return (
-    <div className={styles.root}>
+    <div className={admin ? styles.root : styles.root + ' ' + styles.farmer}>
       {admin ? (
         <header className={styles.banner}>
           <div>
-            <span>{view?.demand ? 'EABC' : 'Gebere 360'}  /  KAMA</span>
-            <h1>{view?.demand ? {en:'Pilot dashboard',om:'Gabatee yaalii',am:'የሙከራ ዳሽቦርድ'}[language] : copy('Agronomist workspace')}</h1>
+            <span>{view?.demand ? 'EABC' : 'Gebere 360'} / KAMA</span>
+            <h1 className="text-white">
+              {view?.demand
+                ? { en: 'Pilot dashboard', om: 'Gabatee yaalii', am: 'የሙከራ ዳሽቦርድ' }[language]
+                : copy('Agronomist workspace')}
+            </h1>
           </div>
           <svg viewBox="0 0 300 120" preserveAspectRatio="none" aria-hidden="true">
-            <circle cx="218" cy="42" r="23" fill="#e4c16e"/>
-            {Array.from({length:13},(_,i)=><path key={i} d={`M0 ${114+i*5} Q90 ${20+i*6} 170 ${72+i*5} T320 ${32+i*7}`} fill="none" stroke="#a5d3a2" strokeWidth="1.5"/>)}
+            <circle cx="218" cy="42" r="23" fill="#e4c16e" />
+            {Array.from({ length: 13 }, (_, i) => (
+              <path
+                key={i}
+                d={`M0 ${114 + i * 5} Q90 ${20 + i * 6} 170 ${72 + i * 5} T320 ${32 + i * 7}`}
+                fill="none"
+                stroke="#a5d3a2"
+                strokeWidth="1.5"
+              />
+            ))}
           </svg>
         </header>
-      ) : <>
-      <header>
-
-        <h1 className="text-white">
-          {copy(language === 'am'
-            ? 'ግብዓቶችና የአፈር ምክር'
-            : language === 'om'
-              ? 'Galteewwanii fi gorsa biyyee'
-              : 'Inputs & soil advice')}
-        </h1>
-        <p>{copy("Choose a plot to review recommendations and request supplies.")}</p>
-      </header>
-      <Practice/>
-      <Link href="/soil" className="inline-flex items-center font-semibold underline underline-offset-4">
-        {{en:"Check soil and purchase quantities without signing in",om:"Osoo hin seenin biyyee fi hamma bittaa ilaali",am:"ሳይገቡ አፈርና የግዢ መጠን ያረጋግጡ"}[language]} →
-      </Link>
-      </>}
-      {signedIn ? <p role="status">{copy(message)}</p> : (
+      ) : (
+        <>
+          <FieldBanner
+            title={txt('Inputs & soil advice', 'Galteewwanii fi gorsa biyyee', 'ግብዓቶችና የአፈር ምክር')}
+            description={txt(
+              'Plan each season, review soil results and track your harvest.',
+              'Waqtii hunda karoorfadhu, bu’aa biyyee ilaali, callaa kee hordofi.',
+              'የወቅቱን ዕቅድ ያዘጋጁ፣ የአፈር ውጤት ይመልከቱና ምርትዎን ይከታተሉ።',
+            )}
+          />
+          <div className={styles.nav}>
+            <Link href="/soil">
+              <FlaskConical size={17} />
+              {txt('Soil guide', 'Gorsa biyyee', 'የአፈር መመሪያ')} →
+            </Link>
+            <Practice />
+          </div>
+        </>
+      )}
+      {signedIn ? (
+        <p role="status">{copy(message)}</p>
+      ) : (
         <article>
-          <Link href="/auth/login?next=planning" className="inline-flex items-center font-semibold underline underline-offset-4">
-            {{en:"Sign in to open saved plots and soil reviews",om:"Maasii fi gorsa biyyee olkaa’ame banuuf seeni",am:"የተቀመጡ ማሳዎችንና የአፈር ምክር ለማየት ይግቡ"}[language]} →
+          <Link
+            href="/auth/login?next=planning"
+            className="inline-flex items-center font-semibold underline underline-offset-4"
+          >
+            {
+              {
+                en: 'Sign in to open saved plots and soil reviews',
+                om: 'Maasii fi gorsa biyyee olkaa’ame banuuf seeni',
+                am: 'የተቀመጡ ማሳዎችንና የአፈር ምክር ለማየት ይግቡ',
+              }[language]
+            }{' '}
+            →
           </Link>
         </article>
       )}
@@ -400,80 +496,160 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
             <Operations view={view} submit={submit} />
           ) : (
             <>
-              <h2>
-                {copy(language === 'am'
-                  ? 'የወቅቱ ዕቅዶቼ'
-                  : language === 'om'
-                    ? 'Karoorawwan koo'
-                    : 'My seasonal plans')}
-              </h2>
-              {!view.plans.length && <p>{copy("No plans yet. Start with a saved plot.")}</p>}
-              {view.plans.map((item) => (
-                <article key={item.id}>
-                  <strong>
-                    {plots.find((record) => record.id === item.plotId)?.plotName} · {copy(item.crop)} /{' '}
-                    {copy(item.season)} {item.year}
-                  </strong>
-                  <p>
-                    {item.woreda} ·{' '}
-                    {translate(
-                      item.status ?? (item.confirmed ? 'Pre-order requested' : 'Tentative'),
-                    )}{' '}
-                    · {item.lines.map((line) => line.product + ' ' + line.kg + ' kg').join(', ')}{' '}
-                    {item.review ? ' · Advice ready' : ''}
-                  </p>
-                  <Counter plan={item}/>
-                  {view.supportsPilot && <Harvest plan={item} submit={submit}/>}
-                  {item.status === 'approved' && view.services?.includes('checkout') && (
-                    <button
-                      onClick={async () => {
-                        const response = await apiRequest<{ url: string }>('/planning/partner', {
-                          method: 'POST',
-                          body: JSON.stringify({ service: 'checkout', id: item.id }),
-                        });
-                        if (response.data) window.location.assign(response.data.url);
-                        else notify(response.error?.message ?? 'Unable to open checkout');
-                      }}
-                    >
-                      {copy("Review payment at provider")}
-                    </button>
+              <div className={styles.counts}>
+                {(
+                  [
+                    [
+                      ClipboardList,
+                      txt('Seasonal plans', 'Karoora waqtii', 'ወቅታዊ ዕቅዶች'),
+                      view.plans.length,
+                    ],
+                    [
+                      Sprout,
+                      txt('Reviewed plans', 'Karoora ilaalame', 'የተገመገሙ ዕቅዶች'),
+                      view.plans.filter((p) => p.review).length,
+                    ],
+                    [
+                      Wheat,
+                      txt('Harvests recorded', 'Callaa galmaa’e', 'የተመዘገቡ ምርቶች'),
+                      view.plans.filter((p) => p.harvest).length,
+                    ],
+                  ] as const
+                ).map(([Icon, label, n]) => (
+                  <div key={label}>
+                    <Icon size={21} />
+                    <span>{label}</span>
+                    <strong>{n}</strong>
+                  </div>
+                ))}
+              </div>
+              <div className={styles.newPlan}>
+                {' '}
+                <label>
+                  {translate('New plan · one per plot and season')}
+                  <select
+                    value={plan ? '' : selection}
+                    onChange={(event) => openEditor(event.target.value)}
+                  >
+                    <option value="">{translate('Choose a plot')}</option>
+                    {plots.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.plotName}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Link href="/land-calculator">{translate('Measure and save a plot')} →</Link>
+              </div>
+              <div className={styles.seasons}>
+                <h2>
+                  {copy(
+                    language === 'am'
+                      ? 'የወቅቱ ዕቅዶቼ'
+                      : language === 'om'
+                        ? 'Karoorawwan koo'
+                        : 'My seasonal plans',
                   )}
-                  <button onClick={() => select(item.id)}>
-                    {translate(
-                      item.harvest || item.status === 'approved' || item.status === 'fulfilled'
-                        ? 'View order'
-                        : 'Review / edit',
+                </h2>
+                {!view.plans.length && <p>{copy('No plans yet. Start with a saved plot.')}</p>}
+                {view.plans.map((item) => (
+                  <article className={styles.plan} key={item.id}>
+                    <div className={styles.cardTitle}>
+                      <h3>{plots.find((p) => p.id === item.plotId)?.plotName}</h3>
+                      <span>
+                        {item.harvest
+                          ? txt('Harvest recorded', 'Callaan galmaa’e', 'ምርት ተመዝግቧል')
+                          : item.observation
+                            ? txt('Harvest only', 'Callaa qofa', 'ምርት ብቻ')
+                            : item.soil && !item.review && !item.status
+                              ? txt('Awaiting review', 'Gamaaggama eeggata', 'ግምገማ በመጠበቅ ላይ')
+                              : translate(
+                                  item.status ??
+                                    (item.confirmed ? 'Pre-order requested' : 'Tentative'),
+                                )}
+                      </span>
+                    </div>
+                    <p>
+                      {copy(item.crop)} · {copy(item.season)} {item.year} · {item.area} ha ·{' '}
+                      {item.woreda}
+                    </p>
+                    {item.review && (
+                      <div className={styles.advice}>
+                        <FlaskConical size={16} />{' '}
+                        {txt('Advice ready', 'Gorsi qophaa’e', 'ምክር ዝግጁ ነው')} · pH {item.soil?.ph}
+                      </div>
                     )}
-                  </button>
-                </article>
-              ))}
-              <label>
-                {translate('New plan · one per plot and season')}
-                <select
-                  value={plan ? '' : selection}
-                  onChange={(event) => select(event.target.value)}
-                >
-                  <option value="">{translate('Choose a plot')}</option>
-                  {plots.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.plotName}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Link href="/land-calculator">{translate('Measure and save a plot')} →</Link>
+                    {item.lines.length > 0 && (
+                      <div className={styles.lines}>
+                        <b>
+                          {translate(
+                            item.status ?? (item.confirmed ? 'Pre-order requested' : 'Tentative'),
+                          )}
+                        </b>
+                        {item.lines.map((l, i) => (
+                          <div key={i}>
+                            {l.product}
+                            <strong>{l.kg} kg</strong>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                    {(item.review || item.receipt) && (
+                      <details>
+                        <summary>
+                          {txt('Advice and receipt', 'Gorsaa fi nagahee', 'ምክርና ደረሰኝ')}
+                        </summary>
+                        <Counter plan={item} />
+                      </details>
+                    )}
+                    {view.supportsPilot && <Harvest plan={item} submit={submit} />}
+                    {item.status === 'approved' && view.services?.includes('checkout') && (
+                      <button
+                        onClick={async () => {
+                          const response = await apiRequest<{ url: string }>('/planning/partner', {
+                            method: 'POST',
+                            body: JSON.stringify({ service: 'checkout', id: item.id }),
+                          });
+                          if (response.data) window.location.assign(response.data.url);
+                          else notify(response.error?.message ?? 'Unable to open checkout');
+                        }}
+                      >
+                        {copy('Review payment at provider')}
+                      </button>
+                    )}
+                    <button onClick={() => openEditor(item.id)}>
+                      {item.harvest
+                        ? txt('View plan', 'Karoora ilaali', 'ዕቅድ ይመልከቱ')
+                        : translate(
+                            item.status === 'approved' || item.status === 'fulfilled'
+                              ? 'View order'
+                              : 'Review / edit',
+                          )}
+                    </button>
+                  </article>
+                ))}
+              </div>
               {plot && (
-                <fieldset disabled={!!plan?.harvest || plan?.status === 'approved' || plan?.status === 'fulfilled'}>
-                  <Editor
-                    pilot={!!view.supportsPilot}
-                    services={view.services ?? []}
-                    key={selection}
-                    plot={plot}
-                    farm={farms.find((item) => item.id === plot.farmId)}
-                    plan={plan}
-                    submit={submit}
-                  />
-                </fieldset>
+                <div id="plan-editor" className={styles.editor}>
+                  <button onClick={() => select('')}>
+                    {txt('Close plan', 'Karoora cufi', 'ዕቅድ ዝጋ')} ×
+                  </button>
+                  <fieldset
+                    disabled={
+                      !!plan?.harvest || plan?.status === 'approved' || plan?.status === 'fulfilled'
+                    }
+                  >
+                    <Editor
+                      pilot={!!view.supportsPilot}
+                      services={view.services ?? []}
+                      key={selection}
+                      plot={plot}
+                      farm={farms.find((item) => item.id === plot.farmId)}
+                      plan={plan}
+                      submit={submit}
+                    />
+                  </fieldset>
+                </div>
               )}
             </>
           )}

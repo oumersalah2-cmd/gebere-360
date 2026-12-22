@@ -58,13 +58,15 @@ export function Counter({ plan, submit }: { plan: Plan; submit?: Submit }) {
               .join(' / ')}
           </p>
           <p>
-            {match
-              ? t('Matches advice', 'Gorsa waliin walsima', 'ከምክሩ ጋር ይዛመዳል')
-              : t(
-                  'Different from advice. Check products and quantities.',
-                  'Gorsa irraa adda. Oomishaa fi hamma mirkaneessi.',
-                  'ከምክሩ ይለያል። ምርቱንና መጠኑን ያረጋግጡ።',
-                )}
+            {!plan.lines.length
+              ? t('No purchase requested', 'Bittaan hin gaafatamne', 'ግዢ አልተጠየቀም')
+              : match
+                ? t('Matches advice', 'Gorsa waliin walsima', 'ከምክሩ ጋር ይዛመዳል')
+                : t(
+                    'Different from advice. Check products and quantities.',
+                    'Gorsa irraa adda. Oomishaa fi hamma mirkaneessi.',
+                    'ከምክሩ ይለያል። ምርቱንና መጠኑን ያረጋግጡ።',
+                  )}
           </p>
         </div>
       )}

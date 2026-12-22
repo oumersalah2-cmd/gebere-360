@@ -1,0 +1,47 @@
+.banner {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(115deg, #0c392f, #1a604c);
+  color: white;
+  border-radius: 22px;
+  padding: clamp(21px, 3.4vw, 36px);
+}
+.banner small {
+  color: #dcf4ad;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+  letter-spacing: 0.08em;
+  margin-bottom: 12px;
+}
+.banner svg {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  height: 100%;
+  width: 39%;
+  z-index: -1;
+  mask-image: linear-gradient(90deg, transparent, black 36%);
+}
+.banner h1,
+.banner p {
+  width: 65%;
+  margin-bottom: 0;
+}
+.banner p {
+  color: #edf7eb;
+}
+@media (max-width: 680px) {
+  .banner svg {
+    height: 108px;
+    width: 42%;
+  }
+  .banner h1 {
+    width: 100%;
+  }
+  .banner p {
+    width: 76%;
+  }
+}

@@ -337,3 +337,245 @@
     gap: 12px;
   }
 }
+.root.farmer {
+  max-width: 1140px;
+  padding: 0;
+}
+.farmer :is(input, select, button) {
+  font-size: 15px;
+}
+.farmer :is(button, a, input, select, summary):focus-visible {
+  outline: 3px solid #af7c24;
+  outline-offset: 3px;
+}
+.farmer button {
+  min-height: 44px;
+}
+.nav,
+.newPlan,
+.counts,
+.seasons {
+  display: grid;
+  gap: 14px;
+  margin: 16px 0;
+}
+.nav,
+.newPlan {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+}
+.nav a,
+.newPlan a,
+.nav summary {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  padding: 13px 16px;
+  min-height: 48px;
+}
+.nav a,
+.newPlan a {
+  background: #18543f;
+  color: white;
+}
+.nav .practice {
+  padding: 0;
+  margin: 0;
+  background: white;
+}
+.nav summary {
+  justify-content: space-between;
+}
+.nav summary:after {
+  content: '+';
+  font-size: 20px;
+  line-height: 1;
+}
+.nav details[open] summary:after {
+  content: '−';
+}
+.nav .practice > :not(summary) {
+  margin: 12px 16px;
+}
+.nav .practice strong {
+  display: block;
+}
+.nav output {
+  display: block;
+}
+.farmer :is(input, select) {
+  min-width: 0;
+  max-width: 100%;
+}
+.farmer label {
+  min-width: 0;
+}
+.counts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.counts > div,
+.newPlan,
+.seasons .plan {
+  border: 1px solid #d9e6de;
+  background: white;
+  box-shadow: 0 4px 14px #134d3508;
+  border-radius: 16px;
+  padding: clamp(14px, 2vw, 22px);
+}
+.counts > div {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 650;
+  font-size: 14px;
+}
+.counts strong {
+  font-size: 26px;
+  margin-left: auto;
+}
+.counts svg {
+  color: #146447;
+  flex: none;
+}
+.counts > div:nth-child(2) svg {
+  color: #176e94;
+}
+.counts > div:nth-child(3) svg {
+  color: #9b5913;
+}
+.newPlan {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+}
+.newPlan select {
+  min-height: 48px;
+}
+.seasons {
+  grid-template-columns: repeat(auto-fit, minmax(min(350px, 100%), 1fr));
+  align-items: start;
+}
+.seasons h2 {
+  grid-column: 1/-1;
+  margin: 6px 0 0;
+}
+.seasons .plan {
+  margin: 0;
+  min-width: 0;
+}
+.plan > p,
+.plan details p {
+  font-size: 14px;
+  color: #52685b;
+}
+.cardTitle,
+.lines div,
+.advice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.cardTitle h3 {
+  font-weight: 700;
+  font-size: 18px;
+}
+.cardTitle span {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  color: #155c46;
+  background: #e1f3e8;
+  font-weight: 650;
+}
+.lines {
+  margin: 10px 0;
+  background: #f3f8f5;
+  padding: 12px 14px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+.lines div {
+  margin-top: 6px;
+}
+.advice {
+  justify-content: flex-start;
+  font-weight: 650;
+  color: #145b7c;
+  font-size: 14px;
+}
+.plan details {
+  border-top: 1px solid #e0ebe5;
+}
+.plan summary {
+  padding: 12px 0;
+  font-size: 14px;
+}
+.plan > button:last-child {
+  margin-top: 10px;
+  width: 100%;
+}
+.editor {
+  scroll-margin-top: 90px;
+}
+.editor fieldset:disabled {
+  opacity: 1;
+}
+.editor fieldset:disabled button {
+  display: none;
+}
+.editor fieldset:disabled input,
+.editor fieldset:disabled select {
+  color: #315142;
+  background: #f3f7f4;
+  opacity: 1;
+}
+.editor h2 {
+  margin: 16px 0 10px;
+}
+.editor form > h2:first-child {
+  margin-top: 0;
+}
+.editor form > label {
+  padding: 12px;
+  background: #f1f7f3;
+  border-radius: 10px;
+  margin: 12px 0;
+}
+.editor input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  accent-color: #17664c;
+}
+@media (max-width: 700px) {
+  .nav,
+  .newPlan {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .counts {
+    gap: 7px;
+  }
+  .counts > div {
+    flex-direction: column;
+    align-items: flex-start;
+    font-size: 12px;
+    padding: 10px;
+    gap: 6px;
+  }
+  .counts strong {
+    margin: auto 0 0;
+    font-size: 22px;
+  }
+  .farmer input,
+  .farmer select {
+    font-size: 16px;
+  }
+  .farmer article,
+  .farmer form {
+    padding: 14px;
+  }
+}

@@ -1,0 +1,211 @@
+.root {
+  max-width: 1140px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  color: #163e31;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.card,
+.registry {
+  background: white;
+  border: 1px solid #dae6df;
+  border-radius: 20px;
+  padding: clamp(15px, 2vw, 27px);
+  box-shadow: 0 4px 18px #173c3008;
+}
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 5px;
+  background: #edf4ef;
+  border-radius: 15px;
+  margin-bottom: 22px;
+  gap: 5px;
+}
+.tabs button,
+.work form button {
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px;
+  font-weight: 650;
+  font-size: 15px;
+}
+.tabs svg {
+  flex: none;
+}
+.tabs [aria-pressed='true'],
+.work form button {
+  background: #17553f;
+  color: #fff;
+}
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 22px;
+}
+.work form {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+.root label {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 6px;
+}
+.inputPair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 42%;
+  gap: 8px;
+}
+.root input,
+.root select {
+  min-width: 0;
+  width: 100%;
+  font-size: 16px;
+  background: #f8fbf9;
+  border: 1px solid #b8cfc2;
+  border-radius: 11px;
+  min-height: 46px;
+  padding: 10px;
+}
+.result {
+  background: linear-gradient(130deg, #103f35, #195e46);
+  color: #fff;
+  padding: clamp(19px, 2vw, 28px);
+  border-radius: 17px;
+  align-self: start;
+}
+.topline {
+  display: flex;
+  justify-content: space-between;
+  color: #d7efcd;
+  font-weight: 600;
+}
+.result strong {
+  font-size: clamp(32px, 3.5vw, 48px);
+  line-height: 1.3;
+  letter-spacing: -0.04em;
+  display: block;
+  margin: 7px 0 16px;
+}
+.result small {
+  font-size: 20px;
+  color: #d4efaf;
+}
+.result dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid #ffffff40;
+}
+.result dd {
+  font-size: 21px;
+  font-weight: 650;
+}
+.result dt,
+.result p {
+  font-size: 13px;
+  color: #e1f1e6;
+}
+.result p {
+  margin-top: 10px;
+}
+.save {
+  border-top: 1px solid #dce6de;
+  margin-top: 24px;
+  padding-top: 20px;
+}
+.fields {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 1fr minmax(125px, auto);
+  gap: 12px;
+  align-items: end;
+}
+.fields > div {
+  grid-column: auto;
+  min-width: 0;
+}
+.fields button {
+  min-height: 46px;
+  font-size: 14px;
+}
+.login,
+.plotLink {
+  font-weight: 650;
+  color: #176446;
+  display: inline-block;
+}
+.login {
+  margin-top: 18px;
+}
+.registry > div:first-child {
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.registry table {
+  font-size: 14px;
+}
+.registry td,
+.registry th {
+  padding: 12px 7px;
+}
+.registry button {
+  min-width: 38px;
+}
+.root :is(a, button, input, select):focus-visible {
+  outline: 3px solid #bf8633;
+  outline-offset: 3px;
+}
+@media (max-width: 960px) {
+  .fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .registry thead {
+    display: none;
+  }
+  .registry tr {
+    display: flex;
+    align-items: center;
+    gap: 6px 14px;
+    flex-wrap: wrap;
+    padding: 14px 0;
+  }
+  .registry td {
+    padding: 0;
+  }
+  .registry td:first-child {
+    width: 100%;
+  }
+  .registry td:last-child {
+    margin-left: auto;
+  }
+  .registry table,
+  .registry tbody {
+    display: block;
+  }
+}
+@media (max-width: 760px) {
+  .work {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .tabs button {
+    padding: 10px 4px;
+    font-size: 13px;
+    flex-direction: column;
+  }
+  .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
