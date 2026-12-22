@@ -99,6 +99,7 @@ function DiagnosisPage() {
   const [selectedSample, setSelectedSample] = useState("");
   const [uploadedImagePreview, setUploadedImagePreview] = useState("");
   const [photoMode, setPhotoMode] = useState(true);
+  const inputRef = useRef<HTMLFieldSetElement>(null);
   const resultRef = useRef<HTMLDivElement>(null);
   const tr = (en: string, om: string, am: string) => ({en, om, am})[language];
 
@@ -115,6 +116,7 @@ function DiagnosisPage() {
   const [cropProtectionGuidance, setCropProtectionGuidance] = useState<CropProtectionGuidanceResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [history, setHistory] = useState<DiagnosisHistoryItem[]>([]);
+  const [currentReview, setCurrentReview] = useState<PendingDiagnosisReview | null>(null);
   const [latestReview, setLatestReview] = useState<PendingDiagnosisReview | null>(null);
   const [reviewEnabled, setReviewEnabled] = useState(false);
   const diagnosisRequest = useRef(createDiagnosisRequestTracker());
@@ -122,6 +124,7 @@ function DiagnosisPage() {
 
   const clearResult = () => {
     diagnosisRequest.current.invalidate();
+    setCurrentReview(null);
     setDiagnosisResult(null);
     setCropProtectionGuidance(null);
   };
@@ -129,11 +132,11 @@ function DiagnosisPage() {
   useEffect(() => () => { diagnosisRequest.current.invalidate(); }, []);
 
   useEffect(() => {
-    if (diagnosisResult || latestReview) {
+    if (diagnosisResult || currentReview) {
       resultRef.current?.focus({ preventScroll: true });
       resultRef.current?.scrollIntoView({ block: "start" });
     }
-  }, [diagnosisResult, latestReview]);
+  }, [diagnosisResult, currentReview]);
 
   // Location options and optional history load independently.
   useEffect(() => {
@@ -393,7 +396,7 @@ function DiagnosisPage() {
   };
 
   const handleRunDiagnosis = async () => {
-    if (submitting.current) return;
+    if (submitting.current || currentReview || diagnosisResult) return;
     if (!isCustomPhoto && !observedSymptoms.trim()) {
       setUploadError("Describe the symptoms or upload a leaf photo first.");
       return;
@@ -420,6 +423,7 @@ function DiagnosisPage() {
 
       if (!diagnosisRequest.current.isCurrent(request)) return;
       if (res?.status === 'pending_review') {
+        setCurrentReview(res);
         setLatestReview(res);
         return;
       }
@@ -473,7 +477,7 @@ function DiagnosisPage() {
         
         {/* Left Column (7 cols): Input & Leaf Image Selection */}
         <div className="min-w-0 lg:col-span-7 space-y-6">
-          <fieldset disabled={analyzing} className="vision-form min-w-0 bg-white rounded-3xl border border-[#dbe4da] p-4 sm:p-6 space-y-5">
+          <fieldset ref={inputRef} tabIndex={-1} disabled={analyzing} className="scroll-mt-20 vision-form min-w-0 bg-white rounded-3xl border border-[#dbe4da] p-4 sm:p-6 space-y-5">
             <div className="method-switch">
               {[true,false].map(photo => <button key={String(photo)} type="button" aria-pressed={photoMode === photo}
                 onClick={() => { if (photoMode !== photo) {clearInput(); setPhotoMode(photo);} }}>
@@ -655,8 +659,16 @@ function DiagnosisPage() {
               </div>
             )}
 
-            {/* Run Analysis Action Button */}
-            <button
+            {currentReview || diagnosisResult ? (
+              <button type="button" className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#174c38] px-3 py-3 font-semibold text-white"
+                onClick={() => {
+                  clearInput();
+                  inputRef.current?.scrollIntoView({block: "start"});
+                  inputRef.current?.focus({preventScroll: true});
+                }}>
+                <RefreshCw size={17}/>{tr("Start a new check","Sakatta’iinsa haaraa jalqabi","አዲስ ምርመራ ይጀምሩ")}
+              </button>
+            ) : <button
               type="button"
               onClick={handleRunDiagnosis}
               disabled={analyzing || (photoMode ? !isCustomPhoto || !reviewEnabled : !observedSymptoms.trim())}
@@ -673,13 +685,13 @@ function DiagnosisPage() {
                   <span>{photoMode ? tr("Analyze photo","Suuraa sakatta’i","ፎቶ ይተንትኑ") : tr("Check symptoms","Mallattoolee sakatta’i","ምልክቶችን ይፈትሹ")}</span>
                 </>
               )}
-            </button>
+            </button>}
           </fieldset>
         </div>
 
         {/* Right Column (5 cols): AI Diagnostic Result */}
         <div ref={resultRef} tabIndex={-1} aria-label={copy("Crop assessment")} className="min-w-0 lg:col-span-5 space-y-6 scroll-mt-20">
-          {latestReview && <ReviewSubmitted key={latestReview.id} review={latestReview}/>}
+          {currentReview && <ReviewSubmitted key={currentReview.id} review={currentReview}/>}
           {diagnosisResult ? (
             <div className="bg-white rounded-3xl shadow-md border border-[#E5DFD3] p-6 sm:p-7 space-y-5 animate-fade-in">
               
@@ -854,7 +866,7 @@ function DiagnosisPage() {
 
               <a className="inline-flex gap-2 items-center text-sm underline" href="https://t.me/gebere_vision_bot" target="_blank" rel="noreferrer">{copy("Open Telegram bot")} <ChevronRight size={15}/></a>
             </div>
-          ) : (
+          ) : currentReview ? null : (
             <section className="vision-guide">
               <div className="guide-image"><NextImage fill sizes="(max-width: 1024px) 100vw, 36vw" src={selectedCrop === "Maize" ? "/images/ethiopian_farmer_terrace.jpg" : `/images/crops/${selectedCrop.toLowerCase()}.jpg`} alt=""/><span className={styles.tag}><Leaf size={16}/>{copy(selectedCrop)}</span></div>
               <div>
