@@ -16,7 +16,7 @@
   letter-spacing: 0.08em;
   margin-bottom: 12px;
 }
-.banner svg {
+.banner > svg {
   position: absolute;
   bottom: 0;
   right: 0;
@@ -34,14 +34,14 @@
   color: #edf7eb;
 }
 @media (max-width: 680px) {
-  .banner svg {
-    height: 108px;
-    width: 42%;
+  .banner > svg {
+    height: 82px;
+    width: 34%;
   }
   .banner h1 {
     width: 100%;
   }
   .banner p {
-    width: 76%;
+    width: 73%;
   }
 }
