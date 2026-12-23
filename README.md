@@ -1,6 +1,8 @@
-# Gebere360
+# Gebere 360
 
-Gebere360 helps Ethiopian farmers register farms and plots, measure land, track expenses and harvests, and list agricultural products. The current implementation and outstanding work are recorded in the [technical audit](docs/TECHNICAL_AUDIT.md).
+Gebere 360 helps Ethiopian farmers map plots, compare soil tests with national pH estimates, plan input purchases and record harvests. The KAMA demonstration connects these steps to cooperative receipts and an EABC dashboard. It uses simulated pilot records.
+
+[Review the project and research gaps](docs/PROJECT_REVIEW.md) · [Open the live site](https://gebere-360.vercel.app/) · [Deployment guide](docs/DEPLOYMENT_READINESS_GUIDE.md)
 
 ## Run locally
 
@@ -30,7 +32,7 @@ Before using PostgreSQL, review pending migrations and run `npx prisma migrate d
 
 5. In EABC operations, approve or reject requests. Approval locks the plan but does not reserve inventory. Verify actual payment and handover independently before fulfillment. Fulfillment deducts every line atomically and removes it from open demand. Rejected plans can be revised. Decisions create in-app notifications. Plot deletion cascades to plans, so these are not accounting records.
 
-Assign agronomists via database profile role `agronomist`, not self-registration. They see the review queue without access to stock or other farmers' input lines. Review before order approval. No validated agronomic rules or live datasets are bundled.
+Assign agronomists via database profile role `agronomist`, not self-registration. They see the review queue without access to stock or other farmers' input lines. Review before order approval. The bundled EthioSIS map provides a pH estimate. Product rates come from the saved review. The map cannot determine a fertilizer or lime dose by itself.
 
 ### Optional partner gateway
 

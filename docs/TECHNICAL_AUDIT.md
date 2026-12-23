@@ -1,4 +1,6 @@
-# Gebere360 repository audit
+# Historical repository audit
+
+This snapshot predates the KAMA workflow. See the [project review](PROJECT_REVIEW.md) for the current scope and evidence limits.
 
 Baseline commit 7abf7f1. Local runtime Node 24.21.0 and npm 11.19.0. Findings below distinguish source inspection from executed checks.
 
