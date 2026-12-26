@@ -1,3 +1,4 @@
+import { ALL_ETHIOPIA_LOCATIONS } from "@gebere/shared";
 import { sharedRegions, guestReadiness } from "./region-preload";
 import {
   Farm,
@@ -473,10 +474,9 @@ export const apiClient = {
   }),
 
   async getZones(region?: string): Promise<ZoneItem[]> {
-    const query = region ? `?region=${encodeURIComponent(region)}` : '';
-    const res = await apiRequest<ZoneItem[]>(`/locations/zones${query}`);
-    if (res.success && res.data) return res.data;
-    return [];
+    return Object.entries(ALL_ETHIOPIA_LOCATIONS)
+      .filter(([id, r]) => !region || r.region === region || id === region)
+      .flatMap(([, r]) => r.zones);
   },
 
   async getZoneDetails(zoneId: string): Promise<ZoneItem | null> {

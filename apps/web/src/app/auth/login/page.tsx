@@ -1,4 +1,5 @@
 "use client";
+import { afterLogin } from "@/lib/private-pages";
 import { useCopy } from "@/lib/use-copy";
 import { useState } from "react";
 import Link from "next/link";
@@ -43,7 +44,7 @@ export default function LoginPage() {
     }
     setDemoMode(false);
     setAuthToken(response.data.accessToken);
-    router.push(new URLSearchParams(window.location.search).get("next") === "planning" ? "/planning" : "/farms");
+    router.replace(afterLogin(new URLSearchParams(window.location.search).get("next")));
   };
 
   return (

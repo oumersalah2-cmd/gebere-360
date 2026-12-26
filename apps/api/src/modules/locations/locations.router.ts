@@ -77,7 +77,9 @@ locationsRouter.get('/woredas', (req: Request, res: Response) => {
   const { zone, region } = req.query;
 
   if (zone && typeof zone === 'string') {
-    for (const regionData of Object.values(ALL_ETHIOPIA_LOCATIONS)) {
+    for (const [id, regionData] of Object.entries(ALL_ETHIOPIA_LOCATIONS)) {
+      if (typeof region === 'string' && region && region.toLowerCase() !== regionData.region.toLowerCase()
+          && region.toLowerCase().replace(/[\s-]/g, '_') !== id) continue;
       const matched = regionData.zones.find(
         (z) => z.id.toLowerCase() === zone.toLowerCase() || z.name.toLowerCase() === zone.toLowerCase()
       );

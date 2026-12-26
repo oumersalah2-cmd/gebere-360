@@ -29,7 +29,7 @@ import {
 import { flushSync, preload } from "react-dom";
 import { regionsUrl, apiClient, DiagnosisHistoryItem, getAuthToken, prepareGuestDiagnosis } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
-import { EthiopiaRegionSummary, ZoneItem, DiagnosisResult, CropProtectionGuidanceResult, PendingDiagnosisReview } from "@gebere/shared";
+import { ETHIOPIA_REGIONS_CATALOGUE, EthiopiaRegionSummary, ZoneItem, DiagnosisResult, CropProtectionGuidanceResult, PendingDiagnosisReview } from "@gebere/shared";
 import { translations } from "@/lib/i18n";
 import { createDiagnosisRequestTracker, mergeRecentChecks } from "@/lib/diagnosis-flow";
 import { useDiagnosisSessionScope } from "@/lib/use-session";
@@ -88,7 +88,7 @@ function DiagnosisPage() {
   const localize = (value: string) => diagnosisText(copy(value), language);
   const t = translations[language] || translations.en;
   // Cascading Location (All Ethiopia)
-  const [regions, setRegions] = useState<EthiopiaRegionSummary[]>([]);
+  const [regions, setRegions] = useState<EthiopiaRegionSummary[]>(ETHIOPIA_REGIONS_CATALOGUE);
   const [selectedRegion, setSelectedRegion] = useState("Oromia");
   const [zones, setZones] = useState<ZoneItem[]>([]);
   const [selectedZone, setSelectedZone] = useState("Jimma");
@@ -141,7 +141,7 @@ function DiagnosisPage() {
   // Location options and optional history load independently.
   useEffect(() => {
     let active = true;
-    apiClient.getRegions().then(list => { if (active) setRegions(list); }).catch(() => {});
+    apiClient.getRegions().then(list => { if (active && list.length) setRegions(list); }).catch(() => {});
     if (!getAuthToken()) prepareGuestDiagnosis();
     else apiClient.getDiagnosisHistory().then(list => {
       if (active) setHistory(previous => mergeRecentChecks(previous, list));
@@ -436,7 +436,7 @@ function DiagnosisPage() {
           imageUrl: uploadedImagePreview,
         };
         setDiagnosisResult(enrichedResult);
-        setHistory(prev => mergeRecentChecks<DiagnosisHistoryItem>([{ ...enrichedResult, region: selectedRegion }], prev));
+        if (getAuthToken()) setHistory(prev => mergeRecentChecks<DiagnosisHistoryItem>([{ ...enrichedResult, region: selectedRegion }], prev));
 
         // Fetch verified MoA-registered crop protection products matching this crop & disease
         if (enrichedResult.method === "image" && enrichedResult.status !== "healthy") {

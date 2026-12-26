@@ -14,7 +14,7 @@ import {
   X,
   AlertCircle
 } from "lucide-react";
-import { type Farm, ZoneItem, EthiopiaRegionSummary, LandRecord } from "@gebere/shared";
+import { type Farm, ALL_ETHIOPIA_LOCATIONS, ETHIOPIA_REGIONS_CATALOGUE as regions, LandRecord } from "@gebere/shared";
 import { apiClient } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations } from "@/lib/i18n";
@@ -34,12 +34,11 @@ export default function MyFarmPage() {
   const [farms, setFarms] = useState<Farm[]>([]);
   const [farmLoadFailed, setFarmLoadFailed] = useState(false);
   const [loadingFarms, setLoadingFarms] = useState(true);
-  const [regions, setRegions] = useState<EthiopiaRegionSummary[]>([]);
   const [selectedRegion, setSelectedRegion] = useState("Oromia");
-  const [zones, setZones] = useState<ZoneItem[]>([]);
-  const [selectedZone, setSelectedZone] = useState("Bale");
-  const [woredas, setWoredas] = useState<Array<{ id: string; name: string }>>([]);
-  const [selectedWoreda, setSelectedWoreda] = useState("Goba");
+  const [selectedZone, setSelectedZone] = useState("");
+  const [selectedWoreda, setSelectedWoreda] = useState("");
+  const zones = Object.values(ALL_ETHIOPIA_LOCATIONS).find(r => r.region === selectedRegion)?.zones ?? [];
+  const woredas = zones.find(z => z.name === selectedZone)?.woredas ?? [];
   const [customKebele, setCustomKebele] = useState("");
   const [landArea, setLandArea] = useState("");
   const [crops, setCrops] = useState({
@@ -74,14 +73,7 @@ export default function MyFarmPage() {
   useEffect(() => {
     async function loadInitialData() {
       try {
-        const [regList, plotList] = await Promise.all([
-          apiClient.getRegions(),
-          apiClient.getLandRecords(),
-        ]);
-        setFarmPlots(plotList);
-        if (regList && regList.length > 0) {
-          setRegions(regList);
-        }
+        setFarmPlots(await apiClient.getLandRecords());
       } catch (err) {
         console.error("Failed to fetch initial data", err);
       } finally {
@@ -90,38 +82,6 @@ export default function MyFarmPage() {
     }
     loadInitialData();
   }, []);
-
-  useEffect(() => {
-    async function loadZones() {
-      if (!selectedRegion) return;
-      try {
-        const zoneList = await apiClient.getZones(selectedRegion);
-        setZones(zoneList);
-        if (zoneList.length > 0) {
-          setSelectedZone(zoneList[0].name);
-        }
-      } catch (err) {
-        console.error("Failed to load zones", err);
-      }
-    }
-    loadZones();
-  }, [selectedRegion]);
-
-  useEffect(() => {
-    async function loadWoredas() {
-      if (!selectedZone) return;
-      try {
-        const list = await apiClient.getWoredas(selectedZone, selectedRegion);
-        setWoredas(list);
-        if (list.length > 0) {
-          setSelectedWoreda(list[0].name);
-        }
-      } catch (err) {
-        console.error("Failed to load woredas for zone", err);
-      }
-    }
-    loadWoredas();
-  }, [selectedZone, selectedRegion]);
 
   const handleStartFarm = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -137,8 +97,8 @@ export default function MyFarmPage() {
       const saved = await apiClient.createFarm({
         name: farmName || "My Farm",
         region: selectedRegion,
-        zone: selectedZone,
-        woreda: selectedWoreda,
+        zone: selectedZone.trim(),
+        woreda: selectedWoreda.trim(),
         kebele: customKebele || undefined,
         totalHectares: Number(landArea) / 10000,
         primaryCrop: selectedCropNames || "Teff",
@@ -284,8 +244,8 @@ export default function MyFarmPage() {
                 <div className="space-y-1.5">
                   <label className="text-sm font-semibold text-gray-800">{copy("Region (All Ethiopia)")}</label>
                   <select
-                    value={selectedRegion}
-                    onChange={(e) => setSelectedRegion(e.target.value)}
+                    value={selectedRegion} required
+                    onChange={(e) => { setSelectedRegion(e.target.value); setSelectedZone(""); setSelectedWoreda(""); setCustomKebele(""); }}
                     className="w-full bg-white border border-gray-300 rounded-xl px-3.5 py-3 text-sm text-gray-800 focus:outline-none focus:border-[#2D6A4F] focus:ring-1 focus:ring-[#2D6A4F]"
                   >
                     {regions.map((r) => (
@@ -298,35 +258,27 @@ export default function MyFarmPage() {
 
                 <div className="space-y-1.5">
                   <label className="text-sm font-semibold text-gray-800">{copy("Agricultural Zone")}</label>
-                  <select
-                    value={selectedZone}
-                    onChange={(e) => setSelectedZone(e.target.value)}
-                    className="w-full bg-white border border-gray-300 rounded-xl px-3.5 py-3 text-sm text-gray-800 focus:outline-none focus:border-[#2D6A4F] focus:ring-1 focus:ring-[#2D6A4F]"
-                  >
-                    {zones.map((z) => (
-                      <option key={z.id} value={z.name}>
-                        {copy(z.name)}
-                      </option>
-                    ))}
-                  </select>
+                  <input required pattern=".*\S.*" maxLength={80} aria-label={copy("Agricultural Zone")}
+                      list="farm-Zone" value={selectedZone}
+                      onChange={e => { setSelectedZone(e.target.value); setCustomKebele(""); setSelectedWoreda(""); }}
+                      className="w-full rounded-xl border border-gray-300 bg-white p-3 text-sm text-gray-900" />
+                    <datalist id="farm-Zone">
+                      {zones.map(item => <option key={item.id} value={item.name}>{copy(item.name)}</option>)}
+                    </datalist>
                 </div>
               </div>
 
-              {woredas.length > 0 && (
+              {selectedZone.trim() && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="space-y-1">
                     <label className="text-xs font-semibold text-gray-700">{copy("Woreda / District")}</label>
-                    <select
-                      value={selectedWoreda}
-                      onChange={(e) => setSelectedWoreda(e.target.value)}
-                      className="w-full bg-[#F5F0E8] border border-gray-300 rounded-xl px-3 py-2 text-xs text-gray-800 focus:outline-none focus:border-[#2D6A4F]"
-                    >
-                      {woredas.map((w) => (
-                        <option key={w.id} value={w.name}>
-                          {copy(w.name)}
-                        </option>
-                      ))}
-                    </select>
+                    <input required pattern=".*\S.*" maxLength={80} aria-label={copy("Woreda / District")}
+                      list="farm-Woreda" value={selectedWoreda}
+                      onChange={e => { setSelectedWoreda(e.target.value); setCustomKebele(""); }}
+                      className="w-full rounded-xl border border-gray-300 bg-white p-3 text-sm text-gray-900" />
+                    <datalist id="farm-Woreda">
+                      {woredas.map(item => <option key={item.id} value={item.name}>{copy(item.name)}</option>)}
+                    </datalist>
                   </div>
 
                   <div className="space-y-1">
@@ -343,6 +295,7 @@ export default function MyFarmPage() {
               )}
             </div>
 
+            <p className="text-xs text-gray-600">{copy("Choose a suggestion or type your own zone and district.")}</p>
             {/* Land Area */}
             <div className="space-y-1.5">
               <div className="flex items-center justify-between">

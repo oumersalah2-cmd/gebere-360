@@ -3,7 +3,7 @@ import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { UserProfile } from "@gebere/shared";
+import { ETHIOPIA_REGIONS_CATALOGUE, UserProfile } from "@gebere/shared";
 import { apiClient, apiRequest, setAuthToken, clearAuthSession, isDemoMode } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations, SUPPORTED_LANGUAGES } from "@/lib/i18n";
@@ -203,11 +203,8 @@ export default function UserProfilePage() {
                 onChange={(e) => setRegion(e.target.value)}
                 className="w-full bg-[#F5F0E8] border border-[#D8D2C4] rounded-xl px-3 py-2 text-xs font-medium text-gray-900 focus:outline-none"
               >
-                <option value="Oromia">{copy("Oromia")}</option>
-                <option value="Sidama">{copy("Sidama")}</option>
-                <option value="Amhara">{copy("Amhara")}</option>
-                <option value="SNNPR">SNNPR</option>
-                <option value="Tigray">{copy("Tigray")}</option>
+                {!ETHIOPIA_REGIONS_CATALOGUE.some(r => r.name === region) && <option value={region}>{copy(region || "Region")}</option>}
+                {ETHIOPIA_REGIONS_CATALOGUE.map(r => <option key={r.id} value={r.name}>{copy(r.name)}</option>)}
               </select>
             </div>
 

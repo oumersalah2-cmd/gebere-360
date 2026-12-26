@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState, useEffect } from "react";
+import { useDiagnosisSessionScope } from "@/lib/use-session";
 import { Language } from "@/lib/i18n";
 
 export interface NotificationItem {
@@ -27,6 +28,11 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
+  const scope = useDiagnosisSessionScope();
+  return <ScopedProvider key={scope}>{children}</ScopedProvider>;
+}
+
+function ScopedProvider({ children }: { children: React.ReactNode }) {
   // Deterministic initial state to ensure server and client match during hydration
   const [language, setLanguageState] = useState<Language>("en");
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
@@ -39,10 +45,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (storedLang === "en" || storedLang === "om" || storedLang === "am") {
           setLanguageState(storedLang);
         }
-        const storedNotes = localStorage.getItem("gebere_notifications");
-        if (storedNotes) {
-          setNotifications(JSON.parse(storedNotes));
-        }
+        localStorage.removeItem("gebere_notifications");
       } catch {
         // Ignore storage errors
       }
@@ -77,11 +80,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
     setNotifications((prev) => {
       const updated = [newNotif, ...prev];
-      try {
-        localStorage.setItem("gebere_notifications", JSON.stringify(updated));
-      } catch {
-        // Ignore storage errors
-      }
       return updated;
     });
   };
@@ -89,11 +87,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const markNotificationAsRead = (id: string) => {
     setNotifications((prev) => {
       const updated = prev.map((n) => (n.id === id ? { ...n, read: true } : n));
-      try {
-        localStorage.setItem("gebere_notifications", JSON.stringify(updated));
-      } catch {
-        // Ignore storage errors
-      }
       return updated;
     });
   };
@@ -101,11 +94,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const markAllNotificationsAsRead = () => {
     setNotifications((prev) => {
       const updated = prev.map((n) => ({ ...n, read: true }));
-      try {
-        localStorage.setItem("gebere_notifications", JSON.stringify(updated));
-      } catch {
-        // Ignore storage errors
-      }
       return updated;
     });
   };
@@ -113,11 +101,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const dismissNotification = (id: string) => {
     setNotifications((prev) => {
       const updated = prev.filter((n) => n.id !== id);
-      try {
-        localStorage.setItem("gebere_notifications", JSON.stringify(updated));
-      } catch {
-        // Ignore storage errors
-      }
       return updated;
     });
   };

@@ -49,7 +49,7 @@ export default function RegisterPage() {
     setSuccessMsg(null);
 
     const email = identifier.trim().toLowerCase();
-    if (!fullName.trim() || !email.includes("@") || password.length < 8 || !farmLocation || !language) {
+    if (!fullName.trim() || !email.includes("@") || password.length < 8 || !farmLocation.trim() || !language) {
       setErrorMsg("Enter your full name, a valid email, a farm location, a language, and a password of at least 8 characters.");
       setLoading(false);
       return;
@@ -57,7 +57,7 @@ export default function RegisterPage() {
 
     const response = await apiRequest<{accessToken:string}>("/auth/register", {
       method: "POST",
-      body: JSON.stringify({ email, fullName: fullName.trim(), zone: farmLocation, role, password }),
+      body: JSON.stringify({ email, fullName: fullName.trim(), zone: farmLocation.trim(), role, password }),
     });
     setLoading(false);
     if (!response.data) {
@@ -202,19 +202,13 @@ export default function RegisterPage() {
             <div className="space-y-1">
               <label className="text-xs font-medium text-gray-700">{copy("Farm Location")}</label>
               <div className="relative">
-                <select
-                  value={farmLocation}
-                  onChange={(e) => setFarmLocation(e.target.value)}
-                  className="w-full bg-white border border-gray-300 rounded-xl px-4 py-2.5 text-sm text-gray-800 appearance-none pr-10 focus:outline-none focus:border-[#2D6A4F] focus:ring-1 focus:ring-[#2D6A4F]"
-                >
-                  <option value="" disabled>{copy("Select your farm zone")}</option>
-                  {zones.map((z) => (
-                    <option key={z.id} value={z.name}>
-                      {copy(z.name)}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
+                <input list="farm-zones" required maxLength={80} value={farmLocation}
+                  aria-label={copy("Farm Location")} placeholder={copy("Select your farm zone")}
+                  onChange={e => setFarmLocation(e.target.value)}
+                  className="w-full rounded-xl border border-gray-300 bg-white p-3 text-sm text-gray-900" />
+                <datalist id="farm-zones">
+                  {zones.map(z => <option key={z.id} value={z.name}>{copy(z.name)}</option>)}
+                </datalist>
               </div>
             </div>
 

@@ -1,4 +1,6 @@
 "use client";
+import PrivatePage from "./PrivatePage";
+import { privatePage } from "@/lib/private-pages";
 import { useCopy } from "@/lib/use-copy";
 import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
@@ -140,7 +142,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
                 <React.Fragment key={item.href}>
                 {groups[item.href] && <h2 className="nav-group">{groups[item.href]}</h2>}
                 <Link
-                  href={item.href}
+                  href={!signedIn && privatePage(item.href) ? "/auth/login?next=" + item.href.slice(1) : item.href}
                   aria-current={isActive ? "page" : undefined}
                   onClick={() => setSidebarOpen(false)}
                   className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
@@ -168,7 +170,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
             return (
               <Link
                 key={item.href}
-                href={item.href}
+                href={!signedIn && privatePage(item.href) ? "/auth/login?next=" + item.href.slice(1) : item.href}
                   aria-current={isActive ? "page" : undefined}
                 onClick={() => setSidebarOpen(false)}
                 className={`flex items-center gap-3.5 px-3.5 py-2.5 rounded-xl text-sm transition-all ${
@@ -352,7 +354,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
 
         {/* Page Content Body on Warm Cream Canvas */}
         <main inert={sidebarOpen} id="workspace-main" tabIndex={-1} className="min-w-0 flex-1 p-4 sm:p-7 xl:p-9">
-          {children}
+          {privatePage(pathname) ? <PrivatePage key={pathname} path={pathname}>{children}</PrivatePage> : children}
         </main>
 
       </div>
