@@ -3,7 +3,6 @@ import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
-  Check,
   CheckCircle2,
   Layers,
   Sprout,
@@ -20,6 +19,9 @@ import { useApp } from "@/context/AppContext";
 import { platformTranslations } from "@/lib/i18n";
 
 const PRIORITY_CROPS = [
+  { id: "Sesame", name: "Sesame", icon: "🌱" },
+  { id: "Sorghum", name: "Sorghum", icon: "🌾" },
+  { id: "Maize", name: "Maize", icon: "🌽" },
   { id: "Coffee", name: "Coffee", icon: "☕" },
   { id: "Teff", name: "Teff", icon: "🌾" },
   { id: "Wheat", name: "Wheat", icon: "🌾" },
@@ -34,19 +36,14 @@ export default function MyFarmPage() {
   const [farms, setFarms] = useState<Farm[]>([]);
   const [farmLoadFailed, setFarmLoadFailed] = useState(false);
   const [loadingFarms, setLoadingFarms] = useState(true);
-  const [selectedRegion, setSelectedRegion] = useState("Oromia");
+  const [selectedRegion, setSelectedRegion] = useState("");
   const [selectedZone, setSelectedZone] = useState("");
   const [selectedWoreda, setSelectedWoreda] = useState("");
   const zones = Object.values(ALL_ETHIOPIA_LOCATIONS).find(r => r.region === selectedRegion)?.zones ?? [];
   const woredas = zones.find(z => z.name === selectedZone)?.woredas ?? [];
   const [customKebele, setCustomKebele] = useState("");
   const [landArea, setLandArea] = useState("");
-  const [crops, setCrops] = useState({
-    coffee: true,
-    teff: true,
-    wheat: false,
-    barley: false,
-  });
+  const [crops, setCrops] = useState<string[]>([]);
 
   const [farmPlots, setFarmPlots] = useState<LandRecord[]>([]);
   const [loadingPlots, setLoadingPlots] = useState(true);
@@ -89,11 +86,6 @@ export default function MyFarmPage() {
     setSaveError(null);
 
     try {
-      const selectedCropNames = Object.entries(crops)
-        .filter(([, checked]) => checked)
-        .map(([name]) => name.charAt(0).toUpperCase() + name.slice(1))
-        .join(", ");
-
       const saved = await apiClient.createFarm({
         name: farmName || "My Farm",
         region: selectedRegion,
@@ -101,12 +93,17 @@ export default function MyFarmPage() {
         woreda: selectedWoreda.trim(),
         kebele: customKebele || undefined,
         totalHectares: Number(landArea) / 10000,
-        primaryCrop: selectedCropNames || "Teff",
+        primaryCrop: crops.join(", ") || null,
         notes: `Registered via Gebere 360 My Farm panel. Location: ${selectedRegion}, ${selectedZone}, ${selectedWoreda}.`,
       });
 
       setFarms((current) => [saved, ...current]);
       setFarmName("");
+      setCrops([]);
+      setSelectedRegion("");
+      setSelectedZone("");
+      setSelectedWoreda("");
+      setCustomKebele("");
       setLandArea("");
       setSuccessNotice(true);
       setTimeout(() => setSuccessNotice(false), 3000);
@@ -116,10 +113,6 @@ export default function MyFarmPage() {
     } finally {
       setLoading(false);
     }
-  };
-
-  const toggleCrop = (key: keyof typeof crops) => {
-    setCrops((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
   const openEditPlot = (plot: LandRecord) => {
@@ -211,7 +204,7 @@ export default function MyFarmPage() {
                 <span className="shrink-0 text-sm">{farm.totalHectares} ha</span>
               </div>
               <p className="mt-1 text-sm text-gray-600">{[farm.woreda, farm.zone, farm.region].filter(Boolean).join(", ")}</p>
-              <p className="mt-1 text-sm text-[#2D6A4F]">{farm.primaryCrop}</p>
+              <p className="mt-1 text-sm text-[#2D6A4F]">{farm.primaryCrop?.split(", ").map(crop => copy(crop)).join(", ")}</p>
             </li>
           ))}
         </ul>
@@ -244,10 +237,11 @@ export default function MyFarmPage() {
                 <div className="space-y-1.5">
                   <label className="text-sm font-semibold text-gray-800">{copy("Region (All Ethiopia)")}</label>
                   <select
-                    value={selectedRegion} required
+                    aria-label={copy("Region")} value={selectedRegion} required
                     onChange={(e) => { setSelectedRegion(e.target.value); setSelectedZone(""); setSelectedWoreda(""); setCustomKebele(""); }}
                     className="w-full bg-white border border-gray-300 rounded-xl px-3.5 py-3 text-sm text-gray-800 focus:outline-none focus:border-[#2D6A4F] focus:ring-1 focus:ring-[#2D6A4F]"
                   >
+                    <option value="" disabled>{copy("Select a region")}</option>
                     {regions.map((r) => (
                       <option key={r.id} value={r.name}>
                         {copy(r.name)}
@@ -259,7 +253,7 @@ export default function MyFarmPage() {
                 <div className="space-y-1.5">
                   <label className="text-sm font-semibold text-gray-800">{copy("Agricultural Zone")}</label>
                   <input required pattern=".*\S.*" maxLength={80} aria-label={copy("Agricultural Zone")}
-                      list="farm-Zone" value={selectedZone}
+                      disabled={!selectedRegion} list="farm-Zone" value={selectedZone}
                       onChange={e => { setSelectedZone(e.target.value); setCustomKebele(""); setSelectedWoreda(""); }}
                       className="w-full rounded-xl border border-gray-300 bg-white p-3 text-sm text-gray-900" />
                     <datalist id="farm-Zone">
@@ -328,110 +322,21 @@ export default function MyFarmPage() {
               </p>
             </div>
 
-            {/* Crop Selection Checkboxes matching Image 2B */}
-            <div className="space-y-3 pt-2">
-              <label className="text-sm font-semibold text-gray-800 block">
-                {copy("Crop Selection")}
-              </label>
-
+            <fieldset className="space-y-3 pt-2">
+              <legend className="text-sm font-semibold text-gray-800">{copy("Crop Selection")}</legend>
               <div className="grid grid-cols-2 gap-3">
-                {/* Coffee */}
-                <div
-                  onClick={() => toggleCrop("coffee")}
-                  className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
-                    crops.coffee
-                      ? "border-[#2D6A4F] bg-emerald-50/50"
-                      : "border-gray-200 bg-white hover:bg-gray-50"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div
-                      className={`h-5 w-5 rounded-md flex items-center justify-center border transition-all ${
-                        crops.coffee
-                          ? "bg-[#2D6A4F] border-[#2D6A4F] text-white"
-                          : "border-gray-300 bg-white"
-                      }`}
-                    >
-                      {crops.coffee && <Check className="h-3.5 w-3.5 stroke-[3]" />}
-                    </div>
-                    <span className="text-sm font-medium text-gray-900">{copy("Coffee")}</span>
-                  </div>
-                  <span className="text-lg">☕</span>
-                </div>
-
-                {/* Teff */}
-                <div
-                  onClick={() => toggleCrop("teff")}
-                  className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
-                    crops.teff
-                      ? "border-[#2D6A4F] bg-emerald-50/50"
-                      : "border-gray-200 bg-white hover:bg-gray-50"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div
-                      className={`h-5 w-5 rounded-md flex items-center justify-center border transition-all ${
-                        crops.teff
-                          ? "bg-[#2D6A4F] border-[#2D6A4F] text-white"
-                          : "border-gray-300 bg-white"
-                      }`}
-                    >
-                      {crops.teff && <Check className="h-3.5 w-3.5 stroke-[3]" />}
-                    </div>
-                    <span className="text-sm font-medium text-gray-900">{copy("Teff")}</span>
-                  </div>
-                  <span className="text-lg">🌾</span>
-                </div>
-
-                {/* Wheat */}
-                <div
-                  onClick={() => toggleCrop("wheat")}
-                  className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
-                    crops.wheat
-                      ? "border-[#2D6A4F] bg-emerald-50/50"
-                      : "border-gray-200 bg-white hover:bg-gray-50"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div
-                      className={`h-5 w-5 rounded-md flex items-center justify-center border transition-all ${
-                        crops.wheat
-                          ? "bg-[#2D6A4F] border-[#2D6A4F] text-white"
-                          : "border-gray-300 bg-white"
-                      }`}
-                    >
-                      {crops.wheat && <Check className="h-3.5 w-3.5 stroke-[3]" />}
-                    </div>
-                    <span className="text-sm font-medium text-gray-900">{copy("Wheat")}</span>
-                  </div>
-                  <span className="text-lg">🌾</span>
-                </div>
-
-                {/* Barley */}
-                <div
-                  onClick={() => toggleCrop("barley")}
-                  className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer transition-all ${
-                    crops.barley
-                      ? "border-[#2D6A4F] bg-emerald-50/50"
-                      : "border-gray-200 bg-white hover:bg-gray-50"
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div
-                      className={`h-5 w-5 rounded-md flex items-center justify-center border transition-all ${
-                        crops.barley
-                          ? "bg-[#2D6A4F] border-[#2D6A4F] text-white"
-                          : "border-gray-300 bg-white"
-                      }`}
-                    >
-                      {crops.barley && <Check className="h-3.5 w-3.5 stroke-[3]" />}
-                    </div>
-                    <span className="text-sm font-medium text-gray-900">{copy("Barley")}</span>
-                  </div>
-                  <span className="text-lg">🌾</span>
-                </div>
+                {PRIORITY_CROPS.map(({ id, name, icon }) => (
+                  <label key={id} className="flex cursor-pointer items-center gap-2 rounded-xl border border-gray-200 p-3 text-sm font-medium has-checked:border-emerald-800 has-checked:bg-emerald-50">
+                    <input type="checkbox" checked={crops.includes(id)}
+                      onChange={() => setCrops(current => current.includes(id)
+                        ? current.filter(item => item !== id) : [...current, id])}
+                      className="h-5 w-5 accent-emerald-800" />
+                    {copy(name)}
+                    <span aria-hidden="true" className="ml-auto">{icon}</span>
+                  </label>
+                ))}
               </div>
-            </div>
+            </fieldset>
 
             {/* Save Farm Profile Button */}
             <div className="pt-3">

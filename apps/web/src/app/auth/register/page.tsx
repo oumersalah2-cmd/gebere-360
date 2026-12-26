@@ -182,7 +182,7 @@ export default function RegisterPage() {
                 required
               />
               <p className="text-xs text-gray-500 mt-1 pl-1">
-                {copy("Use an email address you can access to confirm your account.")}
+                {copy("Use an email address you can access for password recovery.")}
               </p>
             </div>
 
