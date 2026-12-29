@@ -104,6 +104,7 @@ model FarmActivity {
 }
 
 model LandRecord {
+  soilSamples SoilSample[]
   inputPlans          InputPlan[]
   id                  String       @id @default(uuid())
   userId              String
@@ -406,4 +407,24 @@ model CropProtectionListing {
   @@index([region])
   @@index([status])
   @@map("crop_protection_listings")
+}
+
+model SoilLab {
+  id String @id
+  active Boolean @default(true)
+  data Json
+  samples SoilSample[]
+}
+
+model SoilSample {
+  id String @id
+  labId String
+  lab SoilLab @relation(fields: [labId], references: [id])
+  plotId String
+  plot LandRecord @relation(fields: [plotId], references: [id], onDelete: Cascade)
+  version Int @default(0)
+  openPlot String? @unique
+  data Json
+  audit Json
+  @@index([plotId])
 }

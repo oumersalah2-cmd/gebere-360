@@ -1,3 +1,4 @@
+import { labsRouter, verifiedSoil } from './labs';
 import { Router, Request, Response, NextFunction } from 'express';
 import { randomUUID } from 'node:crypto';
 import type { Prisma } from '@prisma/client';
@@ -25,6 +26,7 @@ const plans = new Map<string, Plan>();
 const stocks = new Map<string, Stock>();
 export const planningRouter = Router();
 planningRouter.use(requireAuth);
+planningRouter.use('/labs',labsRouter);
 planningRouter.use(partners);
 const actionSchema = z.discriminatedUnion('action', [
   z.object({
@@ -264,6 +266,7 @@ async function handle(req: Request, res: Response, next: NextFunction) {
               id,
               revision: randomUUID(),
             };
+            if(data.soil?.sampleId?.startsWith("GS-")) data.soil=await verifiedSoil(data.soil.sampleId,data.plotId);
             if (current?.review && isDeepStrictEqual(context(current), context(data))) {
               data.review = current.review;
               if (current.reviewedBy) data.reviewedBy = current.reviewedBy;
