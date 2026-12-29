@@ -31,6 +31,8 @@ Import the GitHub repository, select Next.js, use apps/web as root, include file
 
 Browser requests use the same-origin proxy and X-Gebere-Client: web. Access JWTs expire after 15 minutes; rotating refresh credentials are HttpOnly cookies. Native clients omit that header, send the accessToken as a Bearer token and exchange refreshToken via POST /auth/refresh. Logout revokes the session. Password reset invalidates all sessions. Session records expire after 30 days.
 
+For direct Resend delivery, leave RESET_MAIL_URL unset and set RESEND_API_KEY as a server secret, RESET_MAIL_FROM as a verified sender and FRONTEND_URL as the bare HTTPS website origin. Disable tracking and check a real delivery and one-time redemption before rollout. Alternatively, use the custom gateway below.
+
 Configure RESET_MAIL_URL as a trusted HTTPS transactional mail gateway and RESET_MAIL_TOKEN as its private bearer credential. It receives JSON {email, resetUrl} and must deliver the link only to that address. No email is sent without this configuration. Registration does not verify email ownership. Do not enable partner services without their separate approval and configuration.
 
 ## Crop checks and marketplace demo

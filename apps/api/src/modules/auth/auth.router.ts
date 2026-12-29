@@ -1,3 +1,4 @@
+import { resetMailer } from '../../lib/reset-mail';
 import { Router, Request, Response, NextFunction } from 'express';
 import { requireAuth } from '../../middleware/auth';
 import { validateBody } from '../../middleware/validate';
@@ -181,8 +182,8 @@ authRouter.post(
   validateBody(AuthForgotPasswordSchema),
   async (req, res, next) => {
     try {
-      const { RESET_MAIL_URL, RESET_MAIL_TOKEN } = process.env;
-      if (!RESET_MAIL_URL?.startsWith('https://') || !RESET_MAIL_TOKEN || !config.frontendUrl)
+      const deliver = resetMailer(process.env, config.frontendUrl);
+      if (!deliver)
         throw new AppError('Password reset email is not configured.', 503, 'MAIL_UNAVAILABLE');
       const email = req.body.email.trim().toLowerCase();
       const token = secret();
@@ -194,20 +195,7 @@ authRouter.post(
         },
       });
       if (updated.count)
-        void fetch(RESET_MAIL_URL, {
-          method: 'POST',
-          redirect: 'error',
-          signal: AbortSignal.timeout(8000),
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: 'Bearer ' + RESET_MAIL_TOKEN,
-          },
-          body: JSON.stringify({ email, resetUrl: config.frontendUrl + '/auth/reset#' + token }),
-        })
-          .then((response) => {
-            if (!response.ok) console.warn('Reset email rejected');
-          })
-          .catch(() => console.warn('Reset email unavailable'));
+        void deliver(email, token).catch(() => console.warn('Reset email unavailable'));
       res.json({
         success: true,
         message: 'If the account exists, check your email for a reset link.',

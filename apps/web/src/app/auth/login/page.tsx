@@ -19,6 +19,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [isTopLangOpen, setIsTopLangOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const allowDevDemo = process.env.NODE_ENV !== "production";
 
@@ -122,7 +123,7 @@ export default function LoginPage() {
             {errorMsg && (
               <div className="bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-xl text-xs flex items-start gap-2">
                 <AlertCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
-                <span>{errorMsg}</span>
+                <span role="status">{copy(errorMsg)}</span>
               </div>
             )}
 
@@ -147,18 +148,20 @@ export default function LoginPage() {
                 <label className="text-xs font-medium text-gray-700">{t.auth.password}</label>
                 <button
                   type="button"
+                  disabled={sending || loading}
                   onClick={async () => {
                     const email = identifier.includes("@") ? identifier.trim() : "";
                     if (!email) {
                       setErrorMsg("Enter your email address above first to receive a password reset link.");
                       return;
                     }
-                    const res = await apiClient.forgotPassword(email);
-                    setErrorMsg(res.success ? res.message || "Reset link sent to your email." : res.error || "Unable to send reset link.");
+                    setSending(true);
+                    const res = await apiClient.forgotPassword(email).finally(() => setSending(false));
+                    setErrorMsg(res.success ? "If registered, check your inbox and spam folder. Links expire in 15 minutes." : res.error || "Unable to send reset link.");
                   }}
                   className="text-xs text-[#2D6A4F] hover:underline"
                 >
-                  {t.auth.forgotPassword}
+                  {sending ? "…" : t.auth.forgotPassword}
                 </button>
               </div>
               <input
