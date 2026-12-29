@@ -1,4 +1,6 @@
 'use client';
+import { Laboratories } from './laboratories';
+import type { LabView } from '@gebere/shared';
 import { FieldBanner } from '@/components/FieldBanner';
 import { Sprout, ClipboardList, FlaskConical, Wheat } from 'lucide-react';
 import { Practice } from './practice';
@@ -17,6 +19,7 @@ import { useLabels } from './labels';
 
 import { Field, Lines, readLines, type Submit } from './fields';
 function Editor({
+  labs,
   pilot,
   services,
   plot,
@@ -24,6 +27,7 @@ function Editor({
   plan,
   submit,
 }: {
+  labs?: LabView;
   pilot: boolean;
   services: string[];
   plot: LandRecord;
@@ -161,6 +165,9 @@ function Editor({
       )}
       {!observation && (
         <>
+          {labs?.samples.filter(s=>s.plotId===plot.id && s.data.events.at(-1)?.stage==='verified' && s.data.result).map(s=><button key={s.id} type="button" onClick={()=>{setSoil(s.data.result);setTested(true)}}>
+            {t('Use verified test','Qorannoo mirkanaa’e fayyadami','የተረጋገጠ ምርመራ ይጠቀሙ')} · {s.data.offer.name} · {s.data.result?.date} · {s.id.slice(0,11)}
+          </button>)}
           {services.includes('soil') && (
             <section>
               <label>
@@ -366,6 +373,7 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
   const translate = useLabels();
   const { language } = useApp();
   const txt = usePilotText();
+  const [labs, setLabs] = useState<LabView>();
   const [view, setView] = useState<PlanningView>();
   const [plots, setPlots] = useState<LandRecord[]>([]);
   const [farms, setFarms] = useState<Farm[]>([]);
@@ -376,6 +384,7 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
   useEffect(() => {
     if (!signedIn) return;
     let active = true;
+    void apiRequest<LabView>('/planning/labs').then(r => { if(active && r.data) setLabs(r.data); });
     Promise.all([
       apiClient.getLandRecords(undefined, true),
       apiClient.getFarms(true),
@@ -492,6 +501,7 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
               {copy(view.demo && 'Development sandbox · sample data only')}
             </section>
           )}
+          <Laboratories key={String(admin)} view={labs} update={setLabs} plots={plots} admin={admin && !!labs?.admin}/>
           {admin ? (
             <Operations view={view} submit={submit} />
           ) : (
@@ -640,6 +650,7 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
                     }
                   >
                     <Editor
+                      labs={labs}
                       pilot={!!view.supportsPilot}
                       services={view.services ?? []}
                       key={selection}
