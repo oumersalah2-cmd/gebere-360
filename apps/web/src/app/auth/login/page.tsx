@@ -1,7 +1,8 @@
 "use client";
+import GoogleSignIn from "@/components/GoogleSignIn";
 import { afterLogin } from "@/lib/private-pages";
 import { useCopy } from "@/lib/use-copy";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
@@ -21,6 +22,14 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [sending, setSending] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [recoveryAvailable, setRecoveryAvailable] = useState<boolean>();
+  useEffect(() => {
+    let active = true;
+    void apiRequest<{ recoveryConfigured?: boolean }>("/auth/status").then(({ data }) => {
+      if (active && typeof data?.recoveryConfigured === "boolean") setRecoveryAvailable(data.recoveryConfigured);
+    });
+    return () => { active = false; };
+  }, []);
   const allowDevDemo = process.env.NODE_ENV !== "production";
 
   const handleDemoLogin = () => {
@@ -150,6 +159,10 @@ export default function LoginPage() {
                   type="button"
                   disabled={sending || loading}
                   onClick={async () => {
+                    if (recoveryAvailable === false) {
+                      setErrorMsg("Password reset emails are temporarily unavailable.");
+                      return;
+                    }
                     const email = identifier.includes("@") ? identifier.trim() : "";
                     if (!email) {
                       setErrorMsg("Enter your email address above first to receive a password reset link.");
@@ -196,6 +209,8 @@ export default function LoginPage() {
             </div>
 
           </form>
+
+          <GoogleSignIn />
 
           {/* Footer Link */}
           <div className="text-center mt-6 text-sm text-gray-600">

@@ -1,4 +1,5 @@
 "use client";
+import GoogleSignIn from "@/components/GoogleSignIn";
 import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -257,6 +258,7 @@ export default function UserProfilePage() {
           <Key className="h-4 w-4 text-[#2D6A4F]" />
           <h2 className="text-sm font-bold">{copy("Account Session & Security")}</h2>
         </div>
+        {profile && !demo && <GoogleSignIn connect />}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#F5F0E8] border border-[#D8D2C4]">
           <div className="space-y-1">
             <span className="text-xs font-bold text-gray-900 block">

@@ -38,10 +38,19 @@ model UserProfile {
 model Credential {
   userId       String        @id
   user         UserProfile   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  passwordHash String
+  passwordHash String?
+  googleSubject String? @unique
   resetHash    String?       @unique
   resetExpires DateTime?
   sessions     AuthSession[]
+}
+
+model GoogleSignInChallenge {
+  id String @id
+  nonce String
+  userId String?
+  expiresAt DateTime
+  @@index([expiresAt])
 }
 
 model AuthSession {

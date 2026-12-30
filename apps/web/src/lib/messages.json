@@ -1,4 +1,9 @@
 {
+  "Connect Google for future sign-ins": ["Yeroo itti aanu seenuuf Google wal qunnamsiisi.", "በቀጣይ ለመግባት የGoogle መለያዎን ያገናኙ።"],
+  "Google is connected to this account.": ["Google herrega kana waliin wal qunnameera.", "Google ከዚህ መለያ ጋር ተገናኝቷል።"],
+  "Checking Google sign-in…": ["Seensa Google mirkaneessaa jirra…", "የGoogle መግቢያ በማረጋገጥ ላይ…"],
+  "Password reset emails are temporarily unavailable.": ["Imeeliin jecha iccitii deebisuu yeroo ammaa hin argamu.", "የይለፍ ቃል መመለሻ ኢሜይሎች ለጊዜው አይገኙም።"],
+  "Sign in with your Gebere password, then connect Google in your profile.": ["Jecha iccitii Gebere keetiin seeni. Sana booda Google eenyummaa kee keessatti qunnamsiisi.", "በGebere የይለፍ ቃልዎ ይግቡ፣ ከዚያ Googleን በመገለጫዎ ያገናኙ።"],
   "Wheat: Red spots on stems": ["Qamadii: tuqaalee diimaa jirma irratti", "ስንዴ፦ ቀይ ነጠብጣቦች በግንድ ላይ"],
   "Long reddish spots on the stem that rub off like powder": ["Tuqaalee dheeraa diimaa jirma irratti, yoo sukkuumaman daakuu fakkaatan", "ሲታሹ እንደ ዱቄት የሚለቁ ረጅም ቀይ ነጠብጣቦች በግንድ ላይ"],
   "Orange powdery spots under leaves and yellow patches above": ["Tuqaalee burtukaana fakkaatan jala baalaa fi tuqaalee keelloo gubbaa", "ከቅጠል በታች ብርቱካናማ ዱቄት የመሰሉ ነጠብጣቦች፣ ከላይ ቢጫ ምልክቶች"],

@@ -1,4 +1,5 @@
 "use client";
+import GoogleSignIn from "@/components/GoogleSignIn";
 import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect } from "react";
 import Link from "next/link";
@@ -270,6 +271,7 @@ export default function RegisterPage() {
           </form>
 
           {/* Footer Link */}
+          <GoogleSignIn />
           <div className="text-center mt-6 text-sm text-gray-600">
             <span>{t.auth.hasAccount} </span>
             <Link

@@ -35,6 +35,15 @@ For direct Resend delivery, leave RESET_MAIL_URL unset and set RESEND_API_KEY as
 
 Configure RESET_MAIL_URL as a trusted HTTPS transactional mail gateway and RESET_MAIL_TOKEN as its private bearer credential. It receives JSON {email, resetUrl} and must deliver the link only to that address. No email is sent without this configuration. Registration does not verify email ownership. Do not enable partner services without their separate approval and configuration.
 
+### Google sign-in on the branded domain
+
+Apply the Google sign-in migration before enabling the feature. In Google Auth Platform, create a Web application client and add `https://gebere360.pro.et` to Authorized JavaScript origins. Add the Vercel address only if you intend to enable Google there. Configure the app audience and its test users or publish the app as appropriate. Set the public client ID as Azure's `GOOGLE_CLIENT_ID` environment variable. The Google Identity Services button verifies ID tokens on the API using a short-lived, single-use browser challenge. This flow does not need a client secret or a redirect URI.
+
+For a new Google user, test sign-in and confirm it creates a farmer account. For an existing Gebere user, sign in by password and choose Connect Google in Profile first. Test that an existing email cannot be linked from a signed-out Google attempt and that a previously used challenge cannot be replayed. The feature stays hidden when no client ID is configured.
+
+For reset email on the branded domain, set `FRONTEND_URL=https://gebere360.pro.et`. Verify a separate sending domain with the email provider. The sender domain can differ from the website domain. Test delivery to a dedicated inbox and open the reset link at the branded URL.
+
+
 ## Crop checks and marketplace demo
 
 The symptom examples use a reference lookup. They do not run computer vision. To enable uploaded photos, store a Gemini API key in an Azure Container Apps secret and bind it to `GEMINI_API_KEY` on the API container. Preserve the secret reference when replacing the container configuration. Keep the key out of Vercel, Git, logs and client code. Verify that sending the chosen test photo to the provider is authorized. Test a JPEG through the web interface and check for an image assessment. A 503 response means the provider is unavailable. A successful symptom lookup does not verify the photo service.
