@@ -1,4 +1,9 @@
 {
+  "Wheat: Red spots on stems": ["Qamadii: tuqaalee diimaa jirma irratti", "ስንዴ፦ ቀይ ነጠብጣቦች በግንድ ላይ"],
+  "Long reddish spots on the stem that rub off like powder": ["Tuqaalee dheeraa diimaa jirma irratti, yoo sukkuumaman daakuu fakkaatan", "ሲታሹ እንደ ዱቄት የሚለቁ ረጅም ቀይ ነጠብጣቦች በግንድ ላይ"],
+  "Orange powdery spots under leaves and yellow patches above": ["Tuqaalee burtukaana fakkaatan jala baalaa fi tuqaalee keelloo gubbaa", "ከቅጠል በታች ብርቱካናማ ዱቄት የመሰሉ ነጠብጣቦች፣ ከላይ ቢጫ ምልክቶች"],
+  "Tiny raised rust-colored spots on the leaves": ["Tuqaalee waagii fakkaatan xixiqqaa fi ol ka’an baala irratti", "ከፍ ያሉ ትንንሽ የዝገት ቀለም ነጠብጣቦች በቅጠል ላይ"],
+  "Brown streaks on leaves that cross like a net": ["Sararoota bunaa’aa baala irratti akka saaphanaa wal qaxxaamuran", "በቅጠል ላይ እንደ መረብ የተሻገሩ ቡናማ መስመሮች"],
   "Delivered kg": ["Kg kenname", "የደረሰ ኪ.ግ"],
   "Sign in to list produce": ["Oomisha gurgurtaaf galchuuf seeni.", "ምርት ለሽያጭ ለማቅረብ ይግቡ።"],
   "Password reset email is not configured.": ["Tajaajilli imeelii jecha iccitii deebisuu hin qophoofne.", "የይለፍ ቃል መመለሻ ኢሜይል አገልግሎት አልተዋቀረም።"],

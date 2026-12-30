@@ -534,13 +534,14 @@ Strict Agronomic & Safety Guidelines:
     const entries = Object.hasOwn(CROP_DISEASE_KNOWLEDGE_BASE, cropKey)
       ? CROP_DISEASE_KNOWLEDGE_BASE[cropKey] : undefined;
     const indicators: Record<string, RegExp[]> = {
-      coffee: [/orange|rust|pustule/, /berry|berries/],
-      wheat: [/stem|brick.red/, /stripe|yellow rust/],
-      teff: [/rust|pustule|uredinia/],
-      barley: [/net.like|blotch|reticulated|criss.cross/],
+      coffee: [/orange|rust|pustule|waagii|burtukaana|ዝገት|ብርቱካ[ናን]/, /berry|berries|firii|ፍሬ/],
+      wheat: [/stem|brick.red|jirma|ግንድ/, /stripe|yellow rust|sarara.*keelloo|ቢጫ.*መስመር|መስመር.*ቢጫ/],
+      teff: [/rust|pustule|uredinia|waagii|dhiita’uu.*bunaa|ቡናማ.*እብጠት|ዝገት/],
+      barley: [/net.like|blotch|reticulated|criss.cross|saaphana|sarara.*wal.*qaxxaamur|መረብ|የተሻገሩ.*መስመሮች/],
       maize: [/necrosis|mottle/],
     };
-    const healthy = /^(healthy|no symptoms|clean glossy dark green leaves, no chlorosis or pustules)[.!]?$/.test(symptoms);
+    const healthy = /^(healthy|no symptoms|clean glossy dark green leaves, no chlorosis or pustules|mallattoon hin jiru|ምልክት የለም)[.!።]?$/.test(symptoms);
+    // A generic spot or color alone cannot establish a reference match.
     const index = indicators[cropKey]?.findIndex?.((pattern) => pattern.test(symptoms)) ?? -1;
     const matchedItem = healthy ? entries?.find(item => item.severity === 'None') : entries?.[index];
     if (!matchedItem) throw new BadRequestError('No clear symptom match. Describe the visible signs or seek a field assessment.');

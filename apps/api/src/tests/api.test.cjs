@@ -28,6 +28,18 @@ describe('Gebere Vision AI - Backend API Integration Suite', () => {
       .expect(403);
   });
 
+  it('finds the coffee rust reference from Afaan Oromoo and Amharic descriptions', async () => {
+    for (const [language, observedSymptoms] of [
+      ['om', 'Tuqaalee burtukaana fakkaatan jala baalaa'],
+      ['am', 'ከቅጠል በታች ብርቱካናማ ነጠብጣቦች'],
+    ]) {
+      const res = await request(app).post('/api/v1/crop-health/diagnose')
+        .send({ crop: 'Coffee', language, observedSymptoms }).expect(200);
+      assert.equal(res.body.data.method, 'symptoms');
+      assert.match(res.body.data.diseaseName, /Coffee Leaf Rust/);
+    }
+  });
+
   describe('2. Land Measurement & Calculation Engine', () => {
     it('calculates rectangular plot area accurately and returns disclaimers', async () => {
       const res = await request(app)
