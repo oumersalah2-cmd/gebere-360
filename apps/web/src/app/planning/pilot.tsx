@@ -3,7 +3,7 @@ import { yieldDifference, yieldWidths } from '@/lib/yield-comparison';
 import styles from './planning.module.css';
 import { useApp } from '@/context/AppContext';
 import { matchesAdvice, recommendedLines, type Plan, type PlanningView } from '@gebere/shared';
-import { Field, type Submit } from './fields';
+import { Field, Lines, readLines, type Submit } from './fields';
 
 export function usePilotText() {
   const { language } = useApp();
@@ -46,7 +46,8 @@ export function Sample({ soil }: { soil: Plan['soil'] }) {
 export function Counter({ plan, submit }: { plan: Plan; submit?: Submit }) {
   const t = usePilotText(),
     r = plan.receipt,
-    match = matchesAdvice(plan);
+    compared = r ? r.lines : plan.lines,
+    match = compared?.length ? matchesAdvice(plan, compared) : null;
   return (
     <>
       {plan.review && (
@@ -58,7 +59,9 @@ export function Counter({ plan, submit }: { plan: Plan; submit?: Submit }) {
               .join(' / ')}
           </p>
           <p>
-            {!plan.lines.length
+            {r && !r.lines?.length
+              ? t('Older receipt without item quantities', 'Nagahee durii hamma hin qabne', 'የምርት መጠን የሌለበት የቆየ ደረሰኝ')
+              : !compared?.length
               ? t('No purchase requested', 'Bittaan hin gaafatamne', 'ግዢ አልተጠየቀም')
               : match
                 ? t('Matches advice', 'Gorsa waliin walsima', 'ከምክሩ ጋር ይዛመዳል')
@@ -73,6 +76,7 @@ export function Counter({ plan, submit }: { plan: Plan; submit?: Submit }) {
       {r && (
         <p>
           {r.cooperative} · #{r.reference} · {r.date} · {r.total.toFixed(2)} ETB
+          {r.lines?.map(line => " · " + line.product + " " + line.kg + " kg")}
         </p>
       )}
       {submit && plan.status === 'approved' && (
@@ -94,7 +98,7 @@ export function Counter({ plan, submit }: { plan: Plan; submit?: Submit }) {
                 status: 'fulfilled',
                 id: plan.id,
                 revision: plan.revision,
-                receipt: { ...Object.fromEntries(f), total: Number(f.get('total')) },
+                receipt: { cooperative: f.get('cooperative'), reference: f.get('reference'), date: f.get('date'), total: Number(f.get('total')), lines: readLines(f) },
               });
           }}
         >
@@ -111,14 +115,12 @@ export function Counter({ plan, submit }: { plan: Plan; submit?: Submit }) {
               title={t('Paid (ETB)', 'Kaffalame (ETB)', 'የተከፈለ (ብር)')}
             />
           </section>
-          <label>
-            <input type="checkbox" required />{' '}
-            {t(
-              'The receipt matches all ordered products and weights.',
-              'Nagaheen oomishaa fi ulfaatina ajajame waliin walsima.',
-              'ደረሰኙ ከታዘዘው ምርትና ክብደት ጋር ይዛመዳል።',
-            )}
-          </label>
+          <p>{t(
+            'Enter the products and amounts the farmer received. Remove undelivered items.',
+            'Oomishaa fi hamma qonnaan bulaan fudhate galchi. Kan hin kennamne haqi.',
+            'ገበሬው የተቀበለውን ምርትና መጠን ያስገቡ። ያልቀረበውን ያስወግዱ።',
+          )}</p>
+          <Lines key={plan.revision} lines={plan.lines} pilot entry="sale" />
           <button>{t('Record cooperative sale', 'Gurgurtaa galmeessi', 'የማህበሩን ሽያጭ መዝግብ')}</button>
         </form>
       )}
@@ -299,6 +301,7 @@ export function Report({ data: d }: { data: NonNullable<PlanningView['pilot']> }
             <div>
               <dt>{t('Receipts', 'Nagaheewwan', 'ደረሰኞች')}</dt>
               <dd>{d.receipts}</dd>
+              <dd>{d.unitemized} {t("without item quantities", "hamma oomishaa hin qaban", "የምርት መጠን የሌላቸው")}</dd>
             </div>
             <div>
               <dt>

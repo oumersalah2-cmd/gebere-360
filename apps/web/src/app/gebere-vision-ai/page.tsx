@@ -1,4 +1,5 @@
 "use client";
+import CropCheckSummary from "@/components/CropCheckSummary";
 import { FieldBanner } from "@/components/FieldBanner";
 import styles from "./vision.module.css";
 import { diagnosisText } from "@/lib/diagnosis-text";
@@ -640,7 +641,7 @@ function DiagnosisPage() {
                 value={selectedSample ? copy(observedSymptoms) : observedSymptoms}
                 onChange={(e) => { clearResult(); setSelectedSample(""); setErrorMessage(null); setObservedSymptoms(e.target.value); }}
                 rows={2} maxLength={1500}
-                placeholder={copy("Describe visible pustules, leaf color changes, spots, or wilting...")}
+                placeholder={tr("What color are the spots? Are leaves turning yellow or wilting?", "Tuqaaleen halluu maalii qabu? Baalli keelloo ta’aa moo coollagaa jira?", "ነጠብጣቦቹ ምን ቀለም ናቸው? ቅጠሎቹ እየቢጫ ሄዱ ወይስ እየጠወለጉ ነው?")}
                 className="w-full bg-[#f7faf7] border border-[#ceded4] rounded-xl p-3 text-xs text-gray-900 focus:outline-none focus:border-[#2D6A4F] resize-none"
               ></textarea>
             </div>
@@ -650,7 +651,7 @@ function DiagnosisPage() {
               <p className="text-sm text-gray-600">{copy("Your photo, crop, location and notes may be sent to Google Gemini. Keep people and personal details out of the photo.")}</p>
               <label className="flex gap-2 rounded-xl border border-[#dbe4da] bg-[#f1f7ef] p-3 text-sm text-gray-800">
                 <input type="checkbox" className="mt-1 accent-[#2D6A4F]" checked={reviewEnabled} onChange={e=>setReviewEnabled(e.target.checked)}/>
-                <span>{copy("For this pilot, allow uncertain photo checks to be sent to an authorized administrator for private review. The private photo is removed after a decision or expiry cleanup, and will not be used for model training without separate permission.")}</span>
+                <span>{tr("Optional. If the check is unclear, let an authorized reviewer see this photo privately. The photo is removed after a decision or expiry cleanup. Training requires separate permission.", "Filannoo. Bu’aan ifa yoo hin taane, nama eeyyama qabuuf suuraa kana dhuunfaatti agarsiisi. Suuraan murtii ykn yeroo isaa booda haqama. Leenjiif eeyyama addaatu barbaachisa.", "አማራጭ። ምርመራው ግልጽ ካልሆነ፣ ፈቃድ ያለው ገምጋሚ ፎቶውን በግል እንዲያይ ይፍቀዱ። ፎቶው ከውሳኔ ወይም ጊዜው ካበቃ በኋላ ይወገዳል። ለስልጠና የተለየ ፈቃድ ያስፈልጋል።")}</span>
               </label>
             </div>}
             {/* Error Message Alert */}
@@ -676,7 +677,7 @@ function DiagnosisPage() {
             ) : <button
               type="button"
               onClick={handleRunDiagnosis}
-              disabled={analyzing || (photoMode ? !isCustomPhoto || !reviewEnabled : !observedSymptoms.trim())}
+              disabled={analyzing || (photoMode ? !isCustomPhoto : !observedSymptoms.trim())}
               className="w-full flex items-center justify-center gap-2 bg-[#2D6A4F] hover:bg-[#1B4332] text-white font-bold py-3.5 rounded-2xl text-sm transition-all shadow-md shadow-[#2D6A4F]/20 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {analyzing ? (
@@ -710,12 +711,6 @@ function DiagnosisPage() {
                   <h3 className="text-xl font-extrabold text-[#1A1A2E] mt-0.5">
                     {localize(diagnosisResult.localizedName || diagnosisResult.diseaseName)}
                   </h3>
-                  <p className="text-xs text-gray-500 italic">
-                    {diagnosisResult.scientificName === "N/A" ? "—" : diagnosisResult.scientificName}
-                    {diagnosisResult.sourceAuthority === "PlantVillage MobileNetV2" && (
-                      <span className="block not-italic">{copy("Maize screening model")} · MobileNetV2</span>
-                    )}
-                  </p>
                 </div>
 
                 <span
@@ -731,12 +726,18 @@ function DiagnosisPage() {
                 </span>
               </div>
 
-              <div role="status" className="rounded-2xl bg-[#F5F0E8] p-4 text-sm">
-                {copy(diagnosisResult.method === "image"
-                  ? "Preliminary AI photo assessment. Confirm with a local agronomist before choosing a treatment."
-                  : "Possible symptom match only. No photograph was analyzed. Confirm with a local agronomist before choosing a treatment.")}
-              </div>
+              <CropCheckSummary result={diagnosisResult} />
 
+              <details className="space-y-4 rounded-xl border border-emerald-100 p-3">
+                <summary className="min-h-9 cursor-pointer text-sm font-semibold">
+                  {tr("Details for a farm adviser", "Odeeffannoo ogeessa qonnaaf", "ለእርሻ ባለሙያ ዝርዝር መረጃ")}
+                </summary>
+                  <p className="text-xs text-gray-500 italic">
+                    {diagnosisResult.scientificName === "N/A" ? "—" : diagnosisResult.scientificName}
+                    {diagnosisResult.sourceAuthority === "PlantVillage MobileNetV2" && (
+                      <span className="block not-italic">{copy("Maize screening model")} · MobileNetV2</span>
+                    )}
+                  </p>
               {/* Quarantine Alert Warning if Critical */}
               {diagnosisResult.quarantineWarning && (
                 <div className="bg-red-50 border border-red-200 rounded-2xl p-3.5 flex items-start gap-3">
@@ -869,6 +870,7 @@ function DiagnosisPage() {
                 </div>
               )}
 
+              </details>
               <a className="inline-flex gap-2 items-center text-sm underline" href="https://t.me/gebere_vision_bot" target="_blank" rel="noreferrer">{copy("Open Telegram bot")} <ChevronRight size={15}/></a>
             </div>
           ) : currentReview ? null : (

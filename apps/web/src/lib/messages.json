@@ -1,4 +1,6 @@
 {
+  "Delivered kg": ["Kg kenname", "የደረሰ ኪ.ግ"],
+  "Sign in to list produce": ["Oomisha gurgurtaaf galchuuf seeni.", "ምርት ለሽያጭ ለማቅረብ ይግቡ።"],
   "Password reset email is not configured.": ["Tajaajilli imeelii jecha iccitii deebisuu hin qophoofne.", "የይለፍ ቃል መመለሻ ኢሜይል አገልግሎት አልተዋቀረም።"],
   "If registered, check your inbox and spam folder. Links expire in 15 minutes.": ["Yoo galmoofte, imeelii fi ergaa hin barbaadamne ilaali. Hidhaan daqiiqaa 15 booda hafa.", "ከተመዘገቡ ኢሜይልዎንና የስፓም አቃፊውን ይመልከቱ። ማገናኛው በ15 ደቂቃ ያበቃል።"],
   "Open the full reset link from your email.": ["Hidhaa guutuu imeelii kee keessaa bani.", "ሙሉ የመመለሻ ማገናኛውን ከኢሜይልዎ ይክፈቱ።"],

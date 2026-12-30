@@ -8,13 +8,13 @@ import { usePathname } from "next/navigation";
 import {
   Sprout,
   Settings,
-  Grid2X2,
   Bell,
   User,
   Menu,
   X,
   CheckCheck,
   Globe,
+  ChevronDown,
 } from "lucide-react";
 import { useApp } from "@/context/AppContext";
 import { useSession } from "@/lib/use-session";
@@ -42,7 +42,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
   const signedIn = useSession();
   const menuRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
-    if (sidebarOpen) document.querySelector<HTMLElement>("#app-navigation [aria-current], #app-navigation nav a")?.focus();
+    if (sidebarOpen) document.querySelector<HTMLElement>("#app-navigation [aria-current], #app-navigation nav summary, #app-navigation nav a")?.focus();
   }, [sidebarOpen]);
   const [showNotifications, setShowNotifications] = useState(false);
   const notifRef = useRef<HTMLDivElement | null>(null);
@@ -90,19 +90,17 @@ export default function AppLayout({ children }: AppLayoutProps) {
     return <main className="auth-shell min-h-screen bg-[#1B4332]">{children}</main>;
   }
 
-  const {navItems,groups} = farmNavigation(language);
+  const categories = farmNavigation(language);
+  const navItems = categories.flatMap(category => category.tools);
   const bottomNavItems = [
     {
-      name: language === "om" ? "Qindaa'ina" : language === "am" ? "ቅንብሮች" : "Settings",
+      name: language === "om" ? "Qindaa’ina" : language === "am" ? "ቅንብሮች" : "Settings",
       href: "/profile",
       icon: Settings,
     },
-    {
-      name: language === "om" ? "Meeshaalee hunda" : language === "am" ? "ሁሉም መሣሪያዎች" : "All tools",
-      href: "/features",
-      icon: Grid2X2,
-    },
   ];
+  const destination = (href: string) =>
+    !signedIn && privatePage(href) ? "/auth/login?next=" + href.slice(1) : href;
 
   return (
     <div className="workspace min-h-screen bg-[#f5f7f1] flex flex-col lg:flex-row font-sans text-[#1A1A2E]">
@@ -133,30 +131,28 @@ export default function AppLayout({ children }: AppLayoutProps) {
             </div>
           </Link>
 
-          {/* Navigation Links */}
-          <nav className="space-y-1">
-            {navItems.map((item) => {
-              const isActive = pathname === item.href;
-              const Icon = item.icon;
-              return (
-                <React.Fragment key={item.href}>
-                {groups[item.href] && <h2 className="nav-group">{groups[item.href]}</h2>}
-                <Link
-                  href={!signedIn && privatePage(item.href) ? "/auth/login?next=" + item.href.slice(1) : item.href}
-                  aria-current={isActive ? "page" : undefined}
-                  onClick={() => setSidebarOpen(false)}
-                  className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                    isActive
-                      ? "bg-[#2D6A4F] text-white shadow-sm font-semibold"
-                      : "text-white/80 hover:bg-white/10 hover:text-white"
-                  }`}
-                >
-                  <div className="flex items-center gap-3.5">
-                    <Icon className={`h-4 w-4 ${isActive ? "text-emerald-200" : "text-emerald-300/80"}`} />
-                    <span>{copy(item.name)}</span>
-                  </div>
-                </Link>
-                </React.Fragment>
+          <nav className="space-y-2" aria-label={copy("Farm tools")}>
+            {categories.map(({ id, name, icon: Icon, href, tools }) => {
+              const active = tools.some(tool => tool.href === pathname);
+              const heading = <><Icon size={19} aria-hidden="true" /> {name}</>;
+              const row = "flex min-h-11 items-center gap-3 rounded-xl px-3 text-sm font-semibold hover:bg-white/10";
+              return tools.length === 1 ? (
+                <Link key={id} href={destination(href)} onClick={() => setSidebarOpen(false)}
+                  className={row} aria-current={active ? "page" : undefined}>{heading}</Link>
+              ) : (
+                <details key={pathname + id} open={active}>
+                  <summary className={row + " cursor-pointer justify-between list-none"}>
+                    <span className="flex items-center gap-3">{heading}</span>
+                    <ChevronDown size={15} aria-hidden="true" />
+                  </summary>
+                  {tools.map(tool => (
+                    <Link key={tool.href} href={destination(tool.href)} onClick={() => setSidebarOpen(false)}
+                      aria-current={pathname === tool.href ? "page" : undefined}
+                      className="ml-7 flex min-h-11 items-center rounded-lg px-3 text-sm text-white/90 hover:bg-white/10 aria-[current=page]:bg-emerald-800 aria-[current=page]:font-bold">
+                      {tool.name}
+                    </Link>
+                  ))}
+                </details>
               );
             })}
           </nav>

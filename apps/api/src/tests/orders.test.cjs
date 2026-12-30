@@ -66,7 +66,7 @@ it('deducts only once, rejects stale actions and notifies the owner', async () =
   const fulfill = {
     ...decide,
     status: 'fulfilled',
-    receipt: {cooperative:'Test cooperative',reference:'TEST-01',total:110,date:'2024-03-10'},
+    receipt: {cooperative:'Test cooperative',reference:'TEST-01',total:110,date:'2024-03-10',lines:plan.lines},
     revision: approved.revision,
   };
   await post({ action: 'stock', stock }).expect(200);

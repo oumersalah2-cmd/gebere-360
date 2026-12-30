@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { useSession } from "@/lib/use-session";
 import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect } from "react";
 import {
@@ -22,6 +24,7 @@ import {
 
 export default function MarketplacePage() {
   const copy = useCopy();
+  const signedIn = useSession();
   const { language } = useApp();
   const t = platformTranslations[language];
   const [listings, setListings] = useState<MarketplaceListing[]>([]);
@@ -194,23 +197,25 @@ export default function MarketplacePage() {
           </p>
         </div>
 
-        <button
+        {signedIn ? <button
           onClick={() => setIsCreating(!isCreating)}
           className="inline-flex items-center gap-2 bg-[#2D6A4F] hover:bg-[#1B4332] text-white font-semibold px-4 py-2.5 rounded-xl text-xs transition-all shadow-sm self-start sm:self-auto"
         >
           <Plus className="h-4 w-4" />
           <span>{isCreating ? t.actions.cancel : t.marketplace.listProduce}</span>
-        </button>
+        </button> : <Link href="/auth/login?next=marketplace" className="inline-flex min-h-11 items-center rounded-xl bg-[#2D6A4F] px-4 font-semibold text-white">
+          {copy("Sign in to list produce")}
+        </Link>}
       </div>
 
       {statusMsg && (
         <div role="status" className="bg-stone-50 border border-stone-200 text-gray-900 text-sm p-3.5 rounded-xl">
-          <span>{statusMsg}</span>
+          <span>{copy(statusMsg)}</span>
         </div>
       )}
 
       {/* Post Listing Form Card */}
-      {isCreating && (
+      {signedIn && isCreating && (
         <div className="bg-white rounded-2xl p-6 sm:p-8 border border-[#E5DFD3] shadow-md space-y-5 animate-fade-in">
           <h2 className="text-base font-bold text-gray-900">
             {copy("List your produce")}

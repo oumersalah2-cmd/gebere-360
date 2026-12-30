@@ -76,8 +76,20 @@ async function decide(input: Decision, recordedBy: string) {
     )
       throw new BadRequestError('Order changed or invalid transition. Refresh the order list.');
     const changes = new Map<string, Stock>();
-    if (input.status === 'fulfilled') {
-      for (const line of plan.lines) {
+    if (input.status === 'fulfilled' && input.receipt) {
+      const receipt = input.receipt;
+      const duplicates = database
+        ? await database.inputPlan.findMany({
+            where: { data: { path: ['receipt', 'reference'], string_contains: receipt.reference, mode: 'insensitive' } },
+            select: { data: true },
+          })
+        : [...plans.values()].map(data => ({ data }));
+      if (duplicates.some(({ data }) => {
+        const recorded = (data as Plan).receipt;
+        return recorded?.cooperative.toLowerCase() === receipt.cooperative.toLowerCase() &&
+          recorded.reference.toLowerCase() === receipt.reference.toLowerCase();
+      })) throw new BadRequestError('This cooperative receipt is already recorded.');
+      for (const line of receipt.lines) {
         const id = districtKey({ ...plan, ...line, stock: 0, priorIntent: 0, priorSales: 0 });
         const row =
           changes.get(id) ??

@@ -36,10 +36,12 @@ export function Lines({
   lines,
   review = false,
   pilot = false,
+  entry = "order",
 }: {
   lines?: Plan['lines'] | NonNullable<Plan['review']>['items'];
   review?: boolean;
   pilot?: boolean;
+  entry?: "order" | "sale";
 }) {
   const copy = useCopy();
   const [keys, setKeys] = useState((lines ?? [null]).map((_, index) => index));
@@ -79,10 +81,10 @@ export function Lines({
                 </>
               ) : (
                 <Field
-                  title={copy("Total kg")}
+                  title={copy(entry === "sale" ? "Delivered kg" : "Total kg")}
                   type="number"
                   name="kg"
-                  value={item && 'kg' in item ? item.kg : undefined}
+                  value={entry === 'order' && item && 'kg' in item ? item.kg : undefined}
                 />
               )}
               {keys.length > 1 && (

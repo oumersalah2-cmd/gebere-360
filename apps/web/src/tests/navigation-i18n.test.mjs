@@ -5,16 +5,19 @@ import { existsSync } from 'node:fs';
 import { farmNavigation } from '../lib/farm-navigation.ts';
 
 describe('Farm navigation', () => {
-  const routes = ['/dashboard', '/farms', '/land-calculator', '/soil', '/planning', '/crops',
-    '/gebere-vision-ai', '/crop-protection', '/finance', '/expenses', '/marketplace', '/profit-calculator'];
-  for (const [language, dashboard] of Object.entries({ en: 'Dashboard', om: 'Daashboordii', am: 'ዳሽቦርድ' })) {
-    it('links each tool once and uses localized labels in ' + language, () => {
-      const { navItems, groups } = farmNavigation(language);
-      assert.deepEqual(navItems.map(item => item.href), routes);
-      assert.equal(navItems[0].name, dashboard);
-      assert.deepEqual(Object.keys(groups), ['/dashboard', '/crops', '/finance']);
-      for (const title of Object.values(groups)) assert.ok(title.trim());
-      for (const { name, href } of navItems) {
+  const routes = ['/dashboard', '/farms', '/soil', '/land-calculator', '/planning',
+    '/gebere-vision-ai', '/crop-protection', '/crops', '/finance', '/expenses',
+    '/profit-calculator', '/marketplace'];
+  for (const language of ['en', 'om', 'am']) {
+    it('groups every route under four farmer choices in ' + language, () => {
+      const categories = farmNavigation(language);
+      assert.deepEqual(categories.map(category => category.id), ['farm', 'health', 'money', 'market']);
+      assert.deepEqual(categories.map(category => category.actionHref),
+        ['/soil', '/gebere-vision-ai', '/profit-calculator', '/marketplace']);
+      const tools = categories.flatMap(category => category.tools);
+      assert.deepEqual(tools.map(item => item.href), routes);
+      assert.equal(new Set(tools.map(tool => tool.href)).size, tools.length);
+      for (const { name, href } of tools) {
         assert.ok(name.trim());
         assert.ok(existsSync(new URL('../app' + href + '/page.tsx', import.meta.url)), href);
       }

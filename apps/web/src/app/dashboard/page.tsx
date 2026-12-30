@@ -1,263 +1,75 @@
 "use client";
-import { useCopy } from "@/lib/use-copy";
+
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import {
-  ArrowUpRight,
-  ClipboardList,
-  FlaskConical,
-  Map,
-  ScanLine,
-  Sprout,
-  Store,
-  Wallet,
-  Wheat,
-  ChartNoAxesCombined,
-  MapPinned,
-} from "lucide-react";
-import { apiClient } from "@/lib/api-client";
-import styles from "./dashboard.module.css";
-import { useDiagnosisSessionScope } from "@/lib/use-session";
+import { ArrowRight, FlaskConical, MapPinned, Sprout } from "lucide-react";
+import type { LandRecord } from "@gebere/shared";
+import FarmActions from "@/components/FarmActions";
 import { useApp } from "@/context/AppContext";
-import { platformTranslations } from "@/lib/i18n";
-
-async function getOverview() {
-  const [farms, finance, plots] = await Promise.all([
-    apiClient.getFarms(true),
-    apiClient.getFinanceSummary(),
-    apiClient.getLandRecords(undefined, true),
-  ]);
-  return { farms, finance, plots };
-}
+import { apiClient } from "@/lib/api-client";
 
 export default function DashboardPage() {
-  const scope = useDiagnosisSessionScope();
-  return (
-    <Overview
-      key={scope}
-      signedIn={scope !== "guest" && scope !== "invalid-session"}
-    />
-  );
-}
-
-function Overview({ signedIn }: { signedIn: boolean }) {
-  const copy = useCopy();
   const { language } = useApp();
-  const t = platformTranslations[language].dashboard;
   const tr = (en: string, om: string, am: string) => ({ en, om, am })[language];
-
   const [attempt, retry] = useState(0);
-  const [overview, setOverview] = useState<Awaited<
-    ReturnType<typeof getOverview>
-  > | null>();
+  const [plots, setPlots] = useState<LandRecord[] | null>();
+
   useEffect(() => {
-    if (!signedIn) return;
     let active = true;
-    getOverview().then(
-      (data) => {
-        if (active) setOverview(data);
-      },
-      () => {
-        if (active) setOverview(null);
-      },
+    apiClient.getLandRecords(undefined, true).then(
+      data => { if (active) setPlots(data); },
+      () => { if (active) setPlots(null); },
     );
-    return () => {
-      active = false;
-    };
-  }, [attempt, signedIn]);
+    return () => { active = false; };
+  }, [attempt]);
 
-  const amount = (value: number) =>
-    value.toLocaleString("en-ET", { maximumFractionDigits: 2 });
-  const metrics =
-    overview &&
-    ([
-      [
-        MapPinned,
-        t.registeredLand,
-        overview.farms
-          .reduce((total, farm) => total + farm.totalHectares, 0)
-          .toFixed(2),
-        "ha",
-        overview.plots.length + " " + t.measuredPlots,
-      ],
-      [
-        Wallet,
-        tr("Expenses", "Baasii", "ወጪ"),
-        amount(overview.finance.totalCost),
-        "ETB",
-        "/expenses",
-      ],
-      [
-        Wheat,
-        tr("Revenue", "Galii", "ገቢ"),
-        amount(overview.finance.totalRevenue),
-        "ETB",
-        "/finance",
-      ],
-      [
-        ChartNoAxesCombined,
-        tr("Estimated profit", "Bu’aa tilmaamame", "የተገመተ ትርፍ"),
-        amount(overview.finance.estimatedProfit),
-        "ETB",
-        "/finance",
-      ],
-    ] as const);
-  const totalArea =
-    overview?.plots.reduce((sum, p) => sum + p.areaHectares, 0) ?? 0;
-  const actions = [
-    [FlaskConical, tr("Soil guide", "Gorsa biyyee", "የአፈር መመሪያ"), "/soil"],
-    [
-      ClipboardList,
-      tr("Seasonal planning", "Karoora waqtii", "ወቅታዊ ዕቅድ"),
-      "/planning",
-    ],
-    [ScanLine, "Gebere Vision AI", "/gebere-vision-ai"],
-    [Map, tr("Measure land", "Lafa safari", "መሬት ይለኩ"), "/land-calculator"],
-    [Sprout, tr("Explore crops", "Midhaan ilaali", "ሰብሎችን ይመልከቱ"), "/crops"],
-    [Store, tr("Marketplace", "Gabaa", "ገበያ"), "/marketplace"],
-  ] as const;
-
+  const addPlot = tr("Measure a plot", "Maasii safari", "ማሳ ይለኩ");
+  const button = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2 font-semibold";
   return (
-    <div className={styles.root}>
-      <div className={styles.hero}>
-        <small>
-          <Sprout size={18} /> Gebere 360
-        </small>
-        <h1 className="text-white">
-          {tr("Farm overview", "Haala maasii", "የእርሻ አጠቃላይ እይታ")}
-        </h1>
-        <p>
-          {tr(
-            "Check your plots, plan inputs and track farm income.",
-            "Maasii kee ilaali, galtee karoorfadhu, galii qonnaa hordofi.",
-            "ማሳዎችዎን ይመልከቱ፣ ግብዓት ያቅዱ፣ የእርሻ ገቢን ይከታተሉ።",
-          )}
-        </p>
-        <Link href={signedIn ? "/farms" : "/auth/login"}>
-          {signedIn
-            ? t.goToFarm
-            : tr(
-                "Sign in to see your records",
-                "Galmee kee ilaaluuf seeni",
-                "መረጃዎን ለማየት ይግቡ",
-              )}{" "}
-          <ArrowUpRight size={17} />
-        </Link>
-      </div>
-      {signedIn &&
-        (metrics ? (
-          <section className={styles.metrics}>
-            {metrics.map(([Icon, label, value, unit, detail]) => (
-              <Link key={label} href={unit === "ha" ? "/farms" : detail}>
-                <div>
-                  <Icon size={18} />
-                  {copy(label)}
-                </div>
-                <strong>
-                  {value} <small>{unit}</small>
-                </strong>
-                {unit === "ha" && <p>{detail}</p>}
-              </Link>
-            ))}
-          </section>
-        ) : overview === null ? (
-          <div
-            role="alert"
-            className="rounded-xl border border-amber-200 bg-amber-50 p-5"
-          >
-            {tr(
-              "Farm records are unavailable. Check your connection or sign in again.",
-              "Galmeen maasii hin argamne. Intarneetii ilaali ykn irra deebi’ii seeni.",
-              "የእርሻ መረጃ አልተገኘም። ግንኙነትዎን ያረጋግጡ ወይም እንደገና ይግቡ።",
-            )}
-            <button
-              className="mx-3 font-semibold underline"
-              onClick={() => {
-                setOverview(undefined);
-                retry((n) => n + 1);
-              }}
-            >
-              {tr("Retry", "Irra deebi’i", "እንደገና ይሞክሩ")}
+    <div className="mx-auto max-w-6xl space-y-5">
+      <header className="rounded-3xl bg-[#164635] p-5 text-white sm:p-8">
+        <h1 className="flex items-center gap-3 font-bold text-white"><Sprout aria-hidden="true" />{tr("My Farm", "Maasii koo", "ማሳዬ")}</h1>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Link className={button + " bg-[#e4f1dc] text-[#164635]"} href="/planning#soil-tests">
+            <FlaskConical size={18} aria-hidden="true" />{tr("Soil tests and input plans", "Qorannoo biyyee fi karoora galtee", "የአፈር ምርመራና የግብዓት ዕቅድ")}
+          </Link>
+          <Link className={button + " border border-white/40 text-white"} href="/farms">
+            {tr("My farms and plots", "Maasiiwwan koo", "እርሻዎቼና ማሳዎቼ")} <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
+      </header>
+      <FarmActions />
+      <section className="rounded-2xl border border-[#dce6d9] bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 font-bold text-[#164635]">
+            <MapPinned size={20} aria-hidden="true" />{tr("Saved plots", "Maasii galmaa’an", "የተቀመጡ ማሳዎች")}
+          </h2>
+          <Link href="/land-calculator" className={button + " bg-[#eef5e8] text-[#164635]"}>{addPlot}</Link>
+        </div>
+        {plots === undefined ? (
+          <p role="status" className="my-3">{tr("Loading plots…", "Maasii fe’aa jira…", "ማሳዎች በመጫን ላይ…")}</p>
+        ) : plots === null ? (
+          <p role="alert" className="my-3">
+            {tr("Could not load plots.", "Maasiiwwan fe’uu hin dandeenye.", "ማሳዎችን መጫን አልተቻለም።")}{" "}
+            <button className="font-semibold underline" onClick={() => { setPlots(undefined); retry(n => n + 1); }}>
+              {tr("Try again", "Irra deebi’i", "እንደገና ይሞክሩ")}
             </button>
-            <Link className="underline" href="/auth/login">
-              {tr("Sign in", "Seeni", "ይግቡ")}
-            </Link>
-          </div>
-        ) : (
-          <p role="status">
-            {tr(
-              "Loading farm records…",
-              "Galmeen maasii fe’amaa jira…",
-              "የእርሻ መረጃ በመጫን ላይ…",
-            )}
           </p>
-        ))}
-      <div className={styles.panels}>
-        <section>
-          <h2>{tr("Farm tools", "Meeshaalee qonnaa", "የእርሻ መሣሪያዎች")}</h2>
-          <div className={styles.tools}>
-            {actions.map(([Icon, label, href]) => (
-              <Link key={href} href={href}>
-                <Icon size={40} />
-                {label}
-                <ArrowUpRight size={16} />
-              </Link>
+        ) : plots.length ? (
+          <ul className="mt-2 divide-y divide-[#dce6d9]">
+            {plots.slice(0, 5).map(plot => (
+              <li key={plot.id}>
+                <Link href={"/soil?plot=" + encodeURIComponent(plot.id)} className="flex min-h-12 flex-wrap items-center justify-between gap-3 py-2 font-semibold text-[#164635] hover:underline">
+                  <span className="break-all">{plot.plotName}</span>
+                  <span>{Number(plot.areaHectares.toFixed(4))} ha <ArrowRight className="ml-1 inline" size={16} aria-hidden="true" /></span>
+                </Link>
+              </li>
             ))}
-          </div>
-        </section>
-        {overview && (
-          <section className={styles.plots}>
-            <h2>{tr("Measured plots", "Maasii safaraman", "የተለኩ ማሳዎች")}</h2>
-            {overview.plots.length > 0 ? (
-              <>
-                <p>
-                  {tr(
-                    "Select a plot to open its soil guide.",
-                    "Gorsa biyyee banuuf maasii filadhu.",
-                    "የአፈር መመሪያውን ለማየት ማሳ ይምረጡ።",
-                  )}
-                </p>
-                {overview.plots.map((plot) => (
-                  <Link
-                    href={"/soil?plot=" + encodeURIComponent(plot.id)}
-                    key={plot.id}
-                  >
-                    <span>{plot.plotName}</span>
-                    <b>{Number(plot.areaHectares.toFixed(4))} ha</b>
-                    <i aria-hidden="true">
-                      <u
-                        style={{
-                          width:
-                            (totalArea
-                              ? (plot.areaHectares / totalArea) * 100
-                              : 0) + "%",
-                        }}
-                      />
-                    </i>
-                  </Link>
-                ))}
-                <div>
-                  {tr(
-                    "Total measured area",
-                    "Bal’ina safarame waliigalaa",
-                    "ጠቅላላ የተለካ ስፋት",
-                  )}{" "}
-                  <b>{Number(totalArea.toFixed(4))} ha</b>
-                </div>
-              </>
-            ) : (
-              <Link href="/land-calculator">
-                {tr(
-                  "Measure your first plot",
-                  "Maasii jalqabaa safari",
-                  "የመጀመሪያ ማሳዎን ይለኩ",
-                )}{" "}
-                <ArrowUpRight size={18} />
-              </Link>
-            )}
-          </section>
+          </ul>
+        ) : (
+          <p className="my-3">{tr("Measure your first plot to see it here.", "Asitti ilaaluuf maasii jalqabaa safari.", "የመጀመሪያውን ማሳ እዚህ ለማየት ይለኩ።")}</p>
         )}
-      </div>
+      </section>
     </div>
   );
 }

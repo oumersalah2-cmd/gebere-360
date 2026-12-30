@@ -86,13 +86,14 @@ export const receiptSchema = z.object({
   reference: label,
   total: amount,
   date: pastDate,
+  lines: z.array(line).min(1).max(10),
 });
 export type Plan = z.infer<typeof planSchema> & {
   id: string;
   revision: string;
   area: number;
   harvest?: z.infer<typeof harvestSchema>;
-  receipt?: z.infer<typeof receiptSchema> & { recordedBy: string };
+  receipt?: Omit<z.infer<typeof receiptSchema>, 'lines'> & { recordedBy: string; lines?: Plan['lines'] };
   reviewedBy?: string;
   status?: 'approved' | 'rejected' | 'fulfilled';
   review?: z.infer<typeof reviewSchema>;
@@ -209,7 +210,7 @@ export function recommendedLines(plan: Plan) {
 }
 
 // Compare totals by product and category, regardless of ordering or split lines.
-export function matchesAdvice(plan: Plan) {
+export function matchesAdvice(plan: Plan, supplied = plan.lines) {
   const advice = recommendedLines(plan);
   if (!advice) return null;
   const totals = (lines: Plan['lines']) => {
@@ -220,7 +221,7 @@ export function matchesAdvice(plan: Plan) {
     }
     return sums;
   };
-  const ordered = totals(plan.lines),
+  const ordered = totals(supplied),
     expected = totals(advice);
   return (
     ordered.size === expected.size &&
@@ -234,6 +235,7 @@ export function pilotReport(plans: Plan[]) {
   let limeRecommended = 0,
     limeMatched = 0;
   let receipts = 0,
+    unitemized = 0,
     compared = 0,
     matched = 0;
   for (const plan of plans) {
@@ -241,13 +243,15 @@ export function pilotReport(plans: Plan[]) {
     if (soil) tests.set(JSON.stringify([plan.plotId, soil.source, soil.date, soil.sampleId]), soil);
     if (plan.receipt) {
       receipts++;
-      const match = matchesAdvice(plan);
-      if (plan.review?.items.some((i) => i.kind === 'Lime')) {
+      const sold = plan.receipt.lines;
+      if (!sold?.length) unitemized++;
+      const match = sold?.length ? matchesAdvice(plan, sold) : null;
+      if (sold?.length && plan.review?.items.some((i) => i.kind === 'Lime')) {
         limeRecommended++;
         if (
           matchesAdvice({
             ...plan,
-            lines: plan.lines.filter((i) => i.kind === 'Lime'),
+            lines: sold.filter((i) => i.kind === 'Lime'),
             review: { ...plan.review, items: plan.review.items.filter((i) => i.kind === 'Lime') },
           })
         )
@@ -276,6 +280,7 @@ export function pilotReport(plans: Plan[]) {
     affordable: samples.filter((s) => s.affordable === 'yes').length,
     responses: samples.filter((s) => s.affordable === 'yes' || s.affordable === 'no').length,
     receipts,
+    unitemized,
     limeRecommended,
     limeMatched,
     compared,

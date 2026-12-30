@@ -1,70 +1,46 @@
-import { FlaskConical, Calculator, Home, LayoutDashboard, Wallet, ShoppingBag, ScanLine, ShieldCheck, ChartNoAxesCombined, ClipboardList, TrendingUp, Sprout } from "lucide-react";
+import { Calculator, Camera, ClipboardList, FlaskConical, LayoutDashboard, Map, ShieldCheck, ShoppingBag, Sprout, Wallet, Wheat } from "lucide-react";
 import type { Language } from "./i18n";
 
 export function farmNavigation(language: Language) {
-  const navItems = [
+  const tr = (en: string, om: string, am: string) => ({ en, om, am })[language];
+  return [
     {
-      name: language === "om" ? "Daashboordii" : language === "am" ? "ዳሽቦርድ" : "Dashboard",
-      href: "/dashboard",
-      icon: LayoutDashboard,
+      id: "farm", name: tr("My Farm", "Maasii koo", "ማሳዬ"), icon: Sprout,
+      href: "/dashboard", action: tr("Check my soil", "Biyyee koo ilaali", "አፈሬን ልመርምር"), actionHref: "/soil",
+      description: tr("Check soil, measure plots and plan what to buy.", "Biyyee ilaali, maasii safari, waan bittu karoorfadhu.", "አፈር ይመርምሩ፣ ማሳ ይለኩ፣ የሚገዙትን ያቅዱ።"),
+      tools: [
+        { href: "/dashboard", name: tr("Farm overview", "Haala maasii", "የእርሻ አጠቃላይ እይታ"), icon: LayoutDashboard },
+        { href: "/farms", name: tr("My farms and plots", "Maasiiwwan koo", "እርሻዎቼና ማሳዎቼ"), icon: Sprout },
+        { href: "/soil", name: tr("Soil guide", "Gorsa biyyee", "የአፈር መመሪያ"), icon: FlaskConical },
+        { href: "/land-calculator", name: tr("Measure land", "Lafa safari", "መሬት ይለኩ"), icon: Map },
+        { href: "/planning", name: tr("Soil tests and input plans", "Qorannoo biyyee fi karoora galtee", "የአፈር ምርመራና የግብዓት ዕቅድ"), icon: ClipboardList },
+      ],
     },
     {
-      name: language === "om" ? "Maasii Koo" : language === "am" ? "ማሳዬ" : "My Farm",
-      href: "/farms",
-      icon: Home,
+      id: "health", name: tr("Crop Health", "Fayyaa midhaanii", "የሰብል ጤና"), icon: Camera,
+      href: "/gebere-vision-ai", action: tr("Check my crop", "Midhaan koo ilaali", "ሰብሌን ልመርምር"), actionHref: "/gebere-vision-ai",
+      description: tr("Check a leaf photo and learn what to do next.", "Suuraa baalaa ilaali, itti aansuun maal akka gootu beeki.", "የቅጠል ፎቶ ይመርምሩና ቀጥሎ ምን ማድረግ እንዳለብዎ ይወቁ።"),
+      tools: [
+        { href: "/gebere-vision-ai", name: tr("Check a crop photo", "Suuraa midhaanii ilaali", "የሰብል ፎቶ ይመርምሩ"), icon: Camera },
+        { href: "/crop-protection", name: tr("Crop protection", "Eegumsa midhaanii", "የሰብል ጥበቃ"), icon: ShieldCheck },
+        { href: "/crops", name: tr("Crop guide", "Gorsa midhaanii", "የሰብል መመሪያ"), icon: Wheat },
+      ],
     },
     {
-      name: language === "om" ? "Shakallii Lafaa" : language === "am" ? "የመሬት ስሌት" : "Land Calculator",
-      href: "/land-calculator",
-      icon: Calculator,
+      id: "money", name: tr("My Money", "Maallaqa koo", "ገንዘቤ"), icon: Wallet,
+      href: "/finance", action: tr("Calculate my profit", "Bu’aa koo shallagi", "ትርፌን ላስላ"), actionHref: "/profit-calculator",
+      description: tr("Work out profit and keep track of farm costs.", "Bu’aa shallagi, baasii qonnaa hordofi.", "ትርፍ ያስሉ፣ የእርሻ ወጪዎችን ይከታተሉ።"),
+      tools: [
+        { href: "/finance", name: tr("Income and costs", "Galii fi baasii", "ገቢና ወጪ"), icon: Wallet },
+        { href: "/expenses", name: tr("Expenses", "Baasii", "ወጪዎች"), icon: Wallet },
+        { href: "/profit-calculator", name: tr("Profit calculator", "Herrega bu’aa", "የትርፍ ስሌት"), icon: Calculator },
+      ],
     },
     {
-      name: language === "om" ? "Gorsa biyyee" : language === "am" ? "የአፈር ምክር" : "Soil guide",
-      href: "/soil",
-      icon: FlaskConical,
+      id: "market", name: tr("Market", "Gabaa", "ገበያ"), icon: ShoppingBag,
+      href: "/marketplace", action: tr("Buy or sell", "Biti ykn gurguri", "ይግዙ ወይም ይሽጡ"), actionHref: "/marketplace",
+      description: tr("Find produce or list your harvest for buyers.", "Oomisha barbaadi ykn oomisha kee gurgurtaaf galchi.", "ምርት ይፈልጉ ወይም ምርትዎን ለሽያጭ ያቅርቡ።"),
+      tools: [{ href: "/marketplace", name: tr("Marketplace", "Gabaa", "ገበያ"), icon: ShoppingBag }],
     },
-    {
-      name: language === "om" ? "Karoora Galtee" : language === "am" ? "የግብዓት ዕቅድ" : "Input Planning",
-      href: "/planning",
-      icon: ClipboardList,
-    },
-    {
-      name: language === "om" ? "Oomishaalee" : language === "am" ? "ሰብሎች" : "Crops",
-      href: "/crops",
-      icon: Sprout,
-    },
-    {
-      name: "Gebere Vision AI",
-      href: "/gebere-vision-ai",
-      icon: ScanLine,
-    },
-    {
-      name: language === "om" ? "Eegumsa Oomishaa" : language === "am" ? "የሰብል ጥበቃ" : "Crop Protection",
-      href: "/crop-protection",
-      icon: ShieldCheck,
-    },
-    {
-      name: language === "om" ? "Fayinaansii" : language === "am" ? "ፋይናንስ" : "Finances",
-      href: "/finance",
-      icon: ChartNoAxesCombined,
-    },
-    {
-      name: language === "om" ? "Baasiiwwan" : language === "am" ? "ወጪዎች" : "Expenses",
-      href: "/expenses",
-      icon: Wallet,
-    },
-    {
-      name: language === "om" ? "Gabaa" : language === "am" ? "ገበያ" : "Marketplace",
-      href: "/marketplace",
-      icon: ShoppingBag,
-    },
-    {name: language === "om" ? "Herrega bu’aa" : language === "am" ? "የትርፍ ስሌት" : "Profit calculator", href: "/profit-calculator", icon: TrendingUp},
   ];
-
-  const groups: Record<string, string> = {
-    "/dashboard": {en:"Farm",om:"Maasii",am:"እርሻ"}[language],
-    "/crops": {en:"Crop care",om:"Kunuunsa midhaanii",am:"የሰብል እንክብካቤ"}[language],
-    "/finance": {en:"Business",om:"Daldala",am:"ንግድ"}[language],
-  };
-  return {navItems, groups};
 }

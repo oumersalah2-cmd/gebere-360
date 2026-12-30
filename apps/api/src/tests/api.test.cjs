@@ -20,6 +20,14 @@ describe('Gebere Vision AI - Backend API Integration Suite', () => {
     });
   });
 
+  it('serves the branded web origin and rejects other origins', async () => {
+    const origin = 'https://gebere360.pro.et';
+    await request(app).get('/api/v1/auth/status').set('Origin', origin)
+      .expect('Access-Control-Allow-Origin', origin).expect(200);
+    await request(app).get('/api/v1/auth/status').set('Origin', 'https://other.example')
+      .expect(403);
+  });
+
   describe('2. Land Measurement & Calculation Engine', () => {
     it('calculates rectangular plot area accurately and returns disclaimers', async () => {
       const res = await request(app)

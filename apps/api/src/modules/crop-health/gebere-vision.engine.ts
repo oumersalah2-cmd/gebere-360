@@ -460,7 +460,7 @@ Reserve English disease names for diseaseName only. Do not include English
 translations, headings, aliases, or parenthetical glosses in localized text.
 Put Latin organism names only in scientificName. In localized advice refer to
 the condition in the selected language, including any alternative diagnoses.
-Keep each list to one or two short items. Report only visible signs and never invent a confidence score. Set reviewRequired to true and status to inconclusive if the photo does not support a clear assessment.
+Use everyday words familiar to farmers. Describe colors, shapes and changes visible on the plant. Avoid microscopic terms such as urediniospore clusters or sub-stomatal cavities, and explain each practical action in a short sentence. Keep each list to one or two short items. Report only visible signs and never invent a confidence score. Set reviewRequired to true and status to inconclusive if the photo does not support a clear assessment.
 
 Strict Agronomic & Safety Guidelines:
 1. Ground advice strictly in Ethiopian agricultural practices (e.g., EIAR recommended certified resistant varieties like 74110/74112 for coffee, Kingbird/Utuba for wheat, DZ-01-354 for teff).

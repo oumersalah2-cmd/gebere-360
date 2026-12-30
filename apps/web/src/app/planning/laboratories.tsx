@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FlaskConical } from 'lucide-react';
 import {
   price,
@@ -24,6 +24,18 @@ export function Laboratories({
   plots: LandRecord[];
   admin: boolean;
 }) {
+  const panel = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const showSoilTests = () => {
+      if (window.location.hash === '#soil-tests' && panel.current) {
+        panel.current.open = true;
+        panel.current.scrollIntoView({ block: 'start' });
+      }
+    };
+    showSoilTests();
+    window.addEventListener('hashchange', showSoilTests);
+    return () => window.removeEventListener('hashchange', showSoilTests);
+  }, []);
   const t = usePilotText();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState('');
@@ -133,6 +145,7 @@ export function Laboratories({
   );
   return (
     <details
+      ref={panel}
       id="soil-tests"
       className="my-5 rounded-2xl border border-emerald-200 bg-emerald-50 p-4"
     >

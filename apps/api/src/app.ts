@@ -4,7 +4,7 @@ import cors from 'cors';
 import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import { config } from './config';
-import { errorHandler, NotFoundError } from './middleware/errorHandler';
+import { errorHandler, ForbiddenError, NotFoundError } from './middleware/errorHandler';
 
 // Route modules
 import { healthRouter } from './modules/health/health.router';
@@ -35,6 +35,8 @@ export function createApp(): Express {
   // CORS Configuration
   const allowedOrigins = [
     config.frontendUrl,
+    "https://gebere360.pro.et",
+    "https://gebere-360.vercel.app",
     ...config.corsOrigins,
     ...(config.isProduction
       ? []
@@ -64,7 +66,7 @@ export function createApp(): Express {
         if (!origin || allowedOrigins.includes(origin) || isDevLocalOrLanOrigin(origin)) {
           callback(null, true);
         } else {
-          callback(new Error(`Origin ${origin} not permitted by CORS`));
+          callback(new ForbiddenError("This website is not allowed to use the Gebere API."));
         }
       },
       credentials: true,

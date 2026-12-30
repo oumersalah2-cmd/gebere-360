@@ -153,7 +153,7 @@ it('links a lab sample to advice, one counter sale and a comparable harvest', as
   );
   const sale = { ...approve, status: 'fulfilled', revision: approved.revision };
   await post(sale, 'admin').expect(400);
-  sale.receipt = { cooperative: 'Test', reference: 'R1', total: 1400, date: '2024-03-01' };
+  sale.receipt = { cooperative: 'Test', reference: 'R1', total: 1400, date: '2024-03-01', lines: [{ ...lines[0], kg: 30 }] };
   await post(sale, 'admin').expect(400);
   await post(
     { action: 'stock', stock: { ...base, ...item, stock: 80, priorIntent: 0, priorSales: 0 } },
@@ -161,8 +161,8 @@ it('links a lab sample to advice, one counter sale and a comparable harvest', as
   ).expect(200);
   const result = (await post(sale, 'admin').expect(200)).body.data;
   await post(sale, 'admin').expect(400);
-  assert.equal(result.demand.find((d) => d.product === item.product).stock, 45);
-  assert.equal(result.pilot.matched, 1);
+  assert.equal(result.demand.find((d) => d.product === item.product).stock, 50);
+  assert.equal(result.pilot.matched, 0);
   assert.equal(result.pilot.meanCost, 90);
   assert.equal(result.pilot.affordable, 1);
   const harvest = {
@@ -201,7 +201,7 @@ it('distinguishes missing lime, split bags and unreviewed sales', () => {
   const lime = { kind: 'Lime', product: 'Test lime' };
   const plan = {
     area: 2,
-    receipt: {},
+    receipt: { lines: [{ ...lime, kg: 10 }] },
     lines: [
       { ...lime, kg: 3 },
       { ...lime, kg: 7 },
@@ -209,10 +209,11 @@ it('distinguishes missing lime, split bags and unreviewed sales', () => {
     review: { items: [{ ...lime, rate: 5 }] },
   };
   assert.equal(matchesAdvice(plan), true);
-  const wrong = { ...plan, lines: [{ ...lime, kind: 'Fertilizer', kg: 10 }] };
-  assert.equal(matchesAdvice(wrong), false);
-  const report = pilotReport([plan, wrong, { ...plan, review: undefined }]);
-  assert.equal(report.receipts, 3);
+  const wrong = { ...plan, receipt: { lines: [{ ...lime, kind: 'Fertilizer', kg: 10 }] } };
+  assert.equal(matchesAdvice(wrong, wrong.receipt.lines), false);
+  const report = pilotReport([plan, wrong, { ...plan, review: undefined }, { ...plan, receipt: {} }]);
+  assert.equal(report.receipts, 4);
+  assert.equal(report.unitemized, 1);
   assert.equal(report.compared, 2);
   assert.equal(report.limeRecommended, 2);
   assert.equal(report.limeMatched, 1);

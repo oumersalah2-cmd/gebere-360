@@ -5,5 +5,5 @@ export function privatePage(path: string) {
 }
 
 export function afterLogin(next: string | null) {
-  return next && pages.includes(next) ? "/" + next : "/farms";
+  return next && (pages.includes(next) || next === "marketplace") ? "/" + next : "/farms";
 }
