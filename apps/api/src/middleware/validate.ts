@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
-import { ZodTypeAny, AnyZodObject, ZodError } from 'zod';
+import { ZodTypeAny, AnyZodObject } from 'zod';
 
 export function validateBody(schema: ZodTypeAny) {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -7,11 +7,7 @@ export function validateBody(schema: ZodTypeAny) {
       req.body = await schema.parseAsync(req.body);
       next();
     } catch (error) {
-      if (error instanceof ZodError) {
-        next(error);
-      } else {
-        next(error);
-      }
+      next(error);
     }
   };
 }

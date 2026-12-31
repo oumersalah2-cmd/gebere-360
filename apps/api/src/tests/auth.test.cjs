@@ -211,3 +211,18 @@ describe('Gebere Vision AI / Oomisha360 - Authentication & Security Test Suite',
     });
   });
 });
+
+it('rejects incomplete shared form data without a server failure', async () => {
+  const res = await request(app).post('/api/v1/farms')
+    .set('Authorization', 'Bearer demo-user-form-check')
+    .send({ name: 'QA' }).expect(400);
+  assert.equal(res.body.error.code, 'VALIDATION_ERROR');
+  assert.ok(res.body.error.details.some(issue => issue.path === 'region'));
+});
+
+it('never echoes a partial password when the upload is interrupted', async () => {
+  const res = await request(app).post('/api/v1/auth/register')
+    .type('json').send('{"password":"partial-secret').expect(400);
+  assert.equal(res.body.error.code, 'BAD_REQUEST');
+  assert.doesNotMatch(res.text, /partial-secret|stack/);
+});

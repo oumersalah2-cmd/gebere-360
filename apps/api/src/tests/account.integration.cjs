@@ -25,6 +25,11 @@ test('PostgreSQL accounts: web and native sessions, staff access, logout and rec
     return { ok: true };
   });
   try {
+    for (const route of ['register', 'login', 'forgot-password']) {
+      const invalid = await post(route).send({ fullName: 'QA' }).expect(400);
+      assert.equal(invalid.body.error.code, 'VALIDATION_ERROR');
+      assert.ok(invalid.body.error.details.some(issue => issue.path === 'email'));
+    }
     const created = await post('register')
       .send({ email, password, fullName: 'Test account', role: 'agronomist' })
       .expect(200);

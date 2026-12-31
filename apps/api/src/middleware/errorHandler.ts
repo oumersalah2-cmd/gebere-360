@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
+import { SharedValidationError } from '@gebere/shared';
 import { config } from '../config';
 
 export class AppError extends Error {
@@ -47,8 +48,19 @@ export function errorHandler(
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   next: NextFunction
 ): void {
-  // Handle Zod validation errors
-  if (err instanceof ZodError) {
+  // Body parser errors may contain the raw request, including passwords or photos.
+  if ('type' in err && (err.type === 'entity.parse.failed' || err.type === 'entity.too.large')) {
+    const large = err.type === 'entity.too.large';
+    res.status(large ? 413 : 400).json({
+      success: false,
+      error: large
+        ? { code: 'PAYLOAD_TOO_LARGE', message: 'This upload is too large.' }
+        : { code: 'BAD_REQUEST', message: 'The request could not be read.' },
+    });
+    return;
+  }
+
+  if (err instanceof ZodError || err instanceof SharedValidationError) {
     const formattedErrors = err.errors.map((e) => ({
       path: e.path.join('.'),
       message: e.message,
