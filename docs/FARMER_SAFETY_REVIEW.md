@@ -67,6 +67,12 @@ After the owner connected Google, both sign-ins on [gebere360.pro.et](https://ge
 
 These checks covered one existing linked account. They do not establish first-time Google registration, real Google password recovery or automated email delivery.
 
+### Brevo preparation on 31 December 2026
+
+- Before activation, the live recovery page offered Google and indicated that email was unavailable. A malformed address returned a validation error (400). A properly formatted test address returned mail unavailable (503). No email was sent.
+- In an isolated database with simulated Brevo responses, a rejected message left no usable reset link. An accepted message contained a 15-minute link for the configured site. It worked once, revoked the prior session and allowed sign-in with the new password only. Unknown addresses received the same public reply without triggering a send.
+- Live delivery still requires a verified sender, a private Azure secret and the [controlled inbox test](DEPLOYMENT_READINESS_GUIDE.md#enable-reset-email-on-gebere360proet).
+
 ### Browser and workflow checks
 
 - Local Chrome at 360 CSS pixels blocked guests on all seven private routes. A new farmer registered in Afaan Oromoo, retained the selected language and could not enter the private photo queue. A simulated connection failure kept the page private. Retrying restored access.

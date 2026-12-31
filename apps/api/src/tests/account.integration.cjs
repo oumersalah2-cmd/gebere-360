@@ -198,3 +198,75 @@ test('Google recovery is distinct from login, checks ownership and revokes prior
     await prisma.$disconnect();
   }
 });
+
+test('Brevo recovery protects account privacy, clears rejected links and revokes old sessions', async t => {
+  const email = randomUUID() + '@example.invalid';
+  const password = randomUUID();
+  const settings = {
+    RESET_MAIL_URL: '', RESET_MAIL_TOKEN: '', RESEND_API_KEY: '',
+    BREVO_API_KEY: 'brevo-test-only', RESET_MAIL_FROM: 'support@example.invalid',
+  };
+  const previous = Object.keys(settings).map(key => [key, process.env[key]]);
+  const messages = [];
+  t.mock.method(global, 'fetch', async (url, options) => {
+    messages.push({ url, data: JSON.parse(options.body) });
+    return messages.length === 1 ? { ok: false, status: 403 } : { ok: true, status: 201 };
+  });
+  const requestLink = address => post('forgot-password').send({ email: address }).expect(200);
+  const tokenFrom = message => {
+    const url = new URL(message.data.textContent.split('\n\n')[1]);
+    assert.equal(url.origin + url.pathname, process.env.FRONTEND_URL + '/auth/reset');
+    assert.equal(url.search, '');
+    assert.ok(/^#[a-f0-9]{64}$/.test(url.hash));
+    return url.hash.slice(1);
+  };
+  try {
+    Object.assign(process.env, settings);
+    const status = await request(app).get('/api/v1/auth/status').expect(200);
+    assert.equal(status.body.data.recoveryConfigured, true);
+    const created = await post('register').send({ email, password, fullName: 'Test farmer' }).expect(200);
+    const session = created.body.data.accessToken;
+    const userId = (await me(session).expect(200)).body.data.id;
+    const readReset = () => prisma.credential.findUniqueOrThrow({
+      where: { userId }, select: { resetHash: true, resetExpires: true },
+    });
+    const unknown = await requestLink(randomUUID() + '@example.invalid');
+    assert.equal(messages.length, 0);
+    const rejected = await requestLink(email);
+    assert.deepEqual(rejected.body, unknown.body);
+    assert.equal(messages.length, 1);
+    // Delivery and cleanup run independently of the public response.
+    const deadline = Date.now() + 3000;
+    while ((await readReset()).resetHash && Date.now() < deadline)
+      await new Promise(resolve => setTimeout(resolve, 20));
+    const failed = await readReset();
+    assert.ok(failed.resetHash === null && failed.resetExpires === null);
+    await post('reset-password').send({ token: tokenFrom(messages[0]), password: randomUUID() }).expect(400);
+    await me(session).expect(200);
+
+    const start = Date.now();
+    const accepted = await requestLink(email);
+    assert.deepEqual(accepted.body, unknown.body);
+    assert.equal(messages.length, 2);
+    const sent = messages[1];
+    assert.equal(sent.url, 'https://api.brevo.com/v3/smtp/email');
+    assert.deepEqual(sent.data.sender, { name: 'Gebere 360', email: settings.RESET_MAIL_FROM });
+    assert.deepEqual(sent.data.to, [{ email }]);
+    const reset = { token: tokenFrom(sent), password: randomUUID() };
+    const pending = await readReset();
+    assert.ok(pending.resetHash && pending.resetHash !== reset.token);
+    assert.ok(pending.resetExpires >= start + 900000 && pending.resetExpires <= Date.now() + 900000);
+    await post('reset-password').send(reset).expect(200);
+    await post('reset-password').send(reset).expect(400);
+    await me(session).expect(401);
+    await post('login').send({ email, password }).expect(401);
+    await post('login').send({ email, password: reset.password }).expect(200);
+  } finally {
+    for (const [key, value] of previous) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    await prisma.userProfile.deleteMany({ where: { email } });
+    await prisma.$disconnect();
+  }
+});
