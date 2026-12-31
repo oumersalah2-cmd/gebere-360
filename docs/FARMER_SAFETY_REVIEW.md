@@ -53,7 +53,19 @@ A later run on 31 December passed 111 API checks, 4 database integration tests, 
 
 The live login page showed an expired sign-in after the page sat idle. The revised page retires an idle button without showing a failure. Returning to the page or requesting a new button starts a fresh check. The profile checks that the connection was saved before showing success. A name on the Google button alone does not confirm this.
 
-All 54 web tests and both isolated account integration tests passed. The local mobile browser test used a simulated Google identity and a temporary administrator. It verified rejection of a different address, recovery from an interrupted confirmation, persistence after reload and a fresh sign-in to the same administrator account. Real account selection and the final live sign-in remain owner checks.
+All 54 web tests and both isolated account integration tests passed. The local mobile browser test used a simulated Google identity and a temporary administrator. It verified rejection of a different address, recovery from an interrupted confirmation, persistence after reload and a fresh sign-in to the same administrator account.
+
+### Live Google sign-in on 31 December 2026
+
+After the owner connected Google, both sign-ins on [gebere360.pro.et](https://gebere360.pro.et/) passed on the first attempt using the real Google account chooser and [web release b4db41e](https://github.com/oumersalah2-cmd/gebere-360/commit/b4db41e187574907495f2ba52027f098237e0c0e). The test browser started signed out.
+
+| Route | Observed result |
+| --- | --- |
+| Protected profile → sign in | Google returned to the original profile. The matching account, saved Google connection and administrator-only review link remained visible after a full reload. |
+| Standard sign-in after logout | Google opened My farms. Opening Profile confirmed the same linked administrator account. |
+| Sign-out and privacy | Both test sessions ended. Back navigation and a fresh profile visit required sign-in. The number of active sessions returned to its starting value. |
+
+These checks covered one existing linked account. They do not establish first-time Google registration, real Google password recovery or automated email delivery.
 
 ### Browser and workflow checks
 
@@ -93,7 +105,7 @@ A review-required response leaves the farmer in control. Only the separate conse
 ## What still fails or needs verification
 
 - **Live service.** One health check took about 19 seconds after idle. A sleeping server or weak connection can still delay a first check. A short response time cannot be promised. The marketplace and crop protection services returned empty lists during the check. A real seller transaction remains unverified.
-- **Accounts.** [Google recovery and reset email support](https://github.com/oumersalah2-cmd/gebere-360/commit/78cb4a5c2718d7bd83eee98c8f8c21b85c2ca731) were added after the demo run. The live API advertised Google recovery, rejected invalid Google proofs and reset links, and refused linking while signed out. Email delivery is disabled until a sender is verified and configured. [Owner setup and checks](DEPLOYMENT_READINESS_GUIDE.md#enable-reset-email-on-gebere360proet) include inbox delivery and a full sign-in with a real Google account. Both require owner verification.
+- **Accounts.** [Google recovery and reset email support](https://github.com/oumersalah2-cmd/gebere-360/commit/78cb4a5c2718d7bd83eee98c8f8c21b85c2ca731) were added after the demo run. The live API advertised Google recovery, rejected invalid Google proofs and reset links, and refused linking while signed out. The live Google sign-in checks above passed. Automatic reset emails remain disabled until a sender is verified and configured. Follow the [sender setup and inbox checks](DEPLOYMENT_READINESS_GUIDE.md#enable-reset-email-on-gebere360proet) before offering email recovery to farmers.
 - **Telegram and WhatsApp.** Production reported both channels as unverified and refused unauthenticated adapter requests. Private adapters passed simulated checks. The separate Telegram implementation has its own assessment path. Real incoming photos, consent, private replies and review follow-up have not been verified across either messaging service.
 - **Operations.** Photo and note expiry is enforced on review activity. A scheduled purge is needed for a firm wall-clock deletion guarantee during inactivity. Confirm backup retention, access logging, reviewer qualifications, language coverage, response times and who is on duty. The short case number is a display aid. Never request a farmer’s full private receipt in a group chat.
 - **Coverage gaps.** External image-provider responses, email and identity were simulated during automated checks. Listing calls, real purchases, SMS, GPS, nationwide soil-map completeness, real connectivity on farms, physical camera permission prompts and every secondary UI path remain unverified end to end. Safety checks may reject usable pictures, miss unfamiliar symptoms or mistake non-crop textures for leaves.
