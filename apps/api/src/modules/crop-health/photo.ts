@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import { needsPhotoDetail } from '@gebere/shared';
 import { AppError, BadRequestError } from '../../middleware/errorHandler';
 
 const retake = () => new AppError('Take a clear photo of one affected leaf in daylight.', 422, 'VISION_RETAKE');
@@ -29,7 +30,7 @@ export async function checkPhoto(url: string): Promise<void> {
     if (Math.min(meta.width ?? 0,meta.height ?? 0) < 128) throw retake();
     const {data,info} = await photo.rotate().flatten({background:'white'})
       .resize(256,256,{fit:'inside',withoutEnlargement:true}).greyscale().raw().toBuffer({resolveWithObject:true});
-    if (info.width < 16 || info.height < 16) throw retake();
+    if (info.width < 16 || info.height < 16 || needsPhotoDetail(data, info.width, info.height)) throw retake();
     checkDetail(data,info.width,info.height);
   } catch (error) {
     if (error instanceof AppError) throw error;

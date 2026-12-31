@@ -7,3 +7,4 @@ export * from './utils/land.js';
 export * from './utils/finance.js';
 export * from './locations.js';
 export * from './labs.js';
+export * from './utils/photo-detail.js';

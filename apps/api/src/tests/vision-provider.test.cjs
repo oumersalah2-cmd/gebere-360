@@ -192,3 +192,14 @@ test('severely blurred, dark, undersized, corrupt and disguised photos never rea
   }
   assert.equal(provider.mock.callCount(),0);
 });
+
+test('a map with sharp outlines must not produce a maize diagnosis', async (t) => {
+  const provider = t.mock.method(global, 'fetch', async () => { throw Error('Unexpected request'); });
+  const map = require('node:path').join(__dirname, '../../../web/public/ethiosis/overview.png');
+  for (const size of [400, 800]) {
+    const graphic = await sharp(map).resize(size).jpeg().toBuffer();
+    const imageUrl = 'data:image/jpeg;base64,' + graphic.toString('base64');
+    await assert.rejects(GebereVisionAIEngine.analyzeCrop({crop: 'Maize', imageUrl}), {code:'VISION_RETAKE'});
+  }
+  assert.equal(provider.mock.callCount(), 0);
+});

@@ -24,7 +24,7 @@ Show how one farmer can check the price of a soil test, compare a cooperative re
 
 ## Release checks · 31 December 2026
 
-The shared, web and API suites passed 26, 58 and 111 checks respectively. Five additional integration workflows passed against disposable PostgreSQL. These included separate farmer, comparison farmer and administrator roles, a verified lab result, an itemized cooperative receipt, stock and the yield comparison. Local component checks covered the three languages, reset, changed costs, missing data, warning and cancellation at sale, and recovery from a failed planning read. These checks do not validate a physical camera, real Google consent or a fresh signed-in sale in production.
+The shared, web and API suites passed 26, 59 and 112 checks respectively. Five additional integration workflows passed against disposable PostgreSQL. These included separate farmer, comparison farmer and administrator roles, a verified lab result, an itemized cooperative receipt, stock and the yield comparison. Local component checks covered the three languages, reset, changed costs, missing data, warning and cancellation at sale, and recovery from a failed planning read. These checks do not validate a physical camera, real Google consent or a fresh signed-in sale in production.
 
 The live crop API saw 16 previously used PlantVillage maize images and a JPEG quality 85 version of each. No review or farmer record was submitted.
 
@@ -34,6 +34,8 @@ The live crop API saw 16 previously used PlantVillage maize images and a JPEG qu
 | Re-encoded copies | 14 | 1 | 1 |
 
 Images 1 and 6 needed review in the original set. The re-encoded image 6 was labelled northern corn leaf blight instead of gray leaf spot. The web screen now highlights both possibilities and asks for adviser confirmation. The model itself is unchanged. These are repeated development checks on 16 images, with no independent field accuracy estimate. The first request took 17.4 seconds. Blurred and blank images prompted a retake and an empty submission was rejected.
+
+The first public walkthrough release passed 89 live checks, including 21 pages and 15 signed-out private data requests. A separate negative test found that the maize service classified a map as common rust. A new image detail check runs before web uploads, with the same check in the API source. Local checks rejected four sizes of the map and accepted all 32 maize submissions. The check is a heuristic. A detailed non-crop photo may still pass, and some real photos may need a retake. Direct API clients require deployment of the new Azure image before they inherit this protection.
 
 Run `node scripts/check-kama.mjs` against the deployed version for public pages, site assets, database readiness, signed-out access, location lists, map tiles and a non-persistent land calculation. The script uses no accounts. The separate `node scripts/check-vision.mjs` sends a repository coffee photo for a live check.
 

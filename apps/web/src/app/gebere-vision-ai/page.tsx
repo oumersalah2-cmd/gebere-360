@@ -4,7 +4,7 @@ import { FieldBanner } from "@/components/FieldBanner";
 import styles from "./vision.module.css";
 import { diagnosisText, maizeLookalikes } from "@/lib/diagnosis-text";
 import { cameraFailure, captureFrame, prepareMaizeFrame, requestCamera, stopCamera, supportsNativeCamera, watchCameraStartup } from "@/lib/camera";
-import { plainJpeg } from "@/lib/photo";
+import { needsLeafRetake, plainJpeg } from "@/lib/photo";
 import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect, useRef } from "react";
 import NextImage from "next/image";
@@ -271,9 +271,16 @@ function DiagnosisPage() {
     }
   };
 
+  const rejectLowDetail = () => {
+    clearInput();
+    setUploadError("leaf-detail");
+  };
+
   const takePhoto = () => {
     try {
-      const jpeg = video.current && captureFrame(video.current, document.createElement("canvas"), selectedCrop);
+      const frame = document.createElement("canvas");
+      const jpeg = video.current && captureFrame(video.current, frame, selectedCrop);
+      if (jpeg && needsLeafRetake(frame)) return rejectLowDetail();
       if (jpeg) acceptPhoto(jpeg, "Camera photo");
       else setUploadError("Could not process image on canvas.");
     } catch {
@@ -336,6 +343,12 @@ function DiagnosisPage() {
         }
 
         ctx.drawImage(img, 0, 0, width, height);
+        try {
+          if (needsLeafRetake(canvas)) return rejectLowDetail();
+        } catch {
+          setUploadError("Could not process image on canvas.");
+          return;
+        }
         const original = reader.result;
         const focused = selectedCrop === "Maize" && prepareMaizeFrame(canvas);
         const dataUrl = !focused && !fromCamera && typeof original === "string" && img.width === width &&
@@ -561,7 +574,15 @@ function DiagnosisPage() {
                   </button>
                 </div>
               </div>}
-              {uploadError === "permission-timeout" ? (
+              {uploadError === "leaf-detail" ? (
+                <p role="alert" className="rounded-xl bg-amber-50 p-4 font-medium text-amber-950">
+                  {tr(
+                    "We need more leaf detail. Take a close photo of one leaf in daylight. Avoid maps, drawings and screenshots.",
+                    "Baalli sirriitti hin mul’atu. Ifa guyyaatiin baala tokko dhiheessii suuraa kaasi. Kaartaa, fakkii ykn suuraa iskiriinii hin ergin.",
+                    "ቅጠሉ በግልጽ አይታይም። በቀን ብርሃን አንድ ቅጠል በቅርብ ያንሱ። ካርታ፣ ስዕል ወይም የስክሪን ምስል አይላኩ።",
+                  )}
+                </p>
+              ) : uploadError === "permission-timeout" ? (
                 <aside role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 leading-relaxed text-amber-950">
                   <strong>{tr("The camera didn’t open.", "Kaameraan hin banamne.", "ካሜራው አልተከፈተም።")}</strong>
                   <p>{tr("Tap Choose photo to use a saved picture. To take a new one, open this page in Chrome or Safari and allow camera access.",
