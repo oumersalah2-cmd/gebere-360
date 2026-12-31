@@ -13,6 +13,7 @@ export default function CropsCatalogPage() {
   const { language } = useApp();
   const cropName = (crop: CropProfile) =>
     (language === "am" ? crop.nameAmharic : language === "om" ? crop.nameAfaanOromoo : crop.nameEnglish) || crop.nameEnglish;
+  const [loadFailed,setLoadFailed] = useState(false);
   const [crops, setCrops] = useState<CropProfile[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeSubTabs, setActiveSubTabs] = useState<Record<string, string>>({
@@ -31,6 +32,7 @@ export default function CropsCatalogPage() {
           setCrops(data);
         }
       } catch (err) {
+        setLoadFailed(true);
         console.error("Failed to load crop catalogue from API", err);
       } finally {
         setLoading(false);
@@ -79,7 +81,8 @@ export default function CropsCatalogPage() {
         </Link>
       </div>
 
-      {loading ? (
+      <p className="rounded-xl bg-amber-50 p-4 text-amber-950">{copy("These are examples. Prices, costs and crop stages are not live farm records.")}</p>
+      {loadFailed ? <div role="alert"><p>{copy("Could not load the crop guide.")}</p><button className="rounded-xl bg-[#174c38] px-4 text-white" onClick={()=>window.location.reload()}>{copy("Retry Connection")}</button></div> : loading ? (
         <div className="py-20 text-center space-y-3">
           <div className="animate-spin h-8 w-8 border-4 border-[#2D6A4F] border-t-transparent rounded-full mx-auto"></div>
           <p className="text-xs text-gray-500">{copy("Loading crops…")}</p>

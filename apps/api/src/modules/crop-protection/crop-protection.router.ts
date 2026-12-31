@@ -4,15 +4,22 @@ import { validateBody } from '../../middleware/validate';
 import {
   CropProtectionListingCreateSchema,
   CropProtectionListingUpdateSchema,
-  CropProtectionInquirySchema,
-  CropProtectionProduct,
   CropProtectionListing,
   CropProtectionGuidanceResult,
 } from '@gebere/shared';
 import { inMemoryStore, isUsingPrisma, prisma, ensureUserProfile } from '../../lib/db';
-import { NotFoundError, ForbiddenError, BadRequestError } from '../../middleware/errorHandler';
+import { AppError, NotFoundError, ForbiddenError, BadRequestError } from '../../middleware/errorHandler';
 
 export const cropProtectionRouter = Router();
+
+// A supplier publishes a business contact number, not their account, licence,
+// email, private notes or exact stock count. Whitelist public fields on both routes.
+function publicListing(row: object) {
+  const allowed = ['id', 'productId', 'supplierName', 'storeName', 'packageSize',
+    'priceAmount', 'currency', 'inStock', 'region', 'zone', 'woreda', 'contactPhone',
+    'status', 'createdAt', 'updatedAt', 'product'];
+  return Object.fromEntries(Object.entries(row).filter(([key]) => allowed.includes(key)));
+}
 
 // GET /api/v1/crop-protection/products - List registered products with search & filters
 cropProtectionRouter.get('/products', optionalAuth, async (req: Request, res: Response, next: NextFunction) => {
@@ -70,8 +77,9 @@ cropProtectionRouter.get('/products', optionalAuth, async (req: Request, res: Re
 
         res.json({ success: true, data: mapped, total: mapped.length });
         return;
-      } catch (dbErr: any) {
-        console.warn('[CROP-PROTECTION] Remote database query error, serving in-memory catalogue:', dbErr?.message);
+      } catch (error) {
+        if (error instanceof NotFoundError) throw error;
+        throw new AppError('The product catalogue is temporarily unavailable.', 503, 'CATALOGUE_UNAVAILABLE');
       }
     }
 
@@ -142,11 +150,11 @@ cropProtectionRouter.get('/products/:id', optionalAuth, async (req: Request, res
           throw new NotFoundError(`Crop protection product '${id}' not found`);
         }
 
-        res.json({ success: true, data: product });
+        res.json({ success: true, data: {...product, listings:product.listings.map(publicListing)} });
         return;
-      } catch (dbErr: any) {
-        if (dbErr instanceof NotFoundError) throw dbErr;
-        console.warn('[CROP-PROTECTION] Remote database error for product detail, using in-memory store:', dbErr?.message);
+      } catch (error) {
+        if (error instanceof NotFoundError) throw error;
+        throw new AppError('The product catalogue is temporarily unavailable.', 503, 'CATALOGUE_UNAVAILABLE');
       }
     }
 
@@ -163,7 +171,7 @@ cropProtectionRouter.get('/products/:id', optionalAuth, async (req: Request, res
       success: true,
       data: {
         ...product,
-        listings,
+        listings:listings.map(publicListing),
       },
     });
   } catch (err) {
@@ -171,105 +179,26 @@ cropProtectionRouter.get('/products/:id', optionalAuth, async (req: Request, res
   }
 });
 
-// GET /api/v1/crop-protection/guidance - Verified agricultural IPM guidance linked to safe crop protection
-cropProtectionRouter.get('/guidance', optionalAuth, async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    const crop = String(req.query.crop || 'coffee').toLowerCase();
-    const problem = String(req.query.problem || req.query.disease || '').toLowerCase();
-
-    // Map common crop names
-    let normalizedCrop = 'Coffee';
-    if (crop.includes('wheat') || crop.includes('qamadii') || crop.includes('sinde')) {
-      normalizedCrop = 'Wheat';
-    } else if (crop.includes('teff') || crop.includes('xaafii')) {
-      normalizedCrop = 'Teff';
-    } else if (crop.includes('barley') || crop.includes('garbuu') || crop.includes('gebs')) {
-      normalizedCrop = 'Barley';
-    } else if (crop.includes('maiz') || crop.includes('boqqoolloo')) {
-      normalizedCrop = 'Maize';
-    }
-
-    // Match registered products for this crop and problem
-    let matchingProducts: CropProtectionProduct[] = [];
-
-    if (isUsingPrisma && prisma) {
-      try {
-        const products = await prisma.cropProtectionProduct.findMany({
-          where: {
-            supportedCrops: { has: normalizedCrop },
-          },
-          include: {
-            approvedUses: true,
-            listings: { where: { status: 'active' }, select: { priceAmount: true } },
-          },
-        });
-
-        matchingProducts = products
-          .map((p: any) => {
-            const prices = p.listings.map((l: any) => l.priceAmount);
-            return {
-              ...p,
-              minPriceAmount: prices.length > 0 ? Math.min(...prices) : undefined,
-              listingCount: p.listings.length,
-            };
-          })
-          .filter((p: CropProtectionProduct) => {
-            if (!problem) return true;
-            const prob = problem.toLowerCase();
-            const matchesTarget = p.targetPests.some((pest) => pest.toLowerCase().includes(prob));
-            const matchesUse = p.approvedUses?.some((u) => u.targetProblem.toLowerCase().includes(prob));
-            return matchesTarget || matchesUse;
-          });
-      } catch (dbErr: any) {
-        console.warn('[CROP-PROTECTION] Remote database error for guidance, using in-memory store:', dbErr?.message);
-      }
-    }
-    if (matchingProducts.length === 0) {
-      const products = Array.from(inMemoryStore.cropProtectionProducts.values()).filter((p) =>
-        p.supportedCrops.some((c) => c.toLowerCase() === normalizedCrop.toLowerCase())
-      );
-
-      matchingProducts = products.filter((p) => {
-        if (!problem) return true;
-        const prob = problem.toLowerCase();
-        return (
-          p.targetPests.some((pest) => pest.toLowerCase().includes(prob)) ||
-          p.approvedUses?.some((u) => u.targetProblem.toLowerCase().includes(prob))
-        );
-      });
-    }
-
-    // Cultural & IPM advice depending on crop & identified stress
-    const culturalPractices: string[] = [
-      'Maintain rigorous crop rotation with non-host legumes (faba beans, chickpeas, field peas) to disrupt pathogen lifecycles.',
-      'Employ clean, certified disease-free seed sourced from recognized Ethiopian research centers (EIAR, DZARC, Kulumsa, or JARC).',
-      'Ensure balanced soil nutrition based on local soil test; avoid excessive late nitrogen fertilization which amplifies foliar vulnerability.',
-      'Scout fields twice weekly during high-humidity rainfall periods (Kiremt and Belg) to spot primary foci before widespread infestation.',
-    ];
-
-    const guidanceResult: CropProtectionGuidanceResult = {
-      crop: normalizedCrop,
-      diseaseOrPest: problem || 'General Crop Health Management',
-      ipmRecommendation:
-        'Prioritize preventative cultural practices and certified biological controls first. Chemical crop medicines should only be considered if economic threshold levels are exceeded and confirmed through field scouting.',
-      culturalPractices,
-      registeredProducts: matchingProducts,
-      safetyNotice:
-        'SAFETY MANDATE: Never apply pesticides without positive disease or pest identification. Do not guess mixing rates or exceed approved label dosage. Chemical treatments must never be applied off-label. If symptoms are ambiguous, consult your Kebele Development Agent (DA) or Woreda Agricultural Bureau before chemical intervention.',
-      extensionContactRecommended: true,
-      authority: 'Ethiopian Agricultural Authority (EAA) & Ministry of Agriculture (MoA)',
-    };
-
-    res.json({ success: true, data: guidanceResult });
-  } catch (err) {
-    next(err);
-  }
+// A crop name or a search term is insufficient evidence for selecting a product.
+cropProtectionRouter.get('/guidance', (req, res) => {
+  const crop = String(req.query.crop ?? '').trim().toLowerCase();
+  const guidance: CropProtectionGuidanceResult = {
+    crop: ['Coffee','Teff','Barley','Wheat','Maize'].find(name => name.toLowerCase() === crop) ?? 'Unspecified',
+    diseaseOrPest: 'Unconfirmed',
+    ipmRecommendation: 'Check both sides of the leaf and look at nearby plants.',
+    culturalPractices: ['Note where the marks started and whether they are spreading.'],
+    registeredProducts: [],
+    safetyNotice: 'Ask a local farm adviser to check the plant before choosing any treatment.',
+    extensionContactRecommended: true,
+    authority: 'Gebere general guidance',
+  };
+  res.json({success:true, data:guidance});
 });
 
 // GET /api/v1/crop-protection/listings - Filter supplier listings across Oromia
 cropProtectionRouter.get('/listings', optionalAuth, async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { productId, region, zone, woreda, status, myOnly, inStockOnly } = req.query;
+    const { productId, region, zone, woreda, myOnly, inStockOnly } = req.query;
     const userId = req.user?.id;
 
     if (isUsingPrisma && prisma) {
@@ -279,7 +208,7 @@ cropProtectionRouter.get('/listings', optionalAuth, async (req: Request, res: Re
         if (myOnly === 'true' && userId) {
           whereClause.supplierId = userId;
         } else {
-          whereClause.status = status ? String(status) : 'active';
+          whereClause.status = 'active';
         }
 
         if (productId) {
@@ -317,10 +246,11 @@ cropProtectionRouter.get('/listings', optionalAuth, async (req: Request, res: Re
           orderBy: { priceAmount: 'asc' },
         });
 
-        res.json({ success: true, data: listings, total: listings.length });
+        res.json({ success: true, data: myOnly === 'true' && userId ? listings : listings.map(publicListing), total: listings.length });
         return;
-      } catch (dbErr: any) {
-        console.warn('[CROP-PROTECTION] Remote database error for listings, using in-memory store:', dbErr?.message);
+      } catch (error) {
+        if (error instanceof NotFoundError) throw error;
+        throw new AppError('The product catalogue is temporarily unavailable.', 503, 'CATALOGUE_UNAVAILABLE');
       }
     }
 
@@ -329,7 +259,7 @@ cropProtectionRouter.get('/listings', optionalAuth, async (req: Request, res: Re
     if (myOnly === 'true' && userId) {
       listings = listings.filter((l) => l.supplierId === userId);
     } else {
-      const filterStatus = status ? String(status) : 'active';
+      const filterStatus = 'active';
       listings = listings.filter((l) => l.status === filterStatus);
     }
 
@@ -368,7 +298,7 @@ cropProtectionRouter.get('/listings', optionalAuth, async (req: Request, res: Re
       };
     });
 
-    res.json({ success: true, data: enhanced, total: enhanced.length });
+    res.json({ success: true, data: myOnly === 'true' && userId ? enhanced : enhanced.map(publicListing), total: enhanced.length });
   } catch (err) {
     next(err);
   }
@@ -386,7 +316,7 @@ cropProtectionRouter.post(
 
       const data = req.body;
 
-      // Verify that the product being listed exists in the verified product registry!
+      // A listing is not evidence of dealer licensing.
       if (isUsingPrisma && prisma) {
         const product = await prisma.cropProtectionProduct.findUnique({
           where: { id: data.productId },
@@ -394,7 +324,7 @@ cropProtectionRouter.post(
 
         if (!product) {
           throw new BadRequestError(
-            `Cannot create listing: Product '${data.productId}' is not registered in the official Ethiopian Crop Protection database.`
+            `Cannot create listing: Product '${data.productId}' is not registered in this catalogue.`
           );
         }
 
@@ -402,7 +332,7 @@ cropProtectionRouter.post(
           data: {
             ...data,
             supplierId: user.id,
-            isVerifiedDealer: Boolean(data.licenseNumber),
+            isVerifiedDealer: false,
           },
           include: {
             product: true,
@@ -416,7 +346,7 @@ cropProtectionRouter.post(
       const product = inMemoryStore.cropProtectionProducts.get(data.productId);
       if (!product) {
         throw new BadRequestError(
-          `Cannot create listing: Product '${data.productId}' is not registered in the official Ethiopian Crop Protection database.`
+          `Cannot create listing: Product '${data.productId}' is not registered in this catalogue.`
         );
       }
 
@@ -424,7 +354,7 @@ cropProtectionRouter.post(
         ...data,
         id: `cpl-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
         supplierId: user.id,
-        isVerifiedDealer: Boolean(data.licenseNumber),
+        isVerifiedDealer: false,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
@@ -469,7 +399,7 @@ cropProtectionRouter.patch(
 
         const updated = await prisma.cropProtectionListing.update({
           where: { id },
-          data: req.body,
+          data: { ...req.body, isVerifiedDealer: false },
         });
 
         res.json({ success: true, data: updated });
@@ -488,6 +418,7 @@ cropProtectionRouter.patch(
       const updated: CropProtectionListing = {
         ...existing,
         ...req.body,
+        isVerifiedDealer: false,
         updatedAt: new Date().toISOString(),
       };
 
@@ -543,49 +474,9 @@ cropProtectionRouter.delete(
   }
 );
 
-// POST /api/v1/crop-protection/listings/:id/inquiries - Farmer submits inquiry to supplier
-cropProtectionRouter.post(
-  '/listings/:id/inquiries',
-  validateBody(CropProtectionInquirySchema),
-  async (req: Request, res: Response, next: NextFunction) => {
-    try {
-      const id = req.params.id as string;
-
-      // Verify listing exists
-      let listingSupplierPhone = '';
-      if (isUsingPrisma && prisma) {
-        const listing = await prisma.cropProtectionListing.findUnique({
-          where: { id },
-        });
-        if (!listing) {
-          throw new NotFoundError(`Listing '${id}' not found`);
-        }
-        listingSupplierPhone = listing.contactPhone;
-      } else {
-        const listing = inMemoryStore.cropProtectionListings.get(id);
-        if (!listing) {
-          throw new NotFoundError(`Listing '${id}' not found`);
-        }
-        listingSupplierPhone = listing.contactPhone;
-      }
-
-      const inquiryData = req.body;
-      const inquiryId = `inq-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-
-      res.status(201).json({
-        success: true,
-        data: {
-          id: inquiryId,
-          listingId: id,
-          ...inquiryData,
-          supplierContactPhone: listingSupplierPhone,
-          status: 'sent',
-          createdAt: new Date().toISOString(),
-        },
-        message: 'Inquiry successfully transmitted to authorized agricultural supplier.',
-      });
-    } catch (err) {
-      next(err);
-    }
-  }
-);
+// Older clients must never see a delivery confirmation without a real dispatch.
+cropProtectionRouter.post('/listings/:id/inquiries', (_req,res) => {
+  res.status(503).json({success:false, error:{
+    code:'DISPATCH_UNAVAILABLE', message:'No message was sent. Call the supplier directly.',
+  }});
+});

@@ -767,7 +767,7 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
                       ? t("Above recommendation", "Gorsa ol", "ከምክሩ በላይ")
                       : t(
                           "Matches advice",
-                          "Gorsa waliin walqixa",
+                          "Gorsa waliin walsima",
                           "ከምክሩ ጋር እኩል",
                         ),
                 show(r.gap === null ? null : Math.abs(r.gap), "kg"),

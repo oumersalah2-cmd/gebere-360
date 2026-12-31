@@ -9,7 +9,7 @@ export default function CropCheckSummary({ result }: { result: DiagnosisResult }
   const urgent = photo && ["Critical", "High"].includes(result.severity);
   const name = result.diseaseName.toLowerCase();
   const sign = healthy ? null
-    : name.includes("rust") ? tr("Look for raised orange or brown spots on both sides of a leaf.", "Fuula baalaa lamaan irratti tuqaalee ol ka’an, burtukaana ykn bunni fakkaatan ilaali.", "በቅጠሉ ሁለት ገጽ ላይ ትንሽ ከፍ ያሉ ብርቱካናማ ወይም ቡናማ ነጠብጣቦችን ይፈልጉ።")
+    : result.crop.toLowerCase() === "maize" && name.includes("rust") ? tr("Look for raised orange or brown spots on both sides of a leaf.", "Fuula baalaa lamaan irratti tuqaalee ol ka’an, burtukaana ykn bunni fakkaatan ilaali.", "በቅጠሉ ሁለት ገጽ ላይ ትንሽ ከፍ ያሉ ብርቱካናማ ወይም ቡናማ ነጠብጣቦችን ይፈልጉ።")
     : name.includes("leaf spot") && /gr[ae]y/.test(name) ? tr("Look for long gray or brown patches with straight edges between the leaf veins.", "Gidduu sararoota baalaa irratti tuqaalee dheeraa daalacha ykn bunni fakkaatan ilaali.", "በቅጠሉ ሥሮች መካከል ቀጥ ያለ ጠርዝ ያላቸው ረጅም ግራጫ ወይም ቡናማ ምልክቶችን ይፈልጉ።")
     : tr("Check nearby plants for the same marks, yellow leaves or wilting.", "Biqiltoota dhihoo irratti mallattoo walfakkaatu, baala keelloo ykn goguu ilaali.", "በአጠገብ ያሉ ተክሎች ተመሳሳይ ምልክት፣ የቢጫ ቅጠል ወይም መጠውለግ እንዳለባቸው ይመልከቱ።");
   return (
@@ -20,8 +20,8 @@ export default function CropCheckSummary({ result }: { result: DiagnosisResult }
             ? tr("No clear signs of disease were seen in this photo. Keep checking other leaves.", "Suuraa kana irratti mallattoon dhukkubaa ifaan hin mul’anne. Baalota biroo ilaali.", "በዚህ ፎቶ ግልጽ የበሽታ ምልክት አልታየም። ሌሎች ቅጠሎችን ይመልከቱ።")
             : tr("The written signs did not point to a clear disease. Check other leaves or take a photo.", "Mallattooleen barreeffaman dhukkuba ifa ta’e hin agarsiisan. Baalota biroo ilaali ykn suuraa kaasi.", "የጻፉት ምልክት ግልጽ በሽታን አያሳይም። ሌሎች ቅጠሎችን ይመልከቱ ወይም ፎቶ ያንሱ።")
           : photo
-            ? tr("This photo suggests a possible problem. Ask a local farm adviser to confirm it.", "Suuraan kun rakkoo jiraachuu agarsiisa. Ogeessa qonnaa naannoo kee akka mirkaneessu gaafadhu.", "ፎቶው ችግር ሊኖር እንደሚችል ያሳያል። የአካባቢዎ የእርሻ ባለሙያ እንዲያረጋግጥ ይጠይቁ።")
-            : tr("This is a possible match from your description. A photo or field visit could help check it.", "Ibsa kee irratti hundaa’uun walfakkaachuu mala. Suuraa ykn daawwannaan maasii mirkaneessuuf gargaara.", "በገለጹት ምልክት ላይ የተመሠረተ ግምት ነው። ፎቶ ወይም የማሳ ጉብኝት ለማጣራት ይረዳል።")}
+            ? tr("This photo suggests a possible problem. Ask a local farm adviser to confirm it.", "Suuraa kana irraa rakkoon jiraachuu mala. Ogeessa qonnaa naannoo kee akka mirkaneessu gaafadhu.", "ፎቶው ችግር ሊኖር እንደሚችል ያሳያል። የአካባቢዎ የእርሻ ባለሙያ እንዲያረጋግጥ ይጠይቁ።")
+            : tr("This is a possible match from your description. A photo or field visit could help check it.", "Mallattooleen ati ibsite dhukkuba kana fakkaatu. Mirkaneessuuf suuraa kaasi ykn ogeessa qonnaa maasii keetti waami.", "በገለጹት ምልክት ላይ የተመሠረተ ግምት ነው። ፎቶ ወይም የማሳ ጉብኝት ለማጣራት ይረዳል።")}
       </p>
       {sign && <p>{sign}</p>}
       <div className="border-t border-emerald-100 pt-3">

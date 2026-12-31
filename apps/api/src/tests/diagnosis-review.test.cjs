@@ -83,3 +83,28 @@ test('expired guest review cannot be approved and its photo is removed during cl
   assert.equal((await admin(request(app).get(url+'/reviews/admin/'+pending.id)).expect(200)).body.data.photoUrl,null);
   await admin(request(app).patch(url+'/reviews/admin/'+pending.id)).send(approve).expect(409);
 });
+
+for(const channel of ['telegram','whatsapp']) {
+  test(channel+' private adapter enforces separate credentials, consent, abstention and receipt lookup', async()=>{
+    const key=require('../../dist/config').config[channel+'BotApiKey'];
+    const send=(body,token=key)=>request(app).post(url+'/channels/'+channel+'/photo').set('X-Bot-Api-Key',token).send(body);
+    const input={crop:'Coffee',language:'om',imageUrl:data.imageUrl,privateChat:true,analysisConsent:true,reviewIfUncertain:true};
+    await send(input,'wrong').expect(401);
+    await send({...input,privateChat:false}).expect(400);
+    await send({...input,analysisConsent:false}).expect(400);
+    await send({...input,phone:'private'}).expect(400);
+    await send({...input,reviewIfUncertain:false}).expect(503);
+    const pending=(await send(input).expect(202)).body.data;
+    assert.match(pending.text,/Bu’aan ifa miti/);
+    const check=()=>request(app).post(url+'/reviews/receipt').send({receipt:pending.receipt}).expect(200);
+    const row=(await check()).body.data;
+    assert.equal(row.status,'pending_review');
+    await admin(request(app).patch(url+'/reviews/admin/'+row.id)).send(approve).expect(200);
+    assert.equal((await check()).body.data.status,'approved');
+    if(process.env.MAIZE_MODEL_PATH){
+      const result=(await send({...input,crop:'Maize'}).expect(200)).body.data;
+      assert.equal(result.status,'preliminary');assert.match(result.text,/Waagii baramaa/);
+      assert.equal(result.receipt,undefined);
+    }
+  });
+}

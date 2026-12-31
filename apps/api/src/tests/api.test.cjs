@@ -403,9 +403,9 @@ describe('Gebere Vision AI - Backend API Integration Suite', () => {
     it('GET /api/v1/crop-health/status reports honest service status and bot integration', async () => {
       const res = await request(app).get('/api/v1/crop-health/status');
       assert.equal(res.status, 200);
-      assert.equal(res.body.data.botIntegrationActive, true);
-      assert.equal(res.body.data.botUsername, 'gebere_vision_bot');
-      assert.equal(res.body.data.webDiagnosisStatus, process.env.GEMINI_API_KEY?.trim() ? 'configured' : 'not_configured');
+      assert.equal(res.body.data.botIntegrationActive, false);
+      assert.deepEqual(res.body.data.channels, {telegram:'unverified',whatsapp:'unverified'});
+      assert.equal(res.body.data.webDiagnosisStatus, process.env.GEMINI_API_KEY?.trim() ? 'configured' : process.env.MAIZE_MODEL_PATH ? 'maize_only' : 'not_configured');
     });
 
     it('POST /api/v1/crop-health/bot-sync rejects unauthenticated requests', async () => {
@@ -507,7 +507,7 @@ describe('Gebere Vision AI - Backend API Integration Suite', () => {
   });
 
   describe('9. Gebere Vision AI Diagnostic Engine', () => {
-    it('POST /api/v1/crop-health/diagnose correctly identifies Coffee Leaf Rust and provides EIAR cultural advice', async () => {
+    it('POST /api/v1/crop-health/diagnose suggests a coffee rust reference without a severity estimate or treatments', async () => {
       const res = await request(app)
         .post('/api/v1/crop-health/diagnose').set('Authorization', 'Bearer ' + userAToken)
         .send({
@@ -525,13 +525,13 @@ describe('Gebere Vision AI - Backend API Integration Suite', () => {
       assert.equal(data.scientificName, 'Hemileia vastatrix');
       assert.equal(data.confidenceScore, null);
       assert.equal(data.method, 'symptoms');
-      assert.equal(data.severity, 'High');
+      assert.equal(data.severity, 'Not assessed');
       assert.ok(data.approvedManagementAdvice.length > 0);
-      assert.ok(data.organicTreatments.length > 0);
+      assert.deepEqual(data.organicTreatments, []);
       assert.ok(data.sourceAuthority.includes('symptom'));
     });
 
-    it('POST /api/v1/crop-health/diagnose detects Wheat Stem Rust Ug99 lineage alert', async () => {
+    it('POST /api/v1/crop-health/diagnose suggests wheat stem rust without inferring a strain or quarantine', async () => {
       const res = await request(app)
         .post('/api/v1/crop-health/diagnose').set('Authorization', 'Bearer ' + userAToken)
         .send({
@@ -546,7 +546,7 @@ describe('Gebere Vision AI - Backend API Integration Suite', () => {
       const data = res.body.data;
       assert.equal(data.diseaseName, 'Wheat Stem Rust');
       assert.equal(data.extensionOfficeEscalationRecommended, true);
-      assert.ok(data.quarantineWarning);
+      assert.equal(data.quarantineWarning, undefined);
     });
 
     it('POST /api/v1/crop-health/request-expert does not claim an unconfigured dispatch', async () => {
@@ -570,12 +570,12 @@ describe('Gebere Vision AI - Backend API Integration Suite', () => {
     it('does not substitute a symptom guess for a missing provider or unknown crop', async () => {
       const url = '/api/v1/crop-health/diagnose';
       await request(app).post(url).send({ crop: 'Unknown', observedSymptoms: 'rust' }).expect(400);
-      await request(app).post(url).send({ crop: 'Coffee', imageUrl: 'data:image/jpeg;base64,/9j/2Q==' }).expect(503);
+      await request(app).post(url).send({ crop: 'Coffee', imageUrl: 'data:image/jpeg;base64,/9j/2Q==' }).expect(400);
     });
 
     it('rejects invalid credentials before diagnosis and validates image encoding', async () => {
       const url = '/api/v1/crop-health/diagnose';
-      const symptoms = { crop: 'Coffee', observedSymptoms: 'rust' };
+      const symptoms = { crop: 'Coffee', observedSymptoms: 'Orange powdery spots under leaves' };
       await request(app).post(url).set('Authorization', 'Bearer invalid').send(symptoms).expect(401);
       await request(app).post(url).send({ crop: 'Coffee', imageUrl: 'data:image/jpeg;base64,!!!!' }).expect(400);
       await request(app).post(url).send({ crop: 'Coffee', imageUrl: 'data:image/jpeg;base64,AA' }).expect(400);

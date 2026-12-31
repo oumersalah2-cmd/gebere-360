@@ -31,9 +31,9 @@ describe('Farm navigation', () => {
     assert.ok(i18nSource.includes("en: {"));
     assert.ok(i18nSource.includes("om: {"));
     assert.ok(i18nSource.includes("am: {"));
-    assert.ok(i18nSource.includes("Daashboordii"));
+    assert.ok(i18nSource.includes("Haala maasii"));
     assert.ok(i18nSource.includes("ዳሽቦርድ"));
-    assert.ok(i18nSource.includes("Baga Nagaan Deebitan"));
+    assert.ok(i18nSource.includes("Baga nagaan deebite"));
     assert.ok(i18nSource.includes("እንኳን በደህና ተመለሱ"));
   });
 });

@@ -33,17 +33,15 @@ export class CropHealthService {
   }
 
   public async getStatus() {
-    const isProviderReady = Boolean(process.env.GEMINI_API_KEY?.trim());
+    const general = Boolean(process.env.GEMINI_API_KEY?.trim());
+    const maize = Boolean(process.env.MAIZE_MODEL_PATH?.trim());
     return {
-      status: isProviderReady ? 'active' : 'service_interface_ready',
-      botIntegrationActive: true,
-      botUsername: 'gebere_vision_bot',
-      botUrl: 'https://t.me/gebere_vision_bot',
-      webDiagnosisStatus: isProviderReady ? 'configured' : 'not_configured',
-      notice: isProviderReady
-        ? 'Photo analysis is configured. Confirm field symptoms with an agronomist.'
-        : 'Photo analysis is unavailable. Symptom reference checks are available.',
-      supportedCrops: ['Coffee (Arabica)', 'Wheat (Durum & Bread)', 'Teff (Magna & Red)', 'Maize', 'Sorghum'],
+      status: general || maize ? 'configured' : 'service_interface_ready',
+      botIntegrationActive: false,
+      channels: { telegram:'unverified', whatsapp:'unverified' },
+      webDiagnosisStatus: general ? 'configured' : maize ? 'maize_only' : 'not_configured',
+      notice: 'Preliminary checks only. Ask a local farm adviser to confirm any suspected problem.',
+      supportedCrops: general ? ['Coffee','Teff','Wheat','Barley','Maize'] : maize ? ['Maize'] : [],
     };
   }
 }

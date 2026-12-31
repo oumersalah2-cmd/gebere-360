@@ -22,8 +22,7 @@ export default function RegisterPage() {
   const [zones, setZones] = useState<ZoneItem[]>([]);
   const [farmLocation, setFarmLocation] = useState("");
   const [role, setRole] = useState<"farmer" | "buyer" | "agronomist" | "cooperative_manager">("farmer");
-  const [language, setLanguage] = useState("");
-  const [topLanguage, setTopLanguage] = useState("English");
+  const language = SUPPORTED_LANGUAGES.find(l => l.code === appLanguage)!.nativeLabel;
   const [isTopLangOpen, setIsTopLangOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -97,8 +96,6 @@ export default function RegisterPage() {
                     type="button"
                     onClick={() => {
                       setAppLanguage(l.code);
-                      setTopLanguage(l.label);
-                      setLanguage(l.label);
                       setIsTopLangOpen(false);
                     }}
                     className={`w-full text-left px-3 py-1.5 hover:bg-white/10 flex items-center justify-between ${
@@ -117,7 +114,7 @@ export default function RegisterPage() {
           <div className="auth-brand my-8 text-center space-y-3">
             <div className="flex items-center justify-center gap-2 text-[#d9f99d]">
               <Wheat className="h-6 w-6" />
-              <span className="text-xs font-bold uppercase tracking-[0.2em]">{topLanguage}</span>
+              <span className="text-xs font-bold uppercase tracking-[0.2em]">{language}</span>
             </div>
             <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-white font-sans"><Link href="/">Gebere 360</Link></h1>
             <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed max-w-xs mx-auto">
@@ -149,7 +146,7 @@ export default function RegisterPage() {
             {errorMsg && (
               <div className="bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-xl text-xs flex items-start gap-2">
                 <AlertCircle className="h-4 w-4 text-red-500 shrink-0 mt-0.5" />
-                <span>{errorMsg}</span>
+                <span role="alert">{copy(errorMsg)}</span>
               </div>
             )}
             {successMsg && (
@@ -163,7 +160,7 @@ export default function RegisterPage() {
             {/* Full Name */}
             <div>
               <input
-                type="text"
+                type="text" autoComplete="name" aria-label={copy("Full Name")}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 placeholder={copy("Full Name")}
@@ -175,7 +172,7 @@ export default function RegisterPage() {
             {/* Email */}
             <div>
               <input
-                type="text"
+                type="email" autoComplete="email" aria-label={copy("Email address")}
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder={copy("Email address")}
@@ -183,14 +180,14 @@ export default function RegisterPage() {
                 required
               />
               <p className="text-xs text-gray-500 mt-1 pl-1">
-                {copy("Use an email address you can access for password recovery.")}
+                {copy("Use your own email. Keep your password safe.")}
               </p>
             </div>
 
             {/* Password */}
             <div>
               <input
-                type="password"
+                type="password" autoComplete="new-password" aria-label={copy("Password")} minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={copy("Password")}
@@ -218,7 +215,7 @@ export default function RegisterPage() {
               <label className="text-xs font-medium text-gray-700">{t.auth.accountRole}</label>
               <div className="relative">
                 <select
-                  value={role}
+                  aria-label={t.auth.accountRole} value={role}
                   onChange={(e) => setRole(e.target.value as "farmer" | "buyer" | "agronomist" | "cooperative_manager")}
                   className="w-full bg-white border border-gray-300 rounded-xl px-4 py-2.5 text-sm text-gray-800 appearance-none pr-10 focus:outline-none focus:border-[#2D6A4F] focus:ring-1 focus:ring-[#2D6A4F]"
                 >
@@ -236,23 +233,12 @@ export default function RegisterPage() {
               <label className="text-xs font-medium text-gray-700">{t.auth.preferredLang}</label>
               <div className="relative">
                 <select
-                  value={language}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    setLanguage(val);
-                    const codeMap: Record<string, Language> = {
-                      "Afaan Oromoo": "om",
-                      Amharic: "am",
-                      English: "en",
-                    };
-                    if (codeMap[val]) setAppLanguage(codeMap[val]);
-                  }}
+                  aria-label={t.auth.preferredLang}
+                  value={appLanguage}
+                  onChange={e => setAppLanguage(e.target.value as Language)}
                   className="w-full bg-white border border-gray-300 rounded-xl px-4 py-2.5 text-sm text-gray-800 appearance-none pr-10 focus:outline-none focus:border-[#2D6A4F] focus:ring-1 focus:ring-[#2D6A4F]"
                 >
-                  <option value="" disabled>{t.auth.selectLang}</option>
-                  <option value="Afaan Oromoo">Afaan Oromoo</option>
-                  <option value="Amharic">Amharic (አማርኛ)</option>
-                  <option value="English">English</option>
+                  {SUPPORTED_LANGUAGES.map(item=><option key={item.code} value={item.code}>{item.nativeLabel}</option>)}
                 </select>
                 <ChevronDown className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500 pointer-events-none" />
               </div>

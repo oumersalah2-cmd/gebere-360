@@ -1,5 +1,7 @@
 import { Router, Request, Response, NextFunction } from 'express';
 import { requireBotApiKey, optionalAuth, requireAuth, requireRole } from '../../middleware/auth';
+import { privateReply } from './channel';
+import { config } from '../../config';
 import { cropHealthService } from './crop-health.service';
 import { GebereVisionAIEngine } from './gebere-vision.engine';
 import { inMemoryStore, isUsingPrisma, prisma, ensureUserProfile } from '../../lib/db';
@@ -10,6 +12,7 @@ import { adminReview, decideReview, ownReviews, pendingReviews, queueDiagnosisRe
 import { DiagnosisRequestInput, AgriculturalQuestionInput } from '@gebere/shared';
 
 export const cropHealthRouter = Router();
+cropHealthRouter.use((_req,res,next) => { res.set('Cache-Control','private, no-store'); next(); });
 
 const MAX_IMAGE_DATA_URI_BYTES = 10 * 1024 * 1024; // 10 MB limit
 const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
@@ -43,16 +46,16 @@ function validateCropImage(imageUrl?: string): void {
 
 const DiagnosisRequestSchema = z.object({
   language: z.enum(['en', 'om', 'am']).optional(),
-  crop: z.string().trim().min(1, 'Crop name is required').max(80),
+  crop: z.string().trim().regex(/^(coffee|teff|wheat|barley|maize|corn)$/i),
   region: z.string().max(120).optional(),
   zone: z.string().max(120).optional(),
-  imageUrl: z.string().optional(),
+  imageUrl: z.string().min(1).optional(),
   observedSymptoms: z.string().max(1500).optional(),
   reviewIfUncertain: z.boolean().optional(),
 });
 
 const AgriculturalQuestionSchema = z.object({
-  question: z.string().min(5, 'Question must be at least 5 characters').max(1500),
+  question: z.string().trim().min(5, 'Question must be at least 5 characters').max(1500),
   crop: z.string().max(80).optional(),
   region: z.string().max(80).optional(),
   language: z.enum(['en', 'om', 'am']).optional().default('en'),
@@ -73,7 +76,7 @@ const RequestExpertSchema = z.object({
 });
 
 const BotDiagnosticSyncSchema = z.object({
-  farmerTelegramId: z.string().optional(),
+  // Strip external chat identifiers. They are not needed for aggregate sync.
   crop: z.string().min(1),
   symptoms: z.string().optional(),
   diseaseIdentified: z.string().optional(),
@@ -92,6 +95,40 @@ cropHealthRouter.get('/status', async (req: Request, res: Response, next: NextFu
   }
 });
 
+async function assess(input: DiagnosisRequestInput, user?: Request['user']) {
+  validateCropImage(input.imageUrl);
+  try {
+    const result = await GebereVisionAIEngine.analyzeCrop(input);
+    return {...result, disclaimer:result.disclaimer ?? AI_DISCLAIMER};
+  } catch (error) {
+    if (!input.imageUrl || !input.reviewIfUncertain || !(error instanceof AppError) ||
+        !['VISION_REVIEW_REQUIRED','VISION_INCONCLUSIVE','VISION_UNAVAILABLE','VISION_QUOTA'].includes(error.code)) throw error;
+    const reason = error.code === 'VISION_REVIEW_REQUIRED' ? 'model_uncertain' :
+      error.code === 'VISION_INCONCLUSIVE' ? 'inconclusive' : 'analysis_unavailable';
+    return queueDiagnosisReview(input, reason, user);
+  }
+}
+
+// Server-to-server adapter, not a public Telegram or Meta webhook. Accept
+// neither arbitrary media URLs nor chat identifiers. Never assume consent.
+const privateChatPhoto = DiagnosisRequestSchema.pick({crop:true}).extend({
+  imageUrl:z.string().min(1), language:z.enum(['om','am','en']),
+  privateChat:z.literal(true), analysisConsent:z.literal(true), reviewIfUncertain:z.boolean(),
+}).strict();
+cropHealthRouter.post('/channels/:channel/photo', (req,res,next) => {
+  const key = req.params.channel === 'telegram' ? config.telegramBotApiKey :
+    req.params.channel === 'whatsapp' ? config.whatsappBotApiKey : undefined;
+  if (!key || req.get('X-Bot-Api-Key') !== key)
+    return res.status(401).json({success:false,error:{code:'UNAUTHORIZED', message:'Private channel authentication required.'}});
+  next();
+}, validateBody(privateChatPhoto), async (req,res,next) => {
+  try {
+    const result = await assess(req.body);
+    res.status(result.status === 'pending_review' ? 202 : 200)
+      .json({success:true, data:privateReply(result,req.body.language)});
+  } catch(error) {next(error);}
+});
+
 // POST /api/v1/crop-health/diagnose - Gebere Vision AI Diagnostic Analysis Engine
 cropHealthRouter.post(
   '/diagnose',
@@ -103,27 +140,18 @@ cropHealthRouter.post(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const input: DiagnosisRequestInput = req.body;
-      validateCropImage(input.imageUrl);
-
-      let rawResult;
-      try {
-        rawResult = await GebereVisionAIEngine.analyzeCrop(input);
-      } catch (error) {
-        if (input.imageUrl && input.reviewIfUncertain && error instanceof AppError &&
-            ['VISION_REVIEW_REQUIRED','VISION_INCONCLUSIVE','VISION_UNAVAILABLE','VISION_QUOTA'].includes(error.code)) {
-          const reason = error.code === 'VISION_REVIEW_REQUIRED' ? 'model_uncertain' :
-            error.code === 'VISION_INCONCLUSIVE' ? 'inconclusive' : 'analysis_unavailable';
-          const review = await queueDiagnosisReview(input, reason, req.user);
-          res.set('Cache-Control','private, no-store').status(202).json({success:true,data:review});
-          return;
-        }
-        throw error;
+      const result = await assess(input,req.user);
+      if (result.status === 'pending_review') {
+        res.status(202).json({success:true,data:result});
+        return;
       }
-      const result = {
-        ...rawResult,
-        disclaimer: AI_DISCLAIMER,
-      };
       const userId = req.user?.id || null;
+
+      // Anonymous assessments have no history owner. Never retain them.
+      if (!userId) {
+        res.json({success:true, data:result});
+        return;
+      }
 
       // Save diagnostic log
       if (isUsingPrisma && prisma) {
@@ -142,8 +170,8 @@ cropHealthRouter.post(
             severity: result.severity,
             confidence: result.confidenceScore,
             managementAdvice: result.approvedManagementAdvice,
-            imageUrl: input.imageUrl && !input.imageUrl.startsWith('data:') ? input.imageUrl : null,
-            disclaimer: AI_DISCLAIMER,
+            imageUrl: null,
+            disclaimer: result.disclaimer,
             region: input.region || null,
             status: result.status,
           },
@@ -255,11 +283,11 @@ cropHealthRouter.post(
         const record = await prisma.cropDiagnosisLog.create({
           data: {
             source: 'telegram_bot',
-            farmerTelegramId: data.farmerTelegramId || null,
+            farmerTelegramId: null,
             crop: data.crop,
             symptoms: data.symptoms || null,
             diseaseIdentified: data.diseaseIdentified || null,
-            confidence: data.confidence || null,
+            confidence: data.confidence ?? null,
             region: data.region || null,
             language: data.language || null,
             status: 'synced_from_bot',
@@ -272,6 +300,7 @@ cropHealthRouter.post(
       const log = {
         id: `diag-sync-${Date.now()}`,
         ...data,
+        farmerTelegramId: undefined,
         source: 'telegram_bot',
         createdAt: new Date().toISOString(),
       };

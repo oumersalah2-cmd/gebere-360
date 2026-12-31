@@ -35,3 +35,10 @@ export function createDiagnosisRequestTracker() {
     isCurrent: (request: number) => request === generation,
   };
 }
+
+// Visual aid only. Every lookup still requires the full private receipt or an
+// authorized session. Do not derive a public label from a receipt secret.
+export function reviewNumber(id: string) {
+  if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)) return "—";
+  return id.slice(0,13).toUpperCase();
+}

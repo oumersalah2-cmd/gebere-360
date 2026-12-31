@@ -194,10 +194,10 @@ button:enabled,select,summary { cursor:pointer }
 .skip-link:focus {top:10px}
 .workspace { color:var(--ink); background:#f6f8f3; }
 .workspace-bar { min-height:72px; color:var(--ink); }
-.workspace-bar button[aria-label],.workspace-bar .language-control,.workspace-bar a[aria-label] { min-height:40px; min-width:40px; justify-content:center; }
+.workspace-bar button[aria-label],.workspace-bar .language-control,.workspace-bar a[aria-label] { min-height:44px; min-width:44px; justify-content:center; }
 .workspace-bar select { font-size:14px; }
 #app-navigation { padding:24px 16px 18px; scrollbar-width:thin; scrollbar-color:#43705d transparent; }
-#app-navigation a { min-height:43px; }
+#app-navigation a { min-height:44px; }
 #app-navigation a svg { flex:none; width:19px; height:19px; color:#b2d2be; }
 #app-navigation a[href="/"] > div:first-child { background:var(--leaf); border-radius:14px; box-shadow:none; }
 #app-navigation a[href="/"] svg { color:var(--ink); width:26px; height:26px; }
@@ -217,7 +217,7 @@ button:enabled,select,summary { cursor:pointer }
 #workspace-main :is(input:not([type]),input[type=text],input[type=number],input[type=date],input[type=tel],select,textarea):not(.sr-only),.auth-shell :is(input:not([type=checkbox]),select) {
   background-color:#fbfcfa; border-color:#bfcfc3; min-height:44px; font-size:1rem; max-width:100%; color:#16382c;
 }
-#workspace-main :where(button:not(.leaflet-control *),a.inline-flex):not([class*="absolute"]) {min-height:40px}
+#workspace-main :where(button:not(.leaflet-control *),a.inline-flex):not([class*="absolute"]) {min-height:44px}
 #workspace-main :where(.grid > *) {min-width:0}
 #workspace-main .text-gray-400 {color:#62756d}
 #workspace-main .text-gray-500 {color:#53685e}
@@ -286,3 +286,9 @@ button:enabled,select,summary { cursor:pointer }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { animation-duration:0.01ms!important;animation-iteration-count:1!important;transition-duration:0.01ms!important;scroll-behavior:auto!important }
 }
+
+#workspace-main :where(input[type=checkbox], input[type=radio]) { width: 1.25rem; height: 1.25rem; flex-shrink: 0; }
+#workspace-main summary { min-height: 44px; padding-block: 10px; }
+#workspace-main :where(button, a, summary) svg { flex-shrink: 0; }
+#workspace-main .vision-form :is(label, p) { font-size: 1rem; line-height: 1.5; }
+#workspace-main .vision-form button { min-height: 48px; }

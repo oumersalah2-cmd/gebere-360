@@ -42,12 +42,12 @@ export default function DashboardPage() {
       <section className="rounded-2xl border border-[#dce6d9] bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-bold text-[#164635]">
-            <MapPinned size={20} aria-hidden="true" />{tr("Saved plots", "Maasii galmaa’an", "የተቀመጡ ማሳዎች")}
+            <MapPinned size={20} aria-hidden="true" />{tr("Saved plots", "Maasiiwwan galmaa’an", "የተቀመጡ ማሳዎች")}
           </h2>
           <Link href="/land-calculator" className={button + " bg-[#eef5e8] text-[#164635]"}>{addPlot}</Link>
         </div>
         {plots === undefined ? (
-          <p role="status" className="my-3">{tr("Loading plots…", "Maasii fe’aa jira…", "ማሳዎች በመጫን ላይ…")}</p>
+          <p role="status" className="my-3">{tr("Loading plots…", "Maasiiwwan fe’aa jirra…", "ማሳዎች በመጫን ላይ…")}</p>
         ) : plots === null ? (
           <p role="alert" className="my-3">
             {tr("Could not load plots.", "Maasiiwwan fe’uu hin dandeenye.", "ማሳዎችን መጫን አልተቻለም።")}{" "}

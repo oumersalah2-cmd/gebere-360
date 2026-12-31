@@ -128,7 +128,7 @@ export default function UserProfilePage() {
       )}
 
       {saveFailed && <p role="alert" className="rounded-xl bg-red-50 p-4 text-red-800">
-        {copy(language === "am" ? "መገለጫዎ አልተቀመጠም።" : language === "om" ? "Odeeffannoon kee hin kuufamne." : "Could not save your profile. Check your connection and try again.")}
+        {copy(language === "am" ? "መገለጫዎ አልተቀመጠም።" : language === "om" ? "Odeeffannoon kee hin kuufamne. Intarneetii kee ilaalii irra deebi’i." : "Could not save your profile. Check your connection and try again.")}
       </p>}
       {demo && (
       <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 space-y-4">

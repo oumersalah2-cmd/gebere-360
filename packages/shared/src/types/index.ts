@@ -288,10 +288,12 @@ export interface NotificationItem {
 }
 
 export interface CropHealthDiagnosisNotice {
-  status: 'service_interface_ready' | 'telegram_bot_integrated' | 'web_ai_coming_soon';
-  botUsername: string;
+  status: 'configured' | 'service_interface_ready';
+  botIntegrationActive: boolean;
+  channels: {telegram: 'unverified'; whatsapp: 'unverified'};
+  webDiagnosisStatus: 'configured' | 'maize_only' | 'not_configured';
   notice: string;
-  supportedBotCrops: string[];
+  supportedCrops: string[];
 }
 
 export interface CropVariety {

@@ -241,12 +241,15 @@ describe('Gebere 360 - Extended Platform Modules & Security Suite', () => {
     });
 
     it('includes advisory disclaimer on diagnosis and answers agricultural questions', async () => {
+      await request(app).post('/api/v1/crop-health/diagnose')
+        .set('Authorization', farmerA)
+        .send({ crop: 'Barley', observedSymptoms: 'net-like streaks' }).expect(400);
       const diagRes = await request(app)
         .post('/api/v1/crop-health/diagnose')
         .set('Authorization', farmerA)
-        .send({ crop: 'Barley', observedSymptoms: 'net-like streaks' });
+        .send({ crop: 'Barley', observedSymptoms: 'Brown net-like streaks across leaves' });
       assert.equal(diagRes.status, 200);
-      assert.ok(diagRes.body.data.disclaimer.includes('Advisory Notice'));
+      assert.ok(diagRes.body.data.disclaimer.includes('cannot confirm'));
 
       const askRes = await request(app)
         .post('/api/v1/crop-health/ask')

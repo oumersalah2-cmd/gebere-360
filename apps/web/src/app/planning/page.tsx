@@ -338,7 +338,7 @@ function Editor({
             language === 'am'
               ? 'ዕቅዱን አስቀምጥ'
               : language === 'om'
-                ? 'Karoora olkaa’i'
+                ? 'Karoora waqtii kuusi'
                 : 'Save seasonal plan',
           )}
         </button>
@@ -557,7 +557,7 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
                     language === 'am'
                       ? 'የወቅቱ ዕቅዶቼ'
                       : language === 'om'
-                        ? 'Karoorawwan koo'
+                        ? 'Karoorawwan waqtii koo'
                         : 'My seasonal plans',
                   )}
                 </h2>
@@ -568,7 +568,7 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
                       <h3>{plots.find((p) => p.id === item.plotId)?.plotName}</h3>
                       <span>
                         {item.harvest
-                          ? txt('Harvest recorded', 'Callaan galmaa’e', 'ምርት ተመዝግቧል')
+                          ? txt('Harvest recorded', 'Oomishni galmaa’eera', 'ምርት ተመዝግቧል')
                           : item.observation
                             ? txt('Harvest only', 'Callaa qofa', 'ምርት ብቻ')
                             : item.soil && !item.review && !item.status

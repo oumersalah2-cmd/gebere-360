@@ -91,17 +91,17 @@ describe('Crop Protection & Agricultural Medicines Test Suite', () => {
       assert.equal(res.body.data.crop, 'Coffee');
       assert.ok(res.body.data.ipmRecommendation);
       assert.ok(res.body.data.safetyNotice);
-      assert.ok(res.body.data.safetyNotice.includes('SAFETY MANDATE'));
+      assert.match(res.body.data.safetyNotice, /adviser/);
       assert.ok(Array.isArray(res.body.data.culturalPractices));
       assert.ok(Array.isArray(res.body.data.registeredProducts));
     });
 
-    test('GET /api/v1/crop-protection/guidance with wheat returns registered fungicides', async () => {
+    test('GET /api/v1/crop-protection/guidance does not prescribe products from a disease name', async () => {
       const res = await request(app).get('/api/v1/crop-protection/guidance?crop=wheat&disease=stripe');
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
       assert.equal(res.body.data.crop, 'Wheat');
-      assert.ok(res.body.data.registeredProducts.length > 0);
+      assert.deepEqual(res.body.data.registeredProducts, []);
     });
   });
 
@@ -160,6 +160,7 @@ describe('Crop Protection & Agricultural Medicines Test Suite', () => {
           supplierName: 'Adaa Farmers Coop Union Test',
           storeName: 'Bishoftu Branch',
           licenseNumber: 'ETH-OR-AG-TEST-001',
+          contactEmail: 'qa@example.invalid', notes: 'private note', stockQuantity: 9,
           packageSize: '1 kg pouch',
           priceAmount: 840,
           currency: 'ETB',
@@ -172,7 +173,21 @@ describe('Crop Protection & Agricultural Medicines Test Suite', () => {
       assert.equal(res.body.success, true);
       assert.ok(res.body.data.id);
       assert.equal(res.body.data.priceAmount, 840);
+      assert.equal(res.body.data.isVerifiedDealer, false);
       createdListingId = res.body.data.id;
+    });
+
+    test('seller private fields are hidden on public results and product details', async () => {
+      for (const path of ['listings','products/prod-copper-oxychloride']) {
+        const res = await request(app).get('/api/v1/crop-protection/'+path).expect(200);
+        const row = (res.body.data.listings ?? res.body.data).find(l=>l.id===createdListingId);
+        assert.equal(row.contactPhone,'+251 91 999 8877');
+        for (const field of ['supplierId','licenseNumber','notes','contactEmail','stockQuantity','isVerifiedDealer'])
+          assert.equal(field in row,false,field);
+      }
+      const mine=await request(app).get('/api/v1/crop-protection/listings?myOnly=true')
+        .set('Authorization', supplierA.authHeader).expect(200);
+      assert.equal(mine.body.data.find(row=>row.id===createdListingId).notes, 'private note');
     });
 
     test('PATCH /api/v1/crop-protection/listings/:id blocks Supplier B from modifying Supplier A listing (403)', async () => {
@@ -198,7 +213,7 @@ describe('Crop Protection & Agricultural Medicines Test Suite', () => {
       assert.equal(res.body.data.priceAmount, 830);
     });
 
-    test('POST /api/v1/crop-protection/listings/:id/inquiries allows farmer to send inquiry', async () => {
+    test('POST /api/v1/crop-protection/listings/:id/inquiries never confirms an undelivered message', async () => {
       const res = await request(app)
         .post(`/api/v1/crop-protection/listings/${createdListingId}/inquiries`)
         .send({
@@ -207,10 +222,10 @@ describe('Crop Protection & Agricultural Medicines Test Suite', () => {
           message: 'Is this available for pickup tomorrow morning?',
           quantityRequested: 5,
         });
-      assert.equal(res.status, 201);
-      assert.equal(res.body.success, true);
-      assert.ok(res.body.data.id);
-      assert.equal(res.body.data.senderName, 'Gemechu Desta');
+      assert.equal(res.status, 503);
+      assert.equal(res.body.success, false);
+      assert.equal(res.body.error.code,'DISPATCH_UNAVAILABLE');
+      assert.equal(res.body.data, undefined);
     });
 
     test('DELETE /api/v1/crop-protection/listings/:id blocks Supplier B from deleting Supplier A listing (403)', async () => {
@@ -228,4 +243,19 @@ describe('Crop Protection & Agricultural Medicines Test Suite', () => {
       assert.equal(res.body.success, true);
     });
   });
+});
+
+test('database errors never return sample dealers or sample products', async t => {
+  const db = require('../../dist/lib/db');
+  const app = createApp();
+  const saved = {prisma:db.prisma,isUsingPrisma:db.isUsingPrisma};
+  t.after(() => Object.assign(db,saved));
+  db.isUsingPrisma = true;
+  const unavailable = async () => { throw Error('Offline'); };
+  db.prisma = {cropProtectionProduct:{findMany:unavailable,findUnique:unavailable},cropProtectionListing:{findMany:unavailable}};
+  for(const route of ['products','products/prod-copper-oxychloride','listings']) {
+    const res=await request(app).get('/api/v1/crop-protection/'+route).expect(503);
+    assert.equal(res.body.error.code,'CATALOGUE_UNAVAILABLE');
+    assert.equal(res.body.data,undefined);
+  }
 });

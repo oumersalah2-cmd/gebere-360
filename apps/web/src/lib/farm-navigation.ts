@@ -21,9 +21,9 @@ export function farmNavigation(language: Language) {
       href: "/gebere-vision-ai", action: tr("Check my crop", "Midhaan koo ilaali", "ሰብሌን ልመርምር"), actionHref: "/gebere-vision-ai",
       description: tr("Check a leaf photo and learn what to do next.", "Suuraa baalaa ilaali, itti aansuun maal akka gootu beeki.", "የቅጠል ፎቶ ይመርምሩና ቀጥሎ ምን ማድረግ እንዳለብዎ ይወቁ።"),
       tools: [
-        { href: "/gebere-vision-ai", name: tr("Check a crop photo", "Suuraa midhaanii ilaali", "የሰብል ፎቶ ይመርምሩ"), icon: Camera },
+        { href: "/gebere-vision-ai", name: tr("Check a crop photo", "Suuraa midhaanii sakatta’i", "የሰብል ፎቶ ይመርምሩ"), icon: Camera },
         { href: "/crop-protection", name: tr("Crop protection", "Eegumsa midhaanii", "የሰብል ጥበቃ"), icon: ShieldCheck },
-        { href: "/crops", name: tr("Crop guide", "Gorsa midhaanii", "የሰብል መመሪያ"), icon: Wheat },
+        { href: "/crops", name: tr("Crop guide", "Qajeelfama midhaanii", "የሰብል መመሪያ"), icon: Wheat },
       ],
     },
     {
@@ -33,7 +33,7 @@ export function farmNavigation(language: Language) {
       tools: [
         { href: "/finance", name: tr("Income and costs", "Galii fi baasii", "ገቢና ወጪ"), icon: Wallet },
         { href: "/expenses", name: tr("Expenses", "Baasii", "ወጪዎች"), icon: Wallet },
-        { href: "/profit-calculator", name: tr("Profit calculator", "Herrega bu’aa", "የትርፍ ስሌት"), icon: Calculator },
+        { href: "/profit-calculator", name: tr("Profit calculator", "Shallaggii bu’aa", "የትርፍ ስሌት"), icon: Calculator },
       ],
     },
     {

@@ -1,24 +1,21 @@
 "use client";
 import { useCopy } from "@/lib/use-copy";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import {
-  ShieldCheck,
   ShieldAlert,
   Search,
   Filter,
   AlertTriangle,
-  Info,
   CheckCircle2,
   PhoneCall,
   MapPin,
   Sparkles,
-  Package,
   X,
-  Send,
   Eye,
   Store,
 } from "lucide-react";
+import { useSession } from "@/lib/use-session";
 import { apiClient } from "@/lib/api-client";
 import {
   CropProtectionProduct,
@@ -40,8 +37,8 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
             "Waagii Baala Bunaa (CLR - Hemileia vastatrix)",
             "Dhibee Baakteeriyaa fi Bulaayitii",
           ],
-          summary: "Farra fangaasii oomisha bunaatiif eeyyamame. Firiilee fi baala dhibee irraa ittisa.",
-          usesNotes: "Biifa dursaa yeroo rooba dura godhaa; guyyoota 21-28 gidduutti irra deebisaa.",
+
+
         };
       case "prod-tilt-propiconazole":
         return {
@@ -53,8 +50,8 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
             "Dhibee Baala Garbuu (Net Blotch)",
             "Iskaldii Garbuu (Scald)",
           ],
-          summary: "Farra fangaasii sirnaawaa waagii qamadii fi dhibee baala garbuu ittisu.",
-          usesNotes: "Mallattoon waagii jalqaba yommuu mul'atu battalumatti biifama.",
+
+
         };
       case "prod-24d-amine-720":
         return {
@@ -63,8 +60,8 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
           targetPests: [
             "Aramaa baala bal’aa (Mech/Guzootiyaa, Qobboo, Raafuu boqqolloo, Amaranthus)",
           ],
-          summary: "Farra aramaa filatamaa maasii xaafii, qamadii fi garbuu keessaa aramaa balleessu.",
-          usesNotes: "Xaafiin yeroo damee baasu (torbee 4-6) qofa biifama; baala dhangaggoo irraa fageessaa.",
+
+
         };
       case "prod-mancozeb-80wp":
         return {
@@ -75,8 +72,8 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
             "Waagii Baala Garbuu",
             "Dhibee Bulaayitii Baalaa",
           ],
-          summary: "Farra fangaasii ittisaa bal’aa dhibee waagii xaafii fi baala garbuutiif oolu.",
-          usesNotes: "Biifa ittisaa dhibeen utuu hin babal'atin dura kan kennamu.",
+
+
         };
       case "prod-cruiser-seed-protectant":
         return {
@@ -87,8 +84,8 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
             "Dhibee buutii sanyii Qamadii fi Garbuu (Smuts)",
             "Dhibee biqiltuu daangoo fi Pythium",
           ],
-          summary: "Qoricha sirnaawaa sanyiin utuu hin facaafamin dura ittiin dibamu.",
-          usesNotes: "Sanyiin dibame matumaa nyaata namaa fi beelladaaf hin oolu.",
+
+
         };
       case "prod-trichoderma-viride":
         return {
@@ -99,8 +96,8 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
             "Dhibee daangoo biqiltuu bunaa",
             "Dhibee fangaasii biyyee fi midhaanii",
           ],
-          summary: "Qoricha baayoloojikaalaa uumamaa qulqulluu biqiltuu bunaa fi qamadii eegu.",
-          usesNotes: "Keemikaala biraa waliin hin makin; qoricha uumamaa 100% nageenya qabudha.",
+
+
         };
       case "prod-decis-deltamethrin":
         return {
@@ -111,8 +108,8 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
             "Ilbiisa baala bunaa (Leaf Miner)",
             "Bollworm fi Aafidii midhaanii",
           ],
-          summary: "Farra ilbiisotaa saffisaan hojjatu hawaanisa qamadii fi ilbiisa bunaatiif.",
-          usesNotes: "Abaaboo yeroo kanniisi dammaa jirtutti matumaa hin biifinaa.",
+
+
         };
       case "prod-pallas-pyroxsulam":
         return {
@@ -123,8 +120,8 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
             "Aramaa saardoo (Ryegrass)",
             "Aramaa baala bal’aa qamadii keessaa",
           ],
-          summary: "Farra aramaa addaa maasii qamadii qofaaf eeyyamame. Garbuu fi xaafii irratti hin fayyadominaa.",
-          usesNotes: "Qamadii qofaaf; garbuu fi xaafii ni ajjeesa waan ta'eef of eeggadhaa.",
+
+
         };
     }
   } else if (lang === "am") {
@@ -138,8 +135,8 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
             "የቡና ቅጠል ዝገት (CLR / Hemileia vastatrix)",
             "የባክቴሪያ ቅርፊት በሽታ",
           ],
-          summary: "በቡና ምርት ላይ የሚከሰተውን ቦረንቲ እና የቅጠል ዝገት የሚከላከል ፈቃድ ያለው መድኃኒት።",
-          usesNotes: "ከዝናብ በፊት የቅድመ-መከላከል ርጭት ያድርጉ፤ በየ3-4 ሳምንቱ ይደገማል።",
+
+
         };
       case "prod-tilt-propiconazole":
         return {
@@ -151,8 +148,8 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
             "የገብስ ቅጠል ጥቁረት (Net Blotch)",
             "የገብስ ስካልድ በሽታ",
           ],
-          summary: "በስንዴና ገብስ ላይ የሚከሰተውን አደገኛ የዝገት በሽታ የሚቆጣጠር ሲስተሚክ ፈንገስ ማጥፊያ።",
-          usesNotes: "የዝገት ምልክት በቅጠል ላይ እንደታየ ወዲያውኑ ይርጩ፤ የ30 ቀናት የጥበቃ ጊዜ አለው።",
+
+
         };
       case "prod-24d-amine-720":
         return {
@@ -161,8 +158,8 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
           targetPests: [
             "ሰፋፊ ቅጠል ያላቸው አረሞች (መጭ፣ ኮመሊና፣ አለብላቢት፣ አሜከላ)",
           ],
-          summary: "በጤፍ፣ ስንዴና ገብስ ማሳ ውስጥ ሰፋፊ አረሞችን የሚመርጥና የሚያጠፋ መድኃኒት።",
-          usesNotes: "ጤፍ በደንብ ባበቀለበት ወቅት (ከተዘራ ከ4-6 ሳምንት) ብቻ ይርጩ፤ ወደ ጥራጥሬ ማሳ እንዳይሄድ ይጠንቀቁ።",
+
+
         };
       case "prod-mancozeb-80wp":
         return {
@@ -173,8 +170,8 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
             "የገብስ ቅጠል ዝገት",
             "የቅጠል ብላይት በሽታዎች",
           ],
-          summary: "የጤፍ ዝገትን እና የሰብል ቅጠል በሽታዎችን የሚከላከል አስተማማኝ የፈንገስ መድኃኒት።",
-          usesNotes: "ከባድ ዝናብ ከዘነበ በኋላ እንደገና መርጨት ያስፈልጋል።",
+
+
         };
       case "prod-cruiser-seed-protectant":
         return {
@@ -185,8 +182,8 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
             "የስንዴና ገብስ የዘር ላይ ጥቁረት (Smut)",
             "የስንዴ ቡቃያ መበስበስ",
           ],
-          summary: "ዘር ከመዘራቱ በፊት የሚቀባና ቡቃያውን ከመሬት ውስጥ ተባይና ፈንገስ የሚጠብቅ መድኃኒት።",
-          usesNotes: "የተቀባ ዘር በፍጹም ለሰው ምግብ ወይም ለእንስሳት መኖ መዋል የለበትም።",
+
+
         };
       case "prod-trichoderma-viride":
         return {
@@ -197,8 +194,8 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
             "የችግኝ መድረቅ በሽታ",
             "የአፈር ውስጥ ፈንገሶች",
           ],
-          summary: "ተፈጥሯዊ እና ኦርጋኒክ የሆነ ጠቃሚ ፈንገስ፤ የቡና ችግኝ ማፍያዎችን ከሥር መበስበስ ይጠብቃል።",
-          usesNotes: "100% ተፈጥሯዊ ባዮሎጂካል መድኃኒት፤ ከኬሚካል ጋር አብረው አይቀላቅሉ።",
+
+
         };
       case "prod-decis-deltamethrin":
         return {
@@ -209,8 +206,8 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
             "የቡና ቅጠል ቆርጣጭ ነፍሳት",
             "የስንዴ አፊዶች እና ግንዶች ቆርጣጭ",
           ],
-          summary: "በሰብል ላይ ድንገት የሚከሰተውን የአሜሪካን የበረሃ ትልና ተባይ በአስተማማኝ ሁኔታ የሚያጠፋ።",
-          usesNotes: "ለማር ንቦች በጣም አደገኛ ስለሆነ ሰብል ባበበበት ወቅት በጭራሽ አይርጩ።",
+
+
         };
       case "prod-pallas-pyroxsulam":
         return {
@@ -220,8 +217,8 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
             "የስንዴ አጃ (Wild Oats - Avena fatua)",
             "የስንዴ ጎመንዘር እና ሰፋፊ አረሞች",
           ],
-          summary: "ለስንዴ ሰብል ብቻ የተፈቀደ ልዩ የአረም ማጥፊያ። በገብስ እና ጤፍ ላይ በጭራሽ አይጠቀሙ።",
-          usesNotes: "ለስንዴ ብቻ የተፈቀደ፤ በገብስ ወይም ጤፍ ላይ ቢረጩ ሰብሉን ሙሉ በሙሉ ያጠፋል።",
+
+
         };
     }
   }
@@ -230,13 +227,14 @@ function getLocalizedProductInfo(p: CropProtectionProduct, lang: Language) {
     tradeName: p.tradeName,
     brandName: p.brandName || "",
     targetPests: p.targetPests,
-    summary: p.activeIngredient,
-    usesNotes: p.safetyPrecautions[0] || "",
+
+
   };
 }
 
 export default function CropProtectionPage() {
   const copy = useCopy();
+  const signedIn = useSession();
   const { language, addNotification } = useApp();
   const t = translations[language] || translations.en;
 
@@ -254,26 +252,16 @@ export default function CropProtectionPage() {
 
   // Modals
   const [selectedProduct, setSelectedProduct] = useState<CropProtectionProduct | null>(null);
-  const [inquiryListing, setInquiryListing] = useState<CropProtectionListing | null>(null);
   const [showAddListingModal, setShowAddListingModal] = useState(false);
-
-  // Inquiry Form State
-  const [inquiryName, setInquiryName] = useState("");
-  const [inquiryPhone, setInquiryPhone] = useState("+251 ");
-  const [inquiryMessage, setInquiryMessage] = useState("");
-  const [inquiryQuantity, setInquiryQuantity] = useState<number>(1);
-  const [inquirySending, setInquirySending] = useState(false);
-  const [inquirySuccess, setInquirySuccess] = useState(false);
 
   // Add Listing Form State
   const [newListingProductId, setNewListingProductId] = useState("");
   const [newListingSupplierName, setNewListingSupplierName] = useState("");
   const [newListingStoreName, setNewListingStoreName] = useState("");
-  const [newListingLicense, setNewListingLicense] = useState("");
-  const [newListingPackageSize, setNewListingPackageSize] = useState("1 kg packet");
-  const [newListingPrice, setNewListingPrice] = useState<number>(850);
-  const [newListingZone, setNewListingZone] = useState("East Shewa");
-  const [newListingWoreda, setNewListingWoreda] = useState("Bishoftu");
+  const [newListingPackageSize, setNewListingPackageSize] = useState("");
+  const [newListingPrice, setNewListingPrice] = useState<number>(0);
+  const [newListingZone, setNewListingZone] = useState("");
+  const [newListingWoreda, setNewListingWoreda] = useState("");
   const [newListingPhone, setNewListingPhone] = useState("+251 ");
   const [newListingSubmitting, setNewListingSubmitting] = useState(false);
   const [newListingSuccess, setNewListingSuccess] = useState(false);
@@ -310,7 +298,9 @@ export default function CropProtectionPage() {
     { id: "biological_control", label: t.categories.biological_control },
   ];
 
+  const currentLoad = useRef(0);
   const loadData = useCallback(async () => {
+    const request = ++currentLoad.current;
     setLoading(true);
     setError(null);
     try {
@@ -325,19 +315,23 @@ export default function CropProtectionPage() {
         }),
       ]);
 
+      if (request !== currentLoad.current) return;
       setProducts(prodRes.products);
       setListings(listRes);
     } catch (err: unknown) {
+      if (request !== currentLoad.current) return;
+      setProducts([]);
+      setListings([]);
       console.error("Failed to load crop protection data:", err);
       setError(
         language === "om"
-          ? "Kuusaa qorichaa qunnamuu hin dandeenye. Maaloo intarneetii keessan mirkaneeffadhaa."
+          ? "Odeeffannoo argachuu hin dandeenye. Intarneetii kee ilaali."
           : language === "am"
           ? "የመድኃኒት መረጃ ቋቱን ማግኘት አልተቻለም። እባክዎ የበይነመረብ ግንኙነትዎን ያረጋግጡ።"
           : "Unable to connect to the agricultural database. Please check your connection."
       );
     } finally {
-      setLoading(false);
+      if (request === currentLoad.current) setLoading(false);
     }
   }, [selectedCrop, selectedCategory, searchQuery, selectedZone, t.allZones, language]);
 
@@ -357,41 +351,6 @@ export default function CropProtectionPage() {
     loadData();
   };
 
-  // Submit Inquiry
-  const handleSubmitInquiry = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!inquiryListing) return;
-
-    setInquirySending(true);
-    try {
-      const res = await apiClient.sendCropProtectionInquiry(inquiryListing.id, {
-        listingId: inquiryListing.id,
-        senderName: inquiryName,
-        senderPhone: inquiryPhone,
-        message: inquiryMessage || `I am requesting availability for ${inquiryListing.packageSize}.`,
-        quantityRequested: inquiryQuantity,
-      });
-
-      if (res.success) {
-        setInquirySuccess(true);
-        addNotification({
-          title: language === "om" ? "Gaaffiin Daldalaaf Ergameera" : language === "am" ? "ጥያቄዎት ለአቅራቢው ተልኳል" : "Inquiry Sent to Input Dealer",
-          message: `${inquiryListing.packageSize} - ${inquiryListing.supplierName}`,
-          type: "marketplace",
-        });
-        setTimeout(() => {
-          setInquirySuccess(false);
-          setInquiryListing(null);
-          setInquiryMessage("");
-        }, 2000);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setInquirySending(false);
-    }
-  };
-
   // Submit New Listing
   const handleCreateListing = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -400,6 +359,10 @@ export default function CropProtectionPage() {
       return;
     }
 
+    if (!/^(?:\+251|0)[79]\d{8}$/.test(newListingPhone.replace(/[ ()-]/g, ""))) {
+      setNewListingError("No valid phone number");
+      return;
+    }
     setNewListingSubmitting(true);
     setNewListingError(null);
 
@@ -408,7 +371,6 @@ export default function CropProtectionPage() {
         productId: newListingProductId,
         supplierName: newListingSupplierName,
         storeName: newListingStoreName,
-        licenseNumber: newListingLicense,
         packageSize: newListingPackageSize,
         priceAmount: Number(newListingPrice),
         region: "Oromia",
@@ -421,7 +383,7 @@ export default function CropProtectionPage() {
       if (res.success) {
         setNewListingSuccess(true);
         addNotification({
-          title: language === "om" ? "Qorichi Gabaaf Dhiyaateera" : language === "am" ? "ምርቱ ለገበያ ቀርቧል" : "Input Listing Published",
+          title: language === "om" ? "Galteen gabaaf dhiyaate" : language === "am" ? "ምርቱ ለገበያ ቀርቧል" : "Input Listing Published",
           message: `${newListingPackageSize} @ ${newListingPrice} ETB`,
           type: "marketplace",
         });
@@ -458,17 +420,6 @@ export default function CropProtectionPage() {
     }
   };
 
-  // Helper for WHO toxicity color
-  const getWHOToxicityClass = (whoClass: string) => {
-    if (whoClass.includes("Class II")) {
-      return "bg-amber-50 text-amber-900 border-amber-300";
-    } else if (whoClass.includes("Class III")) {
-      return "bg-blue-50 text-blue-900 border-blue-200";
-    } else {
-      return "bg-emerald-50 text-emerald-900 border-emerald-200";
-    }
-  };
-
   return (
     <div className="max-w-7xl mx-auto space-y-8 pb-16">
       <div className="rounded-3xl bg-[#103e32] p-6 text-white sm:p-8">
@@ -480,7 +431,7 @@ export default function CropProtectionPage() {
             {copy(t.subtitle)}
           </p>
           <div className="text-xs text-emerald-200/80 font-medium italic">
-            {t.regionalNote}
+            {copy("Check prices and availability directly with the seller.")}
           </div>
 
           <div className="pt-2 flex flex-wrap items-center gap-3">
@@ -492,58 +443,22 @@ export default function CropProtectionPage() {
               <span>{t.aiDiagnoseBtn}</span>
             </Link>
 
-            <button
+            {products.length > 0 && (signedIn ? <button
               onClick={() => setShowAddListingModal(true)}
               className="inline-flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white border border-white/20 px-4 py-2.5 rounded-xl font-semibold text-xs transition-all"
             >
               <Store className="h-4 w-4" />
-              <span>{t.listDealerBtn}</span>
-            </button>
+              <span>{copy("List a product")}</span>
+            </button> : <Link href="/auth/login?next=crop-protection" className="inline-flex min-h-12 items-center rounded-xl border px-4 text-sm font-bold text-white">
+              {copy("Sign in to list a product")}
+            </Link>)}
           </div>
         </div>
       </div>
 
-      {/* 2. Key Metric Stat Pills */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="bg-white rounded-2xl p-4 border border-[#E5DFD3] shadow-sm flex items-center gap-3.5">
-          <div className="h-11 w-11 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center font-bold">
-            <ShieldCheck className="h-6 w-6" />
-          </div>
-          <div>
-            <div className="text-xl font-bold text-gray-900">{products.length}</div>
-            <div className="text-xs text-gray-500 font-medium">{t.statRegistered}</div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl p-4 border border-[#E5DFD3] shadow-sm flex items-center gap-3.5">
-          <div className="h-11 w-11 rounded-xl bg-emerald-50 text-[#2D6A4F] flex items-center justify-center font-bold">
-            <Package className="h-6 w-6" />
-          </div>
-          <div>
-            <div className="text-xl font-bold text-gray-900">{listings.length}</div>
-            <div className="text-xs text-gray-500 font-medium">{t.statOffers}</div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl p-4 border border-[#E5DFD3] shadow-sm flex items-center gap-3.5">
-          <div className="h-11 w-11 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold">
-            <MapPin className="h-6 w-6" />
-          </div>
-          <div>
-            <div className="text-xl font-bold text-gray-900">{copy("5+ Zones")}</div>
-            <div className="text-xs text-gray-500 font-medium">{t.statCoverage}</div>
-          </div>
-        </div>
-
-        <div className="bg-white rounded-2xl p-4 border border-[#E5DFD3] shadow-sm flex items-center gap-3.5">
-          <div className="h-11 w-11 rounded-xl bg-purple-50 text-purple-700 flex items-center justify-center font-bold">
-            <CheckCircle2 className="h-6 w-6" />
-          </div>
-          <div>
-            <div className="text-xl font-bold text-gray-900">{copy("100% Verified")}</div>
-            <div className="text-xs text-gray-500 font-medium">{t.statVerified}</div>
-          </div>
-        </div>
+      <div className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-amber-950">
+        <ShieldAlert className="shrink-0" aria-hidden="true"/>
+        <p>{copy("This is a catalogue only. Gebere has not verified sellers or product registration. Ask a farm adviser before buying or spraying.")}</p>
       </div>
 
       {/* 3. Search and Filtering Bar */}
@@ -694,7 +609,6 @@ export default function CropProtectionPage() {
                     </span>
 
                     <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-mono">
-                      <CheckCircle2 className="h-3 w-3 text-emerald-600" />
                       <span>{product.registrationNumber}</span>
                     </span>
                   </div>
@@ -745,21 +659,7 @@ export default function CropProtectionPage() {
                     </div>
                   </div>
 
-                  {/* WHO Toxicity & Pre-Harvest Interval (PHI) */}
-                  <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[11px]">
-                    <span
-                      className={`px-2 py-0.5 rounded-md border text-[10px] font-bold ${getWHOToxicityClass(
-                        product.whoToxicityClass
-                      )}`}
-                    >
-                      {product.whoToxicityClass.split(" ")[0]} {product.whoToxicityClass.split(" ")[1]}
-                    </span>
-
-                    <span className="text-gray-500 font-medium">
-                      {t.phiLabel} <strong className="text-gray-800">{product.withholdingPeriodDays} {t.days}</strong>
-                    </span>
-                  </div>
-                </div>
+               </div>
 
                 {/* Card Footer: Pricing and Action */}
                 <div className="bg-[#FAF7F2] px-5 py-3.5 border-t border-[#E5DFD3] flex items-center justify-between gap-2">
@@ -855,112 +755,13 @@ export default function CropProtectionPage() {
               </button>
             </div>
 
-            {/* Official Registration Authority Information */}
-            <div className="bg-blue-50/70 border border-blue-200 rounded-2xl p-4 text-xs space-y-2 text-blue-900">
-              <div className="flex items-center gap-2 font-bold text-blue-950">
-                <ShieldCheck className="h-4 w-4 text-blue-700" />
-                <span>{t.modalRegBadge}</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px]">
-                <div>
-                  <strong>{t.regAuthority}</strong> {selectedProduct.registrationAuthority}
-                </div>
-                <div>
-                  <strong>{t.sourceOrg}</strong> {selectedProduct.sourceOrganization}
-                </div>
-                <div>
-                  <strong>{t.whoRating}</strong> {selectedProduct.whoToxicityClass}
-                </div>
-                <div>
-                  <strong>{t.phiDays}</strong> {selectedProduct.withholdingPeriodDays} {t.days}
-                </div>
-              </div>
-            </div>
+            <p className="rounded-xl bg-amber-50 p-4 text-amber-950">{copy("Check the current label with a farm adviser. Never choose a spray from a photo alone.")}</p>
 
-            {/* Approved Uses & Application Timing */}
-            <div className="space-y-3">
-              <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wider">
-                {t.approvedUsesTitle}
-              </h4>
-              <div className="space-y-2.5">
-                {selectedProduct.approvedUses && selectedProduct.approvedUses.length > 0 ? (
-                  selectedProduct.approvedUses.map((use, idx) => (
-                    <div
-                      key={idx}
-                      className="bg-[#FAF7F2] p-4 rounded-2xl border border-[#E5DFD3] text-xs space-y-1.5"
-                    >
-                      <div className="flex items-center justify-between font-bold text-[#1B4332]">
-                        <span>{t.cropLabel} {t.crops[use.crop as keyof typeof t.crops] || use.crop}</span>
-                        <span className="text-[11px] text-gray-500">{t.phiLabel} {use.phiDays} {t.days}</span>
-                      </div>
-                      <div>
-                        <strong>{t.targetProblemLabel}</strong> {use.targetProblem}
-                      </div>
-                      <div>
-                        <strong>{t.appMethodLabel}</strong> {use.applicationMethod}
-                      </div>
-                      <div>
-                        <strong>{t.optimalTimingLabel}</strong> {use.applicationTiming}
-                      </div>
-                      <div className="text-gray-600 bg-white p-2 rounded-xl border border-gray-100 text-[11px] mt-1">
-                        ⚠️ <strong>{t.safetyLabelNote}</strong> {use.safetyNotes}
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <p className="text-xs text-gray-500 italic">{copy("Label application details available on request.")}</p>
-                )}
-              </div>
-            </div>
-
-            {/* Safety Precautions and Required PPE */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-2">
-                <h5 className="text-xs font-bold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <AlertTriangle className="h-4 w-4 text-amber-700" />
-                  <span>{t.mandatoryPPE}</span>
-                </h5>
-                <ul className="space-y-1 text-xs text-amber-950">
-                  {selectedProduct.ppeRequirements.map((ppe, i) => (
-                    <li key={i} className="flex items-start gap-1.5">
-                      <span className="text-amber-600 font-bold">•</span>
-                      <span>{ppe}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div className="bg-gray-50 border border-gray-200 rounded-2xl p-4 space-y-2">
-                <h5 className="text-xs font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <Info className="h-4 w-4 text-gray-600" />
-                  <span>{t.safetyPrecautions}</span>
-                </h5>
-                <ul className="space-y-1 text-xs text-gray-700">
-                  {selectedProduct.safetyPrecautions.map((safe, i) => (
-                    <li key={i} className="flex items-start gap-1.5">
-                      <span className="text-gray-400 font-bold">•</span>
-                      <span>{safe}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-
-            {/* Storage and Disposal */}
-            <div className="bg-[#FAF7F2] p-4 rounded-2xl border border-[#E5DFD3] text-xs space-y-2 text-gray-700">
-              <div>
-                <strong>{t.safeStorage}</strong> {selectedProduct.storageInstructions}
-              </div>
-              <div>
-                <strong>{t.safeDisposal}</strong> {selectedProduct.disposalInstructions}
-              </div>
-            </div>
-
-            {/* Local Verified Suppliers in Oromia */}
+            {/* Supplier contact is initiated by the farmer. */}
             <div className="space-y-3 pt-2 border-t border-gray-100">
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wider">
-                  {t.localDealersTitle}
+                  {copy("Seller listings")}
                 </h4>
                 <span className="text-xs text-gray-500 font-medium">
                   {listings.filter((l) => l.productId === selectedProduct.id).length} {t.offersAvailable}
@@ -980,11 +781,6 @@ export default function CropProtectionPage() {
                           <span className="text-xs font-bold text-gray-900">
                             {dealerOffer.supplierName}
                           </span>
-                          {dealerOffer.isVerifiedDealer && (
-                            <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-1.5 py-0.5 rounded">
-                              {t.licensedDealer}
-                            </span>
-                          )}
                         </div>
                         <div className="text-[11px] text-gray-500 flex items-center gap-2">
                           <MapPin className="h-3 w-3 text-gray-400" />
@@ -996,21 +792,19 @@ export default function CropProtectionPage() {
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between sm:justify-end gap-3 self-stretch sm:self-auto">
+                      <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3 self-stretch sm:self-auto">
                         <div className="text-right">
                           <div className="text-sm font-bold text-[#1B4332]">
                             {dealerOffer.priceAmount.toLocaleString()} {dealerOffer.currency}
                           </div>
-                          <div className="text-[10px] text-emerald-700 font-medium">{t.inStock}</div>
+                          <div className="text-[10px] text-emerald-700 font-medium">{dealerOffer.inStock ? t.inStock : copy("Out of stock")}</div>
                         </div>
 
-                        <button
-                          onClick={() => setInquiryListing(dealerOffer)}
-                          className="bg-[#2D6A4F] hover:bg-[#1B4332] text-white px-3 py-1.5 rounded-xl text-xs font-semibold shadow-xs flex items-center gap-1.5"
-                        >
-                          <Send className="h-3 w-3" />
-                          <span>{t.inquireBuyBtn}</span>
-                        </button>
+                        {/^(?:\+251|0)[79]\d{8}$/.test(dealerOffer.contactPhone.replace(/[ ()-]/g, "")) ?
+                          <a href={`tel:${dealerOffer.contactPhone.replace(/[ ()-]/g, "")}`}
+                            className="flex min-h-12 items-center gap-2 rounded-xl bg-[#1B4332] px-3 text-sm font-semibold text-white">
+                            <PhoneCall size={18}/>{copy("Call seller")} · {dealerOffer.contactPhone}
+                          </a> : <span className="text-sm">{copy("No valid phone number")}</span>}
                       </div>
                     </div>
                   ))}
@@ -1036,142 +830,18 @@ export default function CropProtectionPage() {
         </div>
       )}
 
-      {/* 7. Farmer Inquiry Modal */}
-      {inquiryListing && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 border border-[#E5DFD3] shadow-2xl space-y-4">
-            <div className="flex items-start justify-between border-b border-gray-100 pb-3">
-              <div>
-                <h3 className="text-base font-bold text-gray-900">{t.inquiryTitle}</h3>
-                <p className="text-xs text-gray-500">{inquiryListing.supplierName}</p>
-              </div>
-              <button
-                onClick={() => setInquiryListing(null)}
-                className="p-1 rounded-full text-gray-400 hover:text-gray-700"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            {inquirySuccess ? (
-              <div className="py-8 text-center space-y-2">
-                <CheckCircle2 className="h-10 w-10 text-emerald-600 mx-auto" />
-                <h4 className="text-sm font-bold text-gray-900">{t.inquirySuccessTitle}</h4>
-                <p className="text-xs text-gray-500">
-                  {t.inquirySuccessMsg}
-                </p>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmitInquiry} className="space-y-3.5 text-xs">
-                <div className="bg-[#FAF7F2] p-3 rounded-xl border border-[#E5DFD3]">
-                  <div className="font-bold text-gray-800">{inquiryListing.packageSize}</div>
-                  <div className="text-emerald-800 font-bold">
-                    {inquiryListing.priceAmount.toLocaleString()} {inquiryListing.currency}
-                  </div>
-                  <div className="text-gray-500 text-[11px]">
-                    {inquiryListing.woreda}, {inquiryListing.zone}
-                  </div>
-                  <div className="text-blue-900 text-[11px] font-semibold mt-1 flex items-center gap-1">
-                    <PhoneCall className="h-3 w-3" />
-                    <span>{t.directLine} {inquiryListing.contactPhone}</span>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-gray-700 mb-1">{t.fullNameLabel}</label>
-                  <input
-                    type="text"
-                    required
-                    value={inquiryName}
-                    onChange={(e) => setInquiryName(e.target.value)}
-                    placeholder={copy("e.g. Abebe Demisse")}
-                    className="w-full bg-[#FAF7F2] border border-[#E5DFD3] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-gray-700 mb-1">{t.phoneLabel}</label>
-                  <input
-                    type="tel"
-                    required
-                    value={inquiryPhone}
-                    onChange={(e) => setInquiryPhone(e.target.value)}
-                    placeholder="+251 91 123 4567"
-                    className="w-full bg-[#FAF7F2] border border-[#E5DFD3] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block font-semibold text-gray-700 mb-1">{t.quantityLabel}</label>
-                    <input
-                      type="number"
-                      min="1"
-                      value={inquiryQuantity}
-                      onChange={(e) => setInquiryQuantity(Number(e.target.value))}
-                      className="w-full bg-[#FAF7F2] border border-[#E5DFD3] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block font-semibold text-gray-700 mb-1">{t.totalEstLabel}</label>
-                    <div className="bg-gray-100 border border-gray-200 rounded-xl px-3 py-2 text-xs font-bold text-gray-900">
-                      {(inquiryQuantity * inquiryListing.priceAmount).toLocaleString()} {copy("ETB")}
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-gray-700 mb-1">{t.messageLabel}</label>
-                  <textarea
-                    rows={2}
-                    value={inquiryMessage}
-                    onChange={(e) => setInquiryMessage(e.target.value)}
-                    placeholder={copy("e.g. When will stock be available for pickup at the Bishoftu depot?")}
-                    className="w-full bg-[#FAF7F2] border border-[#E5DFD3] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"
-                  />
-                </div>
-
-                <div className="pt-2 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setInquiryListing(null)}
-                    className="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold py-2 rounded-xl text-xs"
-                  >
-                    {t.cancelBtn}
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={inquirySending}
-                    className="flex-1 bg-[#2D6A4F] hover:bg-[#1B4332] text-white font-bold py-2 rounded-xl text-xs shadow-sm flex items-center justify-center gap-1.5"
-                  >
-                    {inquirySending ? (
-                      <span>{t.sendingBtn}</span>
-                    ) : (
-                      <>
-                        <Send className="h-3.5 w-3.5" />
-                        <span>{t.sendInquiryBtn}</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
-      )}
-
       {/* 8. Add Supplier Listing Modal (Agro-Dealer Portal) */}
-      {showAddListingModal && (
+      {showAddListingModal && signedIn && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 border border-[#E5DFD3] shadow-2xl space-y-4">
+          <div className="bg-white rounded-3xl max-w-lg w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-8 border border-[#E5DFD3] shadow-2xl space-y-4">
             <div className="flex items-start justify-between border-b border-gray-100 pb-3">
               <div>
-                <h3 className="text-base font-bold text-gray-900">{t.dealerListingTitle}</h3>
+                <h3 className="text-base font-bold text-gray-900">{copy("List a product")}</h3>
                 <p className="text-xs text-gray-500">
-                  {t.dealerListingSubtitle}
+                  {copy("Your business name, phone number, zone, woreda and offer will be public.")}
                 </p>
               </div>
-              <button
+              <button aria-label={t.cancelBtn}
                 onClick={() => setShowAddListingModal(false)}
                 className="p-1 rounded-full text-gray-400 hover:text-gray-700"
               >
@@ -1195,7 +865,7 @@ export default function CropProtectionPage() {
 
                 <div>
                   <label className="block font-semibold text-gray-700 mb-1">
-                    {t.selectProductLabel}
+                    {copy("Choose a product")}
                   </label>
                   <select
                     required
@@ -1265,10 +935,11 @@ export default function CropProtectionPage() {
                   <div>
                     <label className="block font-semibold text-gray-700 mb-1">{t.zoneLabel}</label>
                     <select
-                      value={newListingZone}
+                      required value={newListingZone}
                       onChange={(e) => setNewListingZone(e.target.value)}
                       className="w-full bg-[#FAF7F2] border border-[#E5DFD3] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"
                     >
+                      <option value="">{copy("Choose a zone")}</option>
                       {OROMIA_ZONES.filter((z) => z !== t.allZones).map((z) => (
                         <option key={z} value={z}>
                           {z}
@@ -1289,17 +960,7 @@ export default function CropProtectionPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="block font-semibold text-gray-700 mb-1">{t.licenseLabel}</label>
-                    <input
-                      type="text"
-                      value={newListingLicense}
-                      onChange={(e) => setNewListingLicense(e.target.value)}
-                      placeholder={copy("e.g. ETH-OR-AG-2024-0891")}
-                      className="w-full bg-[#FAF7F2] border border-[#E5DFD3] rounded-xl px-3 py-2 text-xs text-gray-900 focus:outline-none focus:ring-1 focus:ring-[#2D6A4F]"
-                    />
-                  </div>
+                <div>
                   <div>
                     <label className="block font-semibold text-gray-700 mb-1">{t.contactPhoneLabel}</label>
                     <input

@@ -7,7 +7,7 @@ import type { AdminDiagnosisReview, DiagnosisReview, DiagnosisReviewDecision } f
 import { apiClient } from '@/lib/api-client';
 import { useCopy } from '@/lib/use-copy';
 import { useDiagnosisSessionScope } from '@/lib/use-session';
-import { createDiagnosisRequestTracker } from '@/lib/diagnosis-flow';
+import { createDiagnosisRequestTracker, reviewNumber } from '@/lib/diagnosis-flow';
 
 export default function DiagnosisReviewAdminPage() {
   const scope = useDiagnosisSessionScope();
@@ -62,21 +62,24 @@ function AdminReviewQueue() {
     {message && <p role="status" className="rounded-xl bg-emerald-50 text-emerald-900 p-3">{copy(message)}</p>}
     <div className="grid lg:grid-cols-[1fr_1.6fr] gap-5 items-start">
       <section className="rounded-2xl bg-white border border-[#dbe4da] p-4 space-y-3"><h2 className="font-bold flex items-center gap-2"><Clock size={18}/>{copy('Awaiting human review')} ({queue.length})</h2>
-        {!queue.length&&!loading&&<p className="text-sm text-gray-600">{copy('No pending reviews.')}</p>}
-        {queue.map(row=><button type="button" onClick={()=>open(row.id)} key={row.id} disabled={saving} aria-pressed={selected?.id===row.id} className="w-full rounded-xl border border-[#dbe4da] p-3 text-left hover:bg-[#f1f7ef] aria-pressed:bg-[#e7f0df]"><strong className="block">{copy(row.crop)}{row.region?` · ${copy(row.region)}`:''}</strong><span className="text-xs text-gray-600">{copy(row.reason==='model_uncertain'?'Local model uncertain':row.reason==='inconclusive'?'Photo inconclusive':'Automated analysis unavailable')} · {new Date(row.createdAt).toLocaleDateString()}</span></button>)}
+        {!queue.length&&!loading&&!error&&<p className="text-sm text-gray-600">{copy('No pending reviews.')}</p>}
+        {queue.map(row=><button type="button" onClick={()=>open(row.id)} key={row.id} disabled={saving} aria-pressed={selected?.id===row.id} className="w-full rounded-xl border border-[#dbe4da] p-3 text-left hover:bg-[#f1f7ef] aria-pressed:bg-[#e7f0df]"><strong className="block">{copy(row.crop)}{row.region?` · ${copy(row.region)}`:''}</strong>
+          <span className="block text-sm">{copy('Case number')} <bdi className="font-mono">{reviewNumber(row.id)}</bdi></span>
+          <span className="text-xs text-gray-600">{copy(row.reason==='model_uncertain'?'Local model uncertain':row.reason==='inconclusive'?'Photo inconclusive':'Automated analysis unavailable')} · {new Date(row.createdAt).toLocaleDateString()}</span></button>)}
       </section>
       <section className="rounded-2xl bg-white border border-[#dbe4da] p-4 sm:p-6 space-y-4">
         {loading && <p role="status">{copy('Loading review…')}</p>}
         {!selected&&!loading && <p className="text-sm text-gray-600">{copy('Select a pending case to inspect its private photo and notes.')}</p>}
         {selected && <>
           <h2 className="text-lg font-bold text-[#1B4332]">{copy(selected.crop)} · {copy(selected.region||'Ethiopia')}{selected.zone?` · ${copy(selected.zone)}`:''}</h2>
+          <p className="text-sm">{copy('Case number')} <bdi className="font-mono">{reviewNumber(selected.id)}</bdi></p>
           {selected.photoUrl ? <Image src={selected.photoUrl} unoptimized width={1280} height={960} alt={String(copy('Crop photo submitted for review'))} className="rounded-2xl w-full max-h-96 object-contain bg-stone-50"/> : <p>{copy('Photo no longer available.')}</p>}
           {selected.observedSymptoms && <div className="rounded-xl bg-stone-50 p-3"><h3 className="font-semibold text-sm">{copy('Farmer notes')}</h3><p className="text-sm whitespace-pre-wrap">{selected.observedSymptoms}</p></div>}
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 flex gap-2"><ShieldCheck className="shrink-0" size={19}/>{copy('Approve only an assessment verified by a qualified agricultural advisor. Request a new photo when the evidence is insufficient.')}</div>
           <form onSubmit={e=>{e.preventDefault();void decide('approve');}} className="space-y-3">
-            <label className="block text-sm font-semibold">{copy('Assessment')}<select value={assessment} onChange={e=>setAssessment(e.target.value as typeof assessment)} className="block w-full rounded-xl border p-2 mt-1"><option value="disease_detected">{copy('Disease detected')}</option><option value="healthy">{copy('No visible disease signs')}</option></select></label>
-            <label className="block text-sm font-semibold">{copy('Confirmed condition')}<input value={disease} onChange={e=>setDisease(e.target.value)} maxLength={120} required className="block w-full rounded-xl border p-2 mt-1"/></label>
-            <label className="block text-sm font-semibold">{copy('Reviewer notes for the farmer')}<textarea value={note} onChange={e=>setNote(e.target.value)} maxLength={1000} required rows={4} className="block w-full rounded-xl border p-2 mt-1"/></label>
+            <label className="block text-sm font-semibold">{copy('Assessment')}<select value={assessment} onChange={e=>{setConfirmed(false);setDisease("");setAssessment(e.target.value as typeof assessment);}} className="block w-full rounded-xl border p-2 mt-1"><option value="disease_detected">{copy('Disease detected')}</option><option value="healthy">{copy('No visible disease signs')}</option></select></label>
+            <label className="block text-sm font-semibold">{copy('Confirmed condition')}<input value={disease} onChange={e=>{setConfirmed(false);setDisease(e.target.value);}} maxLength={120} required className="block w-full rounded-xl border p-2 mt-1"/></label>
+            <label className="block text-sm font-semibold">{copy('Reviewer notes for the farmer')}<textarea value={note} onChange={e=>{setConfirmed(false);setNote(e.target.value);}} maxLength={1000} required rows={4} className="block w-full rounded-xl border p-2 mt-1"/></label>
             <label className="flex items-start gap-2 text-sm"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} className="mt-1 accent-[#2D6A4F]"/>{copy('I verified this assessment with a qualified agricultural advisor.')}</label>
             <div className="flex flex-wrap gap-2"><button type="submit" disabled={saving||selected.status!=='pending_review'||!selected.photoUrl||!confirmed||!disease.trim()||!note.trim()} className="rounded-xl bg-[#2D6A4F] text-white px-4 py-2 font-semibold disabled:opacity-50">{copy('Approve assessment')}</button><button type="button" disabled={saving||selected.status!=='pending_review'||!note.trim()} onClick={()=>void decide('request_new_photo')} className="rounded-xl border border-[#bfcdbd] px-4 py-2 font-semibold disabled:opacity-50">{copy('Request new photo')}</button></div>
           </form>

@@ -466,7 +466,7 @@ function Calculator({ signedIn }: { signedIn: boolean }) {
               <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
                 <Layers className="h-5 w-5 text-[#2D6A4F]" />
                 <span>
-                  {t('Saved plots', 'Maasii olkaa’ame', 'የተቀመጡ ማሳዎች')} ({savedPlots.length})
+                  {t('Saved plots', 'Maasiiwwan galmaa’an', 'የተቀመጡ ማሳዎች')} ({savedPlots.length})
                 </span>
               </h3>
               <p className="text-xs text-gray-500 mt-0.5">

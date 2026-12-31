@@ -1,5 +1,5 @@
 import { ALL_ETHIOPIA_LOCATIONS } from "@gebere/shared";
-import { sharedRegions, guestReadiness } from "./region-preload";
+import { sharedRegions, guestReadiness, readyForPhoto, requestDeadline } from "./region-preload";
 import {
   Farm,
   LandRecord,
@@ -158,6 +158,8 @@ export async function apiRequest<T>(endpoint: string, options: RequestInit = {},
   try {
     const res = await fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
+      signal: options.signal ?? requestDeadline(endpoint === '/crop-health/diagnose' ? 45_000 : 30_000),
+      cache: options.cache ?? 'no-store',
       headers,
     });
 
@@ -167,6 +169,9 @@ export async function apiRequest<T>(endpoint: string, options: RequestInit = {},
         refreshing ??= refreshAccess(token).finally(() => { refreshing = undefined; });
         if (await refreshing) return apiRequest<T>(endpoint, options, false);
       }
+    }
+    if ([502,503,504].includes(res.status) && !res.headers.get('content-type')?.includes('application/json')) {
+      return {success:false, error:{code:'SERVICE_UNAVAILABLE',message:'The service is still starting. Try again shortly.'}};
     }
     const contentType = res.headers.get('content-type') || '';
     if (!contentType.includes('application/json')) {
@@ -188,14 +193,14 @@ export async function apiRequest<T>(endpoint: string, options: RequestInit = {},
       success: false,
       error: {
         code: 'NETWORK_ERROR',
-        message: 'Could not reach the Node.js API server.',
+        message: 'Check your internet connection. We could not confirm the result.',
       },
     };
   }
 }
 
 export const regionsUrl = API_BASE_URL + '/locations/regions';
-export const prepareGuestDiagnosis = guestReadiness(() => fetch(API_BASE_URL + "/health", {cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(15_000)}));
+export const prepareGuestDiagnosis = guestReadiness(() => fetch(API_BASE_URL + "/health", {cache: "no-store", credentials: "omit", signal: requestDeadline(15_000)}));
 
 export const apiClient = {
   // 1. Health
@@ -307,7 +312,7 @@ export const apiClient = {
 
     const res = await apiRequest<Expense[]>(`/expenses${query}`);
     if (res.success && res.data) return res.data;
-    return [];
+    throw new Error('Could not load expenses.');
   },
 
   async createExpense(expense: Omit<Expense, 'id' | 'userId' | 'createdAt' | 'updatedAt'>): Promise<Expense> {
@@ -414,22 +419,8 @@ export const apiClient = {
 
   // 8. Crop Health Status
   async getCropHealthStatus(): Promise<CropHealthDiagnosisNotice> {
-    const res = await apiRequest<{
-      status: string;
-      botUsername: string;
-      notice: string;
-      supportedCrops: string[];
-    }>('/crop-health/status');
-
-    if (res.success && res.data) {
-      return {
-        status: 'service_interface_ready',
-        botUsername: res.data.botUsername,
-        notice: res.data.notice,
-        supportedBotCrops: res.data.supportedCrops,
-      };
-    }
-
+    const res = await apiRequest<CropHealthDiagnosisNotice>('/crop-health/status');
+    if (res.success && res.data) return res.data;
     throw new Error(res.error?.message || 'Failed to load crop health service status.');
   },
 
@@ -454,7 +445,7 @@ export const apiClient = {
     const query = zone ? `?zone=${encodeURIComponent(zone)}` : '';
     const res = await apiRequest<CropProfile[]>(`/crops${query}`);
     if (res.success && res.data) return res.data;
-    return [];
+    throw new Error('Could not load the crop guide.');
   },
 
   async getCrop(id: string): Promise<CropProfile | null> {
@@ -466,7 +457,7 @@ export const apiClient = {
   // 11. All-Ethiopia Locations (Dynamic)
   getRegions: sharedRegions(async (): Promise<EthiopiaRegionSummary[]> => {
     // Match the HTML preload. This endpoint is public and needs no token.
-    const response = await fetch(regionsUrl);
+    const response = await fetch(regionsUrl, {signal:requestDeadline(15000)});
     if (!response.ok) return [];
     const res: ApiEnvelope<EthiopiaRegionSummary[]> = await response.json();
     if (res.success && res.data) return res.data;
@@ -499,6 +490,13 @@ export const apiClient = {
   // 12. Gebere Vision AI Diagnostic Assistant
   async diagnoseCrop(input: DiagnosisRequestInput): Promise<DiagnosisResult | PendingDiagnosisReview | null> {
     const token = getAuthToken();
+    if (input.imageUrl) {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false)
+        throw new Error('You are offline. Reconnect and try again. Your photo was not sent.');
+      if (!await readyForPhoto(prepareGuestDiagnosis))
+        throw new Error('Could not connect. Your photo was not sent. Try again shortly.');
+      if (token !== getAuthToken()) throw new Error('Your session changed. Check your account and try again.');
+    }
     const res = await apiRequest<DiagnosisResult | PendingDiagnosisReview>('/crop-health/diagnose', {
       method: 'POST',
       body: JSON.stringify(input),
@@ -512,6 +510,11 @@ export const apiClient = {
       }
       throw new Error('Your session expired. Sign in again or continue as a guest.');
     }
+    if (res.error?.code === 'NETWORK_ERROR' && input.imageUrl)
+      throw new Error('Connection lost. We could not confirm the result. Check your reviews before sending again.');
+    if (['VISION_INCONCLUSIVE','VISION_REVIEW_REQUIRED'].includes(res.error?.code ?? ''))
+      throw new Error('No clear answer. Try a clearer photo, allow private review or ask a farm adviser.');
+    if (res.error?.code === 'VALIDATION_ERROR') throw new Error('Choose a crop and add a photo or describe the signs.');
     throw new Error(res.error?.message || 'Could not analyze this crop.');
   },
 
@@ -548,7 +551,7 @@ export const apiClient = {
   async getDiagnosisHistory(): Promise<DiagnosisHistoryItem[]> {
     const res = await apiRequest<DiagnosisHistoryItem[]>('/crop-health/history');
     if (res.success && res.data) return res.data;
-    return [];
+    throw new Error('Could not load recent checks.');
   },
 
   async requestExpertEscalation(req: {
@@ -587,7 +590,7 @@ export const apiClient = {
     if (res.success && res.data) {
       return { products: res.data, total: res.total ?? res.data.length };
     }
-    return { products: [], total: 0 };
+    throw new Error('Could not load products.');
   },
 
   async getCropProtectionProduct(id: string): Promise<CropProtectionProduct | null> {
@@ -625,7 +628,7 @@ export const apiClient = {
     const query = params.toString() ? `?${params.toString()}` : '';
     const res = await apiRequest<CropProtectionListing[]>(`/crop-protection/listings${query}`);
     if (res.success && res.data) return res.data;
-    return [];
+    throw new Error('Could not load seller listings.');
   },
 
   async createCropProtectionListing(

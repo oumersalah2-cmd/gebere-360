@@ -45,8 +45,8 @@ jobs:
           docker run --rm --network smoke -e DATABASE_URL "$IMAGE:$GITHUB_SHA" \
             node_modules/.bin/prisma migrate deploy --schema apps/api/prisma/schema.prisma
           TEST_DATABASE_URL="$DATABASE_URL" docker run --rm --network smoke -e TEST_DATABASE_URL \
-            -v "$PWD/apps/api/src/tests/account.integration.cjs:/app/apps/api/src/tests/account.integration.cjs:ro" \
-            "$IMAGE:$GITHUB_SHA" node --test apps/api/src/tests/account.integration.cjs
+            -v "$PWD/apps/api/src/tests:/app/apps/api/src/tests:ro" \
+            "$IMAGE:$GITHUB_SHA" node --test apps/api/src/tests/account.integration.cjs apps/api/src/tests/diagnosis-review.integration.cjs apps/api/src/tests/pilot.integration.cjs
           docker run -d --network smoke --name api -p 127.0.0.1:5000:5000 \
             -e DATABASE_URL -e JWT_SECRET "$IMAGE:$GITHUB_SHA"
           curl --retry 10 --retry-all-errors --retry-delay 2 -fsS http://127.0.0.1:5000/api/v1/health |

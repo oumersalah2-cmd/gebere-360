@@ -54,7 +54,7 @@ export default function Home() {
             </span>
             <span className={styles.previewLabel}>
               <span className={styles.cameraIcon}><Camera size={20} aria-hidden="true" /></span>
-              <span><small>Gebere Vision AI</small><strong>{tr("Check a crop photo", "Suuraa midhaanii ilaali", "የሰብል ፎቶ ይመርምሩ")}</strong></span>
+              <span><small>Gebere Vision AI</small><strong>{tr("Check a crop photo", "Suuraa midhaanii sakatta’i", "የሰብል ፎቶ ይመርምሩ")}</strong></span>
               <ArrowRight className={styles.previewArrow} size={19} aria-hidden="true" />
             </span>
           </Link>

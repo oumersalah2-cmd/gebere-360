@@ -46,6 +46,7 @@ export default function MyFarmPage() {
   const [crops, setCrops] = useState<string[]>([]);
 
   const [farmPlots, setFarmPlots] = useState<LandRecord[]>([]);
+  const [plotError,setPlotError] = useState(false);
   const [loadingPlots, setLoadingPlots] = useState(true);
   const [loading, setLoading] = useState(false);
   const [successNotice, setSuccessNotice] = useState(false);
@@ -70,8 +71,9 @@ export default function MyFarmPage() {
   useEffect(() => {
     async function loadInitialData() {
       try {
-        setFarmPlots(await apiClient.getLandRecords());
+        setFarmPlots(await apiClient.getLandRecords(undefined,true));
       } catch (err) {
+        setPlotError(true);
         console.error("Failed to fetch initial data", err);
       } finally {
         setLoadingPlots(false);
@@ -367,7 +369,7 @@ export default function MyFarmPage() {
           <div>
             <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
               <Layers className="h-5 w-5 text-[#2D6A4F]" />
-              <span>{copy("Registered Farm Plots (")}{farmPlots.length})</span>
+              <span>{copy("Registered Farm Plots (")}{loadingPlots || plotError ? "—" : farmPlots.length})</span>
             </h3>
             <p className="text-xs text-gray-500 mt-0.5">
               {copy("Individual agricultural parcels measured and saved with precise crop assignments.")}
@@ -387,7 +389,7 @@ export default function MyFarmPage() {
           <div className="py-8 text-center text-xs text-gray-500">
             {copy("Loading plots…")}
           </div>
-        ) : farmPlots.length === 0 ? (
+        ) : plotError ? <p role="alert">{copy("Could not load plots. Check your connection and reload.")}</p> : farmPlots.length === 0 ? (
           <div className="py-10 text-center rounded-xl bg-[#F5F0E8]/50 border border-dashed border-[#D8D2C4] space-y-2">
             <Sprout className="h-8 w-8 text-[#2D6A4F] mx-auto opacity-70" />
             <p className="text-sm font-semibold text-gray-700">{copy("No plots registered yet for this farm")}</p>

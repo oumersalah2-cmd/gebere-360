@@ -25,6 +25,7 @@ export const config = {
     .filter(Boolean),
   databaseUrl: process.env.DATABASE_URL || '',
   jwtSecret: process.env.JWT_SECRET || '',
+  whatsappBotApiKey: process.env.WHATSAPP_BOT_API_KEY || (process.env.NODE_ENV === 'test' ? 'test-whatsapp-key' : ''),
   telegramBotApiKey:
     process.env.TELEGRAM_BOT_API_KEY || (process.env.NODE_ENV === 'test' ? 'test-bot-api-key' : ''),
   isProduction: process.env.NODE_ENV === 'production',
