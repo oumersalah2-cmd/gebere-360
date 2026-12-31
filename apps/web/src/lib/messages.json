@@ -1,4 +1,10 @@
 {
+  "Google is not connected yet.": ["Google ammatti herrega kee waliin hin walqabanne.", "Google ከመለያዎ ጋር ገና አልተገናኘም።"],
+  "Tap the Google button, then choose this email address.": ["Qabduu Google tuqi. Sana booda teessoo imeelii kana filadhu.", "የGoogle አዝራሩን ይጫኑ። ከዚያ ይህን የኢሜይል አድራሻ ይምረጡ።"],
+  "We could not confirm the Google connection. Check again before signing out.": ["Google herrega kee waliin walqabachuu isaa mirkaneessuu hin dandeenye. Osoo hin ba’in irra deebi’ii ilaali.", "Google ከመለያዎ ጋር መገናኘቱን ማረጋገጥ አልቻልንም። ከመውጣትዎ በፊት እንደገና ያረጋግጡ።"],
+  "Check again": ["Irra deebi’ii ilaali", "እንደገና ያረጋግጡ"],
+  "Loading Google sign-in…": ["Karaa Google ittiin seentu banaa jirra…", "የGoogle መግቢያ እየተዘጋጀ ነው…"],
+  "Load Google sign-in": ["Karaa Google ittiin seentu bani", "የGoogle መግቢያን ይክፈቱ"],
   "Password saved. Sign in with your new password.": ["Jecha iccitii kee haaromsineerra. Jecha iccitii haaraatiin seeni.", "የይለፍ ቃልዎ ተቀይሯል። በአዲሱ የይለፍ ቃል ይግቡ።"],
   "The passwords do not match. Type the same password twice.": ["Jechoonni iccitii wal hin fakkaatan. Jecha iccitii tokko yeroo lama galchi.", "የይለፍ ቃሎቹ አይዛመዱም። አንድ ዓይነት የይለፍ ቃል ሁለት ጊዜ ያስገቡ።"],
   "Use at least 8 characters. Your other devices will be signed out.": ["Yoo xiqqaate qubee ykn lakkoofsa 8 fayyadami. Meeshaalee kaan irratti deebitee seenuu qabda.", "ቢያንስ 8 ፊደላት ወይም ቁጥሮች ይጠቀሙ። በሌሎች መሣሪያዎችዎ እንደገና መግባት ያስፈልግዎታል።"],

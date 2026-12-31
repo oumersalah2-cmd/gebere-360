@@ -31,7 +31,7 @@ The signed-in checks used the production service at gebere360.pro.et with two te
 2. **Privacy and failed submissions.** Guest checks no longer create routine history. External photo processing receives a re-encoded image and crop name without original file metadata, location, account details or notes. Staff review requires a separate opt-in. A private receipt is masked and the shorter case number cannot retrieve a decision. Public seller results exclude account IDs, licence numbers, email addresses, notes and precise stock counts. The business phone and approximate location are public by design.
 3. **Reliability and honest status.** The client bounds waiting time, checks service readiness, retries only a failed readiness check before photo upload and avoids replaying an uncertain photo submission. Screens distinguish a failed load from an empty list. Unverified dealer claims and false inquiry success messages were removed. The catalogue now offers direct calls when a telephone number is usable. An unavailable field visit or order inquiry must not be treated as a booking.
 4. **Access and mobile use.** Private records stay hidden during sign-in checks and outages. A farmer cannot access administrator review. Larger controls, optional location, a deliberate crop choice, clearer error messages and a mobile expense filter reduce input mistakes. Changing the harvest unit clears the unit price. Missing or negative amounts do not produce a valid profit estimate.
-5. **Language.** Standardized 25 inconsistent English-to-Oromo mappings across the extracted text. The automated checks cover 949 catalogue entries, literal display calls, symptom examples and expense categories. The [offline review list](afaan-oromoo-review.html) contains 1,325 unique English–Oromo pairs including inline text. Its 181 flagged pairs are a first review pass. It includes some stored but unused text. It excludes some dynamically assembled strings, outside bot replies and user-written notes. This is a technical and editorial review. Native-speaker approval is outstanding.
+5. **Language.** Standardized 25 inconsistent English-to-Oromo mappings across the extracted text. The automated checks cover 955 catalogue entries, literal display calls, symptom examples and expense categories. The [offline review list](afaan-oromoo-review.html) contains 1,331 unique English–Oromo pairs including inline text. Its 187 flagged pairs are a first review pass. It includes some stored but unused text. It excludes some dynamically assembled strings, outside bot replies and user-written notes. This is a technical and editorial review. Native-speaker approval is outstanding.
 
 ## What passed
 
@@ -48,6 +48,12 @@ The signed-in checks used the production service at gebere360.pro.et with two te
 ### Account recovery follow-up
 
 A later run on 31 December passed 111 API checks, 4 database integration tests, 26 shared checks and 51 web tests. The 192 checks include earlier coverage. In an isolated browser at 360 pixels wide, an account recovered its password, signed in with the new password, connected Google, reloaded, signed out and signed in again. A simulated inbox received a single-use reset link. Opening the link in the original tab worked, and reuse from a signed-in page failed. The browser also checked recovery in Afaan Oromoo and Amharic. The identity provider and mail delivery were simulated locally. These checks do not establish real Google consent or external inbox delivery.
+
+### Google connection follow-up
+
+The live login page showed an expired sign-in after the page sat idle. The revised page retires an idle button without showing a failure. Returning to the page or requesting a new button starts a fresh check. The profile checks that the connection was saved before showing success. A name on the Google button alone does not confirm this.
+
+All 54 web tests and both isolated account integration tests passed. The local mobile browser test used a simulated Google identity and a temporary administrator. It verified rejection of a different address, recovery from an interrupted confirmation, persistence after reload and a fresh sign-in to the same administrator account. Real account selection and the final live sign-in remain owner checks.
 
 ### Browser and workflow checks
 

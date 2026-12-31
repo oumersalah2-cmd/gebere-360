@@ -172,6 +172,29 @@ export default function UserProfilePage() {
 
       {profile?.role === 'admin' && <Link href="/admin/diagnosis-reviews" className="block rounded-2xl border border-[#dbe4da] bg-white p-5 font-bold text-[#2D6A4F]">{copy('Crop diagnosis review queue')}</Link>}
 
+      {/* Account Session & Security Card */}
+      <div id="account-security" className="scroll-mt-24 rounded-2xl border border-[#d2e2d8] bg-white p-5 shadow-sm sm:p-6">
+        <div className="flex items-center gap-2 text-gray-900">
+          <Key aria-hidden="true" className="h-5 w-5 text-[#2D6A4F]" />
+          <h2 className="text-lg font-bold">{copy("Account Session & Security")}</h2>
+        </div>
+        {profile && !demo && <GoogleSignIn connect email={profile.email} />}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#dbe6de] pt-3">
+          <div className="min-w-0 break-all text-sm text-[#415d4f]">
+            <p>{profile?.email}</p>
+            {profile?.id && <details className="mt-1 text-xs"><summary className="cursor-pointer">{copy("User ID:")}</summary><code>{profile.id}</code></details>}
+          </div>
+          <button
+            type="button"
+            onClick={handleLogout}
+            className="inline-flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold min-h-11 px-4 py-2 rounded-xl text-sm transition-colors"
+          >
+            <LogOut className="h-4 w-4" />
+            <span>{copy("Sign Out & End Session")}</span>
+          </button>
+        </div>
+      </div>
+
       {/* Edit Form Card */}
       <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 sm:p-8">
         <form onSubmit={handleSave} className="space-y-5">
@@ -250,33 +273,6 @@ export default function UserProfilePage() {
             </button>
           </div>
         </form>
-      </div>
-
-      {/* Account Session & Security Card */}
-      <div className="bg-white rounded-2xl shadow-sm border border-[#E5DFD3] p-6 space-y-4">
-        <div className="flex items-center gap-2 text-gray-900">
-          <Key className="h-4 w-4 text-[#2D6A4F]" />
-          <h2 className="text-sm font-bold">{copy("Account Session & Security")}</h2>
-        </div>
-        {profile && !demo && <GoogleSignIn connect />}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#F5F0E8] border border-[#D8D2C4]">
-          <div className="space-y-1">
-            <span className="text-xs font-bold text-gray-900 block">
-              {copy(profile?.email || "No active email")}
-            </span>
-            <span className="text-[11px] text-gray-500 block">
-              {copy("User ID:")} <code className="font-mono text-gray-700">{copy(profile?.id || "Unregistered")}</code>
-            </span>
-          </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex items-center gap-2 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold px-4 py-2 rounded-xl text-xs transition-colors self-start sm:self-auto"
-          >
-            <LogOut className="h-4 w-4" />
-            <span>{copy("Sign Out & End Session")}</span>
-          </button>
-        </div>
       </div>
 
     </div>
