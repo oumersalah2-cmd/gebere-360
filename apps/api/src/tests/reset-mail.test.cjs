@@ -15,3 +15,29 @@ test('reset mail isolates providers, requires HTTPS and reports rejection',async
  mock.mock.mockImplementation(async()=>({ok:false}));
  await assert.rejects(resetMailer(env,origin)('qa@example.invalid','abc'));
 });
+
+test('Brevo supports a single verified mailbox without forwarding its secret to another provider', async t => {
+  const env = {BREVO_API_KEY:'test-brevo', RESET_MAIL_FROM:'team@example.invalid'};
+  const site = 'https://gebere360.pro.et';
+  const mock = t.mock.method(global, 'fetch', async () => ({ok:true}));
+  assert.equal(resetMailer({...env, RESET_MAIL_FROM:'invalid'},site),undefined);
+  assert.equal(resetMailer(env,'https://unexpected@gebere360.pro.et'),undefined);
+  assert.equal(resetMailer(env,site+'/other'),undefined);
+  await resetMailer(env,site)('farmer@example.invalid','abc');
+  const [url,opts] = mock.mock.calls[0].arguments;
+  assert.equal(url,'https://api.brevo.com/v3/smtp/email');
+  assert.equal(opts.headers['api-key'],'test-brevo');
+  assert.equal(opts.headers.Authorization,undefined);
+  assert.equal(opts.redirect,'error');
+  const data = JSON.parse(opts.body);
+  assert.equal(data.sender.email,env.RESET_MAIL_FROM);
+  assert.deepEqual(data.to,[{email:'farmer@example.invalid'}]);
+  assert.ok(data.textContent.includes(site+'/auth/reset#abc'));
+  const custom={...env,RESET_MAIL_URL:'https://custom.invalid',RESET_MAIL_TOKEN:'test-custom'};
+  await resetMailer(custom,site)('farmer@example.invalid','abc');
+  const details=mock.mock.calls[1].arguments;
+  assert.equal(details[0],custom.RESET_MAIL_URL);
+  assert.equal(details[1].headers.Authorization,'Bearer test-custom');
+  assert.equal(details[1].headers['api-key'],undefined);
+  assert.ok(!JSON.stringify(details).includes(env.BREVO_API_KEY));
+});

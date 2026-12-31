@@ -134,3 +134,67 @@ test('PostgreSQL accounts: web and native sessions, staff access, logout and rec
     await prisma.$disconnect();
   }
 });
+
+test('Google recovery is distinct from login, checks ownership and revokes prior sessions', async t => {
+  const { OAuth2Client } = require('google-auth-library');
+  const origin = 'https://gebere360.pro.et';
+  const email = 'recovery-' + randomUUID() + '@gmail.com';
+  const password = randomUUID(), subject = randomUUID();
+  let claims;
+  t.mock.method(OAuth2Client.prototype, 'verifyIdToken', async ({audience}) => {
+    assert.equal(audience, process.env.GOOGLE_CLIENT_ID);
+    return {getPayload: () => claims};
+  });
+  const start = async (mode = 'recover') => {
+    const res = await post('google/challenge').set('Origin',origin).send({mode}).expect(200);
+    claims = {sub:subject, email, email_verified:true, nonce:res.body.data.nonce};
+    return res.headers['set-cookie'][0].split(';')[0];
+  };
+  const finish = (cookie,action = 'recover') => post('google/'+action)
+    .set('Origin',origin).set('Cookie',cookie).send({credential:'test-only'});
+  try {
+    const created = await post('register').send({email, password, fullName:'QA only'}).expect(200);
+    const token = created.body.data.accessToken;
+    const id = (await me(token)).body.data.id;
+    const config = () => request(app).get('/api/v1/auth/google/config').auth(token,{type:'bearer'});
+    assert.equal((await config().expect(200)).body.data.connected, false);
+    const guest = await start('sign-in');
+    await finish(guest.replace('gebere_google=', 'gebere_google_reset=')).expect(401);
+    const proof = await start();
+    await finish(proof.replace('gebere_google_reset=', 'gebere_google='), 'verify').expect(401);
+    claims.email_verified = false;
+    await finish(proof).expect(401);
+    claims.email_verified = true;
+    claims.nonce = 'wrong';
+    await finish(proof).expect(401);
+    const unlinked = await start();
+    const reset = (await finish(unlinked).expect(200)).body.data;
+    assert.equal(reset.accessToken, undefined);
+    assert.match(reset.resetToken,/^[0-9a-f]{64}$/);
+    assert.equal(reset.email,email);
+    assert.equal((await config()).body.data.connected,false);
+    await finish(unlinked).expect(401);
+    await prisma.credential.update({where:{userId:id},data:{resetExpires:new Date(0)}});
+    await post('reset-password').send({token:reset.resetToken,password:randomUUID()}).expect(400);
+    await prisma.userProfile.update({where:{id},data:{role:'admin'}});
+    await finish(await start()).expect(400);
+    await prisma.credential.update({where:{userId:id},data:{googleSubject:subject}});
+    assert.equal((await config()).body.data.connected,true);
+    const other = await start();
+    claims.sub = randomUUID();
+    await finish(other).expect(400);
+    const verified = (await finish(await start()).expect(200)).body.data;
+    const change = {token:verified.resetToken, password:randomUUID()};
+    await post('reset-password').send(change).expect(200);
+    await post('reset-password').send(change).expect(400);
+    await me(token).expect(401);
+    await post('login').send({email,password}).expect(401);
+    const updated = await post('login').send({email,password:change.password}).expect(200);
+    assert.equal((await me(updated.body.data.accessToken)).body.data.role,'admin');
+    const googleLogin = await finish(await start('sign-in'), 'verify').expect(200);
+    assert.equal((await me(googleLogin.body.data.accessToken)).body.data.id,id);
+  } finally {
+    await prisma.userProfile.deleteMany({where:{email}});
+    await prisma.$disconnect();
+  }
+});

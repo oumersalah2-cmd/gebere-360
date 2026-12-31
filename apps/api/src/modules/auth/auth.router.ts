@@ -50,7 +50,9 @@ authRouter.get('/status', (_req, res) => {
     success: true,
     data: {
       authConfigured: ready(),
-      recoveryConfigured: Boolean(resetMailer(process.env, config.frontendUrl)),
+      // Keep the original flag specific to email for existing clients.
+      recoveryConfigured: ready() && Boolean(resetMailer(process.env, config.frontendUrl)),
+      googleRecoveryConfigured: ready() && Boolean(googleClientId()),
       isProduction: config.isProduction,
       demoTokensAllowed: !config.isProduction && !isUsingPrisma,
     },
@@ -155,50 +157,92 @@ function checkGoogleOrigin(req: Request) {
     throw new ForbiddenError('Open Gebere to use Google sign-in.');
 }
 
-authRouter.use('/google', limited);
-authRouter.get('/google/config', (_req, res) => {
-  res.json({ success: true, data: { clientId: ready() ? googleClientId() ?? null : null } });
+authRouter.get('/google/config', optionalAuth, async (req, res, next) => {
+  try {
+    const clientId = ready() ? googleClientId() ?? null : null;
+    const linked = clientId && req.user && await prisma.credential.findUnique({
+      where: { userId: req.user.id }, select: { googleSubject: true },
+    });
+    res.json({ success: true, data: { clientId, connected: Boolean(linked && linked.googleSubject) } });
+  } catch (error) {
+    next(error);
+  }
 });
+// Viewing a Google button must not exhaust password login and recovery attempts.
+authRouter.use('/google', rateLimit({
+  windowMs: 600000, limit: 60, standardHeaders: true, legacyHeaders: false,
+}));
 authRouter.post('/google/challenge', optionalAuth, async (req, res, next) => {
   try {
     checkGoogleOrigin(req);
     if (!ready() || !googleClientId())
       throw new AppError('Google sign-in is not configured.', 503, 'GOOGLE_UNAVAILABLE');
-    const mode = z.enum(['sign-in', 'connect']).parse(req.body.mode);
+    const mode = z.enum(['sign-in', 'connect', 'recover']).parse(req.body?.mode);
     const userId = mode === 'connect' ? req.user?.id : null;
     if (mode === 'connect' && !userId) throw new UnauthorizedError();
+    const recovery = mode === 'recover';
     const proof = secret();
     const nonce = secret();
     await prisma.$transaction([
       prisma.googleSignInChallenge.deleteMany({ where: { expiresAt: { lte: new Date() } } }),
       prisma.googleSignInChallenge.create({
-        data: { id: digest(proof), nonce, userId, expiresAt: new Date(Date.now() + challengeLifetime) },
+        data: { id: recovery ? 'recover:' + digest(proof) : digest(proof), nonce, userId, expiresAt: new Date(Date.now() + challengeLifetime) },
       }),
     ]);
-    res.cookie('gebere_google', proof, { ...googleCookie, maxAge: challengeLifetime });
+    res.cookie(recovery ? 'gebere_google_reset' : 'gebere_google', proof, { ...googleCookie, maxAge: challengeLifetime });
     res.json({ success: true, data: { nonce } });
   } catch (error) {
     next(error);
   }
 });
 
-authRouter.post('/google/verify', optionalAuth, async (req, res, next) => {
+authRouter.post(['/google/verify', '/google/recover'], optionalAuth, async (req, res, next) => {
   try {
     checkGoogleOrigin(req);
     if (!ready() || !googleClientId())
       throw new AppError('Google sign-in is not configured.', 503, 'GOOGLE_UNAVAILABLE');
-    const token = z.string().min(1).max(10000).parse(req.body.credential);
-    const proof = req.get('cookie')?.match(/(?:^|; *)gebere_google=([a-f0-9]{64})(?:;|$)/)?.[1];
-    if (!proof) throw new UnauthorizedError('Google sign-in expired. Please try again.');
-    const where = { id: digest(proof), expiresAt: { gt: new Date() } };
+    const recovery = req.path === '/google/recover';
+    const token = z.string().min(1).max(10000).parse(req.body?.credential);
+    const cookieName = recovery ? 'gebere_google_reset' : 'gebere_google';
+    const proof = req.get('cookie')?.split(/; */).find(c => c.startsWith(cookieName + '='))?.slice(cookieName.length + 1);
+    if (!proof || !/^[a-f0-9]{64}$/.test(proof))
+      throw new UnauthorizedError('Google sign-in expired. Please try again.');
+    // A sign-in or link challenge can never be exchanged for a password reset.
+    const idHash = (recovery ? 'recover:' : '') + digest(proof);
+    const where = { id: idHash, expiresAt: { gt: new Date() } };
     const challenge = await prisma.googleSignInChallenge.findFirst({ where });
     if (!challenge || (challenge.userId && challenge.userId !== req.user?.id))
       throw new UnauthorizedError('Google sign-in expired. Please try again.');
     const identity = await verifiedGoogleIdentity(token, challenge.nonce);
-    const used = await prisma.googleSignInChallenge.deleteMany({ where });
-    res.clearCookie('gebere_google', googleCookie);
+    const used = await prisma.googleSignInChallenge.deleteMany({
+      where: { id: idHash, expiresAt: { gt: new Date() } },
+    });
+    res.clearCookie(cookieName, googleCookie);
     if (!used.count) throw new UnauthorizedError('Google sign-in expired. Please try again.');
 
+    if (recovery) {
+      // A linked account must match its stable Google subject. For unlinked
+      // farmer accounts, only Google itself can prove ownership of a Gmail
+      // address. Never use an unlinked email to recover a staff account.
+      const resetToken = secret();
+      const reset = await prisma.credential.updateMany({
+        where: {
+          user: { email: identity.email }, passwordHash: { not: null },
+          OR: [
+            { googleSubject: identity.subject },
+            ...(identity.email.endsWith('@gmail.com')
+              ? [{ googleSubject: null, user: { role: 'farmer' } }] : []),
+          ],
+        },
+        data: { resetHash: digest(resetToken), resetExpires: new Date(Date.now() + 900000) },
+      });
+      if (reset.count !== 1)
+        throw new BadRequestError('This Google account cannot reset that password. Try another recovery method or sign in with Google.');
+      // No session or account link is created. The page keeps this short-lived
+      // proof only in memory and submits it to the standard single-use endpoint.
+      res.json({ success: true, data: { resetToken, email: identity.email } });
+      return;
+    }
     if (challenge.userId) {
       const linked = await prisma.credential.updateMany({
         where: { userId: challenge.userId, user: { email: identity.email },
@@ -313,7 +357,7 @@ authRouter.post(
 authRouter.post('/reset-password', async (req, res, next) => {
   try {
     const { token, password } = z
-      .object({ token: z.string().length(64), password: AuthRegisterSchema.shape.password })
+      .object({ token: z.string().regex(/^[0-9a-f]{64}$/), password: AuthRegisterSchema.shape.password })
       .parse(req.body);
     await prisma.credential.update({
       where: { resetHash: digest(token), resetExpires: { gt: new Date() } },

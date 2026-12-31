@@ -5,7 +5,7 @@
     "databaseUrl": { "type": "securestring", "minLength": 40 },
     "jwtSecret": { "type": "securestring", "minLength": 32 },
     "image": { "type": "string", "defaultValue": "ghcr.io/oumersalah2-cmd/gebere360-api:fb0f4af24629a0080a2799eef79403c1319408b1" },
-    "frontendUrl": { "type": "string", "defaultValue": "https://gebere-360.vercel.app" }
+    "frontendUrl": { "type": "string", "defaultValue": "https://gebere360.pro.et" }
   },
   "variables": { "environment": "gebere360-prod-env" },
   "resources": [
