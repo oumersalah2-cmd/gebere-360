@@ -29,20 +29,26 @@ Import the GitHub repository, select Next.js, use apps/web as root, include file
 
 ## Sessions and recovery
 
-Browser requests use the same-origin proxy and X-Gebere-Client: web. Access JWTs expire after 15 minutes; rotating refresh credentials are HttpOnly cookies. Native clients omit that header, send the accessToken as a Bearer token and exchange refreshToken via POST /auth/refresh. Logout revokes the session. Password reset invalidates all sessions. Session records expire after 30 days.
+Browser requests use the same-origin proxy and `X-Gebere-Client: web`. Access tokens expire after 15 minutes. Browsers use rotating HttpOnly cookies for refresh. Native clients omit that header, send the access token as a Bearer token and exchange the refresh token via `POST /auth/refresh`. Logout revokes the current session. Sessions expire after 30 days. A password change signs out all devices.
 
-For direct Resend delivery, leave RESET_MAIL_URL unset and set RESEND_API_KEY as a server secret, RESET_MAIL_FROM as a verified sender and FRONTEND_URL as the bare HTTPS website origin. Disable tracking and check a real delivery and one-time redemption before rollout. Alternatively, use the custom gateway below.
+### Enable reset email on gebere360.pro.et
 
-Configure RESET_MAIL_URL as a trusted HTTPS transactional mail gateway and RESET_MAIL_TOKEN as its private bearer credential. It receives JSON {email, resetUrl} and must deliver the link only to that address. No email is sent without this configuration. Registration does not verify email ownership. Do not enable partner services without their separate approval and configuration.
+The site can offer Google recovery while email is off. `/api/v1/auth/status` reports the two settings separately as `googleRecoveryConfigured` and `recoveryConfigured`. A configured provider still needs an inbox test. Keep `FRONTEND_URL=https://gebere360.pro.et` and disable link tracking. Never share a password, reset link, verification code or API key in chat, Git or screenshots.
+
+1. In Brevo, [verify a sender](https://help.brevo.com/hc/en-us/articles/208836149-Create-a-new-sender-From-name-and-From-email) called Gebere 360 using an inbox you control. Complete the email code check if prompted. Confirm that the account can send transactional mail. Prefer an authenticated domain for production. The sender can use a different domain from the website.
+2. [Create a dedicated API key](https://help.brevo.com/hc/en-us/articles/40159485019794-Create-and-manage-your-API-keys). In the [Azure portal](https://portal.azure.com/), open the container app `gebere360-api`. Under **Secrets**, save the key as `brevo-api-key`.
+3. Under **Revisions and replicas**, create a revision from the active one. Edit the container’s **Environment variables**. Set `BREVO_API_KEY` to [reference the secret](https://learn.microsoft.com/azure/container-apps/manage-secrets) named `brevo-api-key`. Set `RESET_MAIL_FROM` to the exact verified email address alone. Leave `RESET_MAIL_URL` unset. Keep the existing image, other secrets and scale settings. Deploy the revision.
+4. Use [Forgot password](https://gebere360.pro.et/auth/reset) with a password account and an inbox you control. Verify the link opens on the correct domain, works once within 15 minutes and no longer works after saving. Confirm that the old password and old sessions fail, then sign in with the new password. A generic response protects the privacy of registered addresses. Check provider delivery logs and spam if the email is missing.
+
+Choose only one mail transport. A configured HTTPS gateway takes precedence over Brevo, then Resend. The gateway needs `RESET_MAIL_URL` and a private bearer credential in `RESET_MAIL_TOKEN`. It receives JSON `{email, resetUrl}` and must deliver the link only to that address. For Resend, leave the gateway and Brevo variables unset and supply `RESEND_API_KEY` as a secret and `RESET_MAIL_FROM` as a verified sender.
 
 ### Google sign-in on the branded domain
 
 Apply the Google sign-in migration before enabling the feature. In Google Auth Platform, create a Web application client and add `https://gebere360.pro.et` to Authorized JavaScript origins. Add the Vercel address only if you intend to enable Google there. Configure the app audience and its test users or publish the app as appropriate. Set the public client ID as Azure's `GOOGLE_CLIENT_ID` environment variable. The Google Identity Services button verifies ID tokens on the API using a short-lived, single-use browser challenge. This flow does not need a client secret or a redirect URI.
 
-For a new Google user, test sign-in and confirm it creates a farmer account. For an existing Gebere user, sign in by password and choose Connect Google in Profile first. Test that an existing email cannot be linked from a signed-out Google attempt and that a previously used challenge cannot be replayed. The feature stays hidden when no client ID is configured.
+For an existing account, open [Profile](https://gebere360.pro.et/profile) in a signed-in browser or [sign in with a password](https://gebere360.pro.et/auth/login?next=profile). Under **Account Session & Security**, connect the Google account with the same address. Reload and confirm the connection persists. Keep this session open while testing **Continue with Google** in a different browser profile. Check that it returns to the correct account and role before signing out. Choosing an unrelated new Google identity at login creates a new farmer profile.
 
-For reset email on the branded domain, set `FRONTEND_URL=https://gebere360.pro.et`. Verify a separate sending domain with the email provider. The sender domain can differ from the website domain. Test delivery to a dedicated inbox and open the reset link at the branded URL.
-
+**Forgotten passwords.** Google recovery uses a separate verification request. It never creates a login session or connects an account. A password account previously connected to Google needs the same Google identity and email. An unlinked farmer can also verify the exact Gmail address used to register. An unlinked administrator, staff member or buyer needs an existing session to connect Google or access to the verified reset email channel. An account created solely through Google should sign in with Google. Registration alone does not verify email ownership. Do not change roles or edit account credentials to bypass verification.
 
 ## Crop checks and marketplace demo
 

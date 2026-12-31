@@ -7,7 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { ChevronDown, Globe, AlertCircle } from "lucide-react";
-import { setAuthToken, setDemoMode, apiClient, apiRequest } from "@/lib/api-client";
+import { setAuthToken, setDemoMode, apiRequest } from "@/lib/api-client";
 import { useApp } from "@/context/AppContext";
 import { platformTranslations, SUPPORTED_LANGUAGES } from "@/lib/i18n";
 
@@ -20,15 +20,18 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [isTopLangOpen, setIsTopLangOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [sending, setSending] = useState(false);
+  const [resetDone, setResetDone] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [recoveryAvailable, setRecoveryAvailable] = useState<boolean>();
   useEffect(() => {
-    let active = true;
-    void apiRequest<{ recoveryConfigured?: boolean }>("/auth/status").then(({ data }) => {
-      if (active && typeof data?.recoveryConfigured === "boolean") setRecoveryAvailable(data.recoveryConfigured);
-    });
-    return () => { active = false; };
+    const timer = window.setTimeout(() => {
+      try {
+        if (window.sessionStorage.getItem("gebere-password-updated") === "yes") {
+          window.sessionStorage.removeItem("gebere-password-updated");
+          setResetDone(true);
+        }
+      } catch { /* Sign-in remains available if session storage is disabled. */ }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
   const allowDevDemo = process.env.NODE_ENV !== "production";
 
@@ -128,6 +131,7 @@ export default function LoginPage() {
             {t.auth.welcomeBack}
           </h2>
 
+          {resetDone && <p role="status" className="mb-4 rounded-xl bg-green-50 p-3 text-sm text-green-900">{copy("Password saved. Sign in with your new password.")}</p>}
           <form onSubmit={handleLogin} className="space-y-4">
             {errorMsg && (
               <div className="bg-red-50 border border-red-200 text-red-700 px-3.5 py-2.5 rounded-xl text-xs flex items-start gap-2">
@@ -138,11 +142,11 @@ export default function LoginPage() {
 
             {/* Email */}
             <div>
-              <label className="text-xs font-medium text-gray-700 block mb-1">
+              <label htmlFor="login-email" className="text-sm font-medium text-gray-700 block mb-1">
                 {copy("Email")}
               </label>
               <input
-                type="email"
+                id="login-email" autoComplete="username" type="email"
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 placeholder="farmer@example.com"
@@ -154,31 +158,13 @@ export default function LoginPage() {
             {/* Password */}
             <div>
               <div className="flex justify-between items-center mb-1">
-                <label className="text-xs font-medium text-gray-700">{t.auth.password}</label>
-                <button
-                  type="button"
-                  disabled={sending || loading}
-                  onClick={async () => {
-                    if (recoveryAvailable === false) {
-                      setErrorMsg("Password reset emails are temporarily unavailable.");
-                      return;
-                    }
-                    const email = identifier.includes("@") ? identifier.trim() : "";
-                    if (!email) {
-                      setErrorMsg("Enter your email address above first to receive a password reset link.");
-                      return;
-                    }
-                    setSending(true);
-                    const res = await apiClient.forgotPassword(email).finally(() => setSending(false));
-                    setErrorMsg(res.success ? "If registered, check your inbox and spam folder. Links expire in 15 minutes." : res.error || "Unable to send reset link.");
-                  }}
-                  className="text-xs text-[#2D6A4F] hover:underline"
-                >
-                  {sending ? "…" : t.auth.forgotPassword}
-                </button>
+                <label htmlFor="login-password" className="self-center text-sm font-medium text-gray-700">{t.auth.password}</label>
+                <Link href="/auth/reset" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#2D6A4F] hover:underline">
+                  {t.auth.forgotPassword}
+                </Link>
               </div>
               <input
-                type="password"
+                id="login-password" autoComplete="current-password" type="password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••••••"

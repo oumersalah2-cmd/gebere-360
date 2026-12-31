@@ -275,7 +275,7 @@ button:enabled,select,summary { cursor:pointer }
 }
 @media(max-width:767px) {
   .auth-shell > div > div > div:first-child {padding:17px;flex-direction:row-reverse;align-items:center}
-  .auth-shell > div > div > div:first-child > div:last-child,.auth-shell h1 ~ p,.auth-shell .auth-brand > div {display:none}
+  .auth-shell > div > div > div:first-child > div:last-child,.auth-shell .auth-brand h1 ~ p,.auth-shell .auth-brand > div {display:none}
   .auth-shell .auth-brand {margin:0}
   .auth-shell h1 {font-size:1.25rem; margin:0}
   .auth-shell > div > div > div:last-child {padding:22px}
