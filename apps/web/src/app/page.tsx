@@ -40,11 +40,17 @@ export default function Home() {
               "Galtee bituun dura biyyee kee ilaali, ykn suuraa midhaanii kaasiitii itti aansuun maal ilaaltu beeki.",
               "ግብዓት ከመግዛትዎ በፊት አፈርዎን ይመርምሩ፣ ወይም የሰብል ፎቶ አንስተው ቀጥሎ ምን ማየት እንዳለብዎ ይወቁ።",
             )}</p>
-            <Link className={styles.primary} href="/soil">
-              <FlaskConical size={19} aria-hidden="true" />
-              {tr("Check my soil", "Biyyee koo ilaali", "አፈሬን ልመርምር")}
-              <ArrowRight size={18} aria-hidden="true" />
-            </Link>
+            <div className={styles.actions}>
+              <Link className={styles.primary} href="/soil">
+                <FlaskConical size={19} aria-hidden="true" />
+                {tr("Check my soil", "Biyyee koo ilaali", "አፈሬን ልመርምር")}
+                <ArrowRight size={18} aria-hidden="true" />
+              </Link>
+              <Link className={styles.demo} href="/demo">
+                {tr("Try a sample plot", "Maasii fakkeenyaa yaali", "የምሳሌ ማሳ ይሞክሩ")}
+                <ArrowRight size={17} aria-hidden="true" />
+              </Link>
+            </div>
           </div>
           <Link href="/gebere-vision-ai" className={styles.preview}>
             <span className={styles.photo}>

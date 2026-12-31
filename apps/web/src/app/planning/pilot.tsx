@@ -1,9 +1,10 @@
+import { useState } from 'react';
 import { pilotRate } from '@/lib/pilot-measures';
 import { yieldDifference, yieldWidths } from '@/lib/yield-comparison';
 import styles from './planning.module.css';
 import { useApp } from '@/context/AppContext';
 import { matchesAdvice, recommendedLines, type Plan, type PlanningView } from '@gebere/shared';
-import { Field, Lines, readLines, type Submit } from './fields';
+import { Field, Lines, deliveryLines, type Submit } from './fields';
 
 export function usePilotText() {
   const { language } = useApp();
@@ -44,9 +45,12 @@ export function Sample({ soil }: { soil: Plan['soil'] }) {
   );
 }
 export function Counter({ plan, submit }: { plan: Plan; submit?: Submit }) {
+  const [delivery, setDelivery] = useState<Plan['lines'] | null>(null);
   const t = usePilotText(),
     r = plan.receipt,
-    compared = r ? r.lines : plan.lines,
+    entering = !!submit && plan.status === 'approved' && !r,
+    advice = recommendedLines(plan),
+    compared = r ? r.lines : entering ? delivery : plan.lines,
     match = compared?.length ? matchesAdvice(plan, compared) : null;
   return (
     <>
@@ -54,12 +58,16 @@ export function Counter({ plan, submit }: { plan: Plan; submit?: Submit }) {
         <div>
           <strong>{t('Reviewed quantities', 'Hamma mirkanaa’e', 'የተረጋገጠ መጠን')}</strong>
           <p>
-            {recommendedLines(plan)
-              ?.map((i) => i.product + ' · ' + i.kg + ' kg')
+            {advice?.map((i) => i.product + ' · ' + i.kg + ' kg')
               .join(' / ')}
           </p>
           <p>
-            {r && !r.lines?.length
+            {t('Estimated cost', 'Baasii tilmaamame', 'የተገመተ ወጪ')} · {advice?.reduce((sum, line) => sum + line.kg * line.price, 0).toFixed(2)} ETB
+          </p>
+          <p role="status">
+            {entering && !delivery
+              ? t('Enter the delivered amounts to check the receipt.', 'Nagahee mirkaneessuuf hamma kenname galchi.', 'ደረሰኙን ለማረጋገጥ የተሰጠውን መጠን ያስገቡ።')
+              : r && !r.lines?.length
               ? t('Older receipt without item quantities', 'Nagahee durii hamma hin qabne', 'የምርት መጠን የሌለበት የቆየ ደረሰኝ')
               : !compared?.length
               ? t('No purchase requested', 'Bittaan hin gaafatamne', 'ግዢ አልተጠየቀም')
@@ -79,14 +87,23 @@ export function Counter({ plan, submit }: { plan: Plan; submit?: Submit }) {
           {r.lines?.map(line => " · " + line.product + " " + line.kg + " kg")}
         </p>
       )}
-      {submit && plan.status === 'approved' && (
+      {entering && (
         <form
           onSubmit={(e) => {
             e.preventDefault();
             const f = new FormData(e.currentTarget);
+            const lines = deliveryLines(f);
+            if (!lines) {
+              window.alert(t('Enter a product and a weight above zero for each item.', 'Tokkoon tokkoon meeshaatiif maqaa fi ulfaatina zeeroo ol ta’e galchi.', 'ለእያንዳንዱ ዕቃ ስምና ከዜሮ በላይ ክብደት ያስገቡ።'));
+              return;
+            }
             if (
               window.confirm(
-                t(
+                matchesAdvice(plan, lines) === false ? t(
+                  'This delivery differs from the advice. Record what was delivered and deduct it from stock?',
+                  'Kan kenname gorsa irraa adda. Hamma kenname galmeessitee kuusaa irraa hir’istaa?',
+                  'የተሰጠው ከምክሩ ይለያል። የተሰጠውን መዝግበው ከክምችት ይቀንሱ?',
+                ) : t(
                   'Record this sale and deduct the listed quantities from stock?',
                   'Gurgurtaa kana galmeessitee kuusaa irraa hir’istaa?',
                   'ሽያጩን መዝግበው ከክምችት ይቀንሱ?',
@@ -98,7 +115,7 @@ export function Counter({ plan, submit }: { plan: Plan; submit?: Submit }) {
                 status: 'fulfilled',
                 id: plan.id,
                 revision: plan.revision,
-                receipt: { cooperative: f.get('cooperative'), reference: f.get('reference'), date: f.get('date'), total: Number(f.get('total')), lines: readLines(f) },
+                receipt: { cooperative: f.get('cooperative'), reference: f.get('reference'), date: f.get('date'), total: Number(f.get('total')), lines },
               });
           }}
         >
@@ -120,7 +137,7 @@ export function Counter({ plan, submit }: { plan: Plan; submit?: Submit }) {
             'Oomishaa fi hamma qonnaan bulaan fudhate galchi. Kan hin kennamne haqi.',
             'ገበሬው የተቀበለውን ምርትና መጠን ያስገቡ። ያልቀረበውን ያስወግዱ።',
           )}</p>
-          <Lines key={plan.revision} lines={plan.lines} pilot entry="sale" />
+          <Lines key={plan.revision} lines={plan.lines} pilot entry="sale" onDelivery={setDelivery} />
           <button>{t('Record cooperative sale', 'Gurgurtaa galmeessi', 'የማህበሩን ሽያጭ መዝግብ')}</button>
         </form>
       )}
@@ -230,16 +247,18 @@ function RateChart({
   );
 }
 
-export function Report({ data: d }: { data: NonNullable<PlanningView['pilot']> }) {
+export function Report({ data: d, exampleLabel }: { data: NonNullable<PlanningView['pilot']>; exampleLabel?: string }) {
   const t = usePilotText();
   const rate = (yes: number, total: number, empty: string) => {
     const r = pilotRate(yes, total);
     return r ? r.percentage + '% (' + r.count + '/' + r.total + ')' : empty;
   };
-  const demo = d.yields.some((y) => /^KAMA QA ONLY ·/i.test(y.label));
+  const demo = !!exampleLabel || d.yields.some((y) => /^KAMA QA ONLY ·/i.test(y.label));
   return (
     <article className={styles.pilot}>
-      <h2>{t('KAMA pilot results', 'Bu’aa yaalii KAMA', 'የKAMA ሙከራ ውጤቶች')}</h2>
+      <h2>{exampleLabel
+        ? t('Three pilot measures · example', 'Safartuuwwan yaalii sadan · fakkeenya', 'ሦስቱ የሙከራ መለኪያዎች · ምሳሌ')
+        : t('KAMA pilot results', 'Bu’aa yaalii KAMA', 'የKAMA ሙከራ ውጤቶች')}</h2>
       {demo && (
         <p className={styles.demo}>
           {t(
@@ -340,7 +359,7 @@ export function Report({ data: d }: { data: NonNullable<PlanningView['pilot']> }
                 )}
               </strong>
             )}
-            <p>{y.label.replace(/^KAMA QA ONLY · TEST · KAMA QA 21DEC TEST · /i, '')}</p>
+            <p>{exampleLabel ?? y.label.replace(/^KAMA QA ONLY · TEST · KAMA QA 21DEC TEST · /i, '')}</p>
             <dl>
               <div>
                 <dt>

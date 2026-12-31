@@ -2,7 +2,9 @@
 
 Gebere 360 helps Ethiopian farmers map plots, compare soil tests with national pH estimates, plan input purchases and record harvests. The KAMA demonstration connects these steps to cooperative receipts and an EABC dashboard. It uses simulated pilot records.
 
-[Review the project and research gaps](docs/PROJECT_REVIEW.md) · [Open the live site](https://gebere-360.vercel.app/) · [Deployment guide](docs/DEPLOYMENT_READINESS_GUIDE.md)
+[Try the sample plot](https://gebere360.pro.et/demo) · [Three-minute KAMA walkthrough](docs/KAMA_DEMO.md)
+
+[Review the project and research gaps](docs/PROJECT_REVIEW.md) · [Open the live site](https://gebere360.pro.et/) · [Deployment guide](docs/DEPLOYMENT_READINESS_GUIDE.md)
 
 ## Run locally
 

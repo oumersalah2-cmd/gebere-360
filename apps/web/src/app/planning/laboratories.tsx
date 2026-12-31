@@ -7,6 +7,7 @@ import {
   type LabView,
   type LandRecord,
   type Offer,
+  type Plan,
   type Stage,
 } from '@gebere/shared';
 import { apiRequest } from '@/lib/api-client';
@@ -18,11 +19,15 @@ export function Laboratories({
   update,
   plots,
   admin,
+  requestedPlot,
+  startPlan,
 }: {
   view?: LabView;
   update: (v: LabView) => void;
   plots: LandRecord[];
   admin: boolean;
+  requestedPlot: string;
+  startPlan?: (plotId: string, test: Plan['soil']) => void;
 }) {
   const panel = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
@@ -65,6 +70,8 @@ export function Laboratories({
           ),
       ),
   );
+  const selected = available.find(p => p.id === requestedPlot);
+  const inProgress = !admin && requestedPlot && !selected && plots.find(p => p.id === requestedPlot);
   async function send(body?: object) {
     setBusy(true);
     setError('');
@@ -180,6 +187,13 @@ export function Laboratories({
         </section>
         {view && (
           <div key={revision}>
+            {inProgress && (
+              <p role="status">{inProgress.plotName} · {t(
+                'A test is already in progress. Track the sample below.',
+                'Qorannoon jalqabameera. Saamuda kee armaan gaditti hordofi.',
+                'ምርመራ እየተካሄደ ነው። ናሙናዎን ከታች ይከታተሉ።',
+              )}</p>
+            )}
             {admin && view.admin && (
               <>
                 <p>
@@ -355,7 +369,7 @@ export function Laboratories({
                       <section>
                         <label>
                           {t('Saved plot', 'Maasii galmaa’e', 'የተመዘገበ ማሳ')}
-                          <select name="plotId" required defaultValue="">
+                          <select name="plotId" required defaultValue={selected?.id ?? ''}>
                             <option value="">—</option>
                             {available.map((p) => (
                               <option key={p.id} value={p.id}>
@@ -475,6 +489,11 @@ export function Laboratories({
                         {result.organic}% · N {result.nitrogen} · P{' '}
                         {result.phosphorus} · K {result.potassium}
                       </p>
+                    )}
+                    {startPlan && result && stage === 'verified' && (
+                      <button type="button" onClick={() => startPlan(s.plotId, result)}>
+                        {t('Start a new plan with this test', 'Qorannoo kanaan karoora haaraa jalqabi', 'በዚህ ውጤት አዲስ ዕቅድ ይጀምሩ')} →
+                      </button>
                     )}
                     {!admin && stage === 'requested' && (
                       <button

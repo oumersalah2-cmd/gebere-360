@@ -32,3 +32,19 @@ it('discards older guidance after a new assessment, edits or logout', () => {
   tracker.invalidate();
   assert.equal(tracker.isCurrent(second), false);
 });
+
+import { maizeLookalikes } from '../lib/diagnosis-text.ts';
+it('presents confusing maize leaf photos as alternatives in all three languages', () => {
+  const results = new Set();
+  for (const lang of ['en', 'am', 'om']) {
+    const unclear = maizeLookalikes('Maize', 'Gray leaf spot', lang);
+    assert.ok(unclear);
+    assert.equal(unclear, maizeLookalikes('Maize', 'Northern corn leaf blight', lang));
+    assert.equal(unclear, maizeLookalikes('maize', 'Grey leaf spot of maize', lang));
+    assert.equal(maizeLookalikes('Coffee', 'Gray leaf spot', lang), null);
+    assert.equal(maizeLookalikes('Maize', 'Common rust', lang), null);
+    assert.equal(maizeLookalikes('Maize', 'Healthy Maize Stand', lang), null);
+    results.add(unclear);
+  }
+  assert.equal(results.size, 3);
+});

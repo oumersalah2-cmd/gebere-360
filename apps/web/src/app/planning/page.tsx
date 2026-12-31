@@ -20,6 +20,7 @@ import { useLabels } from './labels';
 import { Field, Lines, readLines, type Submit } from './fields';
 function Editor({
   labs,
+  initialSoil,
   pilot,
   services,
   plot,
@@ -28,6 +29,7 @@ function Editor({
   submit,
 }: {
   labs?: LabView;
+  initialSoil?: Plan['soil'];
   pilot: boolean;
   services: string[];
   plot: LandRecord;
@@ -38,9 +40,9 @@ function Editor({
   const copy = useCopy();
   const t = usePilotText();
   const [observation, setObservation] = useState(!!plan?.observation);
-  const [tested, setTested] = useState(!!plan?.soil);
+  const [tested, setTested] = useState(!!(plan?.soil ?? initialSoil));
   const translate = useLabels();
-  const [soilProfile, setSoil] = useState(plan?.soil);
+  const [soilProfile, setSoil] = useState(plan?.soil ?? initialSoil);
   const [sample, setSample] = useState('');
   const { language } = useApp();
   const [apply, setApply] = useState(false);
@@ -378,6 +380,10 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
   const [plots, setPlots] = useState<LandRecord[]>([]);
   const [farms, setFarms] = useState<Farm[]>([]);
   const [selection, select] = useState('');
+  const [requestedPlot, setRequestedPlot] = useState('');
+  const [verifiedTest, setVerifiedTest] = useState<Plan['soil']>();
+  const [attempt, retry] = useState(0);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [message, notify] = useState('Loading…');
   const [busy, setBusy] = useState(false);
   const [admin, toggle] = useState(false);
@@ -394,17 +400,19 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
         if (!active) return;
         if (!response.data) throw Error(response.error?.message ?? 'Please sign in.');
         setView(response.data);
+        const queryPlot = new URLSearchParams(window.location.search).get('plot');
+        setRequestedPlot(records.find(record => record.id === queryPlot)?.id ?? '');
         setPlots(records);
         setFarms(farms);
         notify('');
       })
-      .catch((error) => {
-        if (active) notify(error.message);
+      .catch(() => {
+        if (active) setLoadFailed(true);
       });
     return () => {
       active = false;
     };
-  }, [signedIn]);
+  }, [signedIn, attempt]);
   const submit: Submit = async (body) => {
     setBusy(true);
     const response = await apiRequest<PlanningView>('/planning', {
@@ -420,7 +428,8 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
     window.scrollTo(0, 0);
   };
   const plan = view?.plans.find((item) => item.id === selection);
-  const openEditor = (id: string) => {
+  const openEditor = (id: string, test?: Plan['soil']) => {
+    setVerifiedTest(test);
     select(id);
     if (id)
       requestAnimationFrame(() =>
@@ -472,7 +481,18 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
           </div>
         </>
       )}
-      {signedIn ? (
+      {signedIn && loadFailed ? (
+        <article role="alert">
+          <p>{txt(
+            'Your plans could not load. Check your connection and try again.',
+            'Karoorawwan kee banuu hin dandeenye. Intarneetii kee ilaalii irra deebi’i.',
+            'ዕቅዶችዎን መክፈት አልቻልንም። የኢንተርኔት ግንኙነትዎን አረጋግጠው እንደገና ይሞክሩ።',
+          )}</p>
+          <button type="button" onClick={() => { setLoadFailed(false); retry(value => value + 1); }}>
+            {txt('Try again', 'Irra deebi’i', 'እንደገና ይሞክሩ')}
+          </button>
+        </article>
+      ) : signedIn ? (
         <p role="status">{copy(message)}</p>
       ) : (
         <article>
@@ -501,7 +521,11 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
               {copy(view.demo && 'Development sandbox · sample data only')}
             </section>
           )}
-          <Laboratories key={String(admin)} view={labs} update={setLabs} plots={plots} admin={admin && !!labs?.admin}/>
+          <Laboratories
+            key={String(admin)} view={labs} update={setLabs} plots={plots}
+            admin={admin && !!labs?.admin} requestedPlot={requestedPlot}
+            startPlan={!admin && !selection && view.supportsPilot ? openEditor : undefined}
+          />
           {admin ? (
             <Operations view={view} submit={submit} />
           ) : (
@@ -654,6 +678,7 @@ function PlanningWorkspace({ signedIn }: { signedIn: boolean }) {
                       pilot={!!view.supportsPilot}
                       services={view.services ?? []}
                       key={selection}
+                      initialSoil={!plan ? verifiedTest : undefined}
                       plot={plot}
                       farm={farms.find((item) => item.id === plot.farmId)}
                       plan={plan}

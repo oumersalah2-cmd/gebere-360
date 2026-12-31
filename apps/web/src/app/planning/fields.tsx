@@ -1,8 +1,8 @@
 
 import { useCopy } from "@/lib/use-copy";
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLabels } from './labels';
-import type { Plan } from '@gebere/shared';
+import { receiptSchema, type Plan } from '@gebere/shared';
 export function Field({
   name,
   title,
@@ -37,18 +37,29 @@ export function Lines({
   review = false,
   pilot = false,
   entry = "order",
+  onDelivery,
 }: {
   lines?: Plan['lines'] | NonNullable<Plan['review']>['items'];
   review?: boolean;
   pilot?: boolean;
   entry?: "order" | "sale";
+  onDelivery?: (lines: Plan['lines'] | null) => void;
 }) {
   const copy = useCopy();
   const [keys, setKeys] = useState((lines ?? [null]).map((_, index) => index));
   const translate = useLabels();
+  const rows = useRef<HTMLDivElement>(null);
+  // Adding or removing a row does not fire a form change event.
+  useEffect(() => {
+    const form = rows.current?.closest('form');
+    if (form && onDelivery) onDelivery(deliveryLines(new FormData(form)));
+  }, [keys, onDelivery]);
   return (
     <>
-      <div>
+      <div ref={rows} onChange={onDelivery ? event => {
+        const form = event.currentTarget.closest('form');
+        if (form) onDelivery(deliveryLines(new FormData(form)));
+      } : undefined}>
         {keys.map((key) => {
           const item = lines?.[key];
           return (
@@ -121,5 +132,9 @@ export function readLines(form: FormData, review = false) {
         }
       : { kg: Number(form.getAll('kg')[index]) }),
   }));
+}
+export function deliveryLines(form: FormData) {
+  const result = receiptSchema.shape.lines.safeParse(readLines(form));
+  return result.success ? result.data : null;
 }
 export type Submit = (body: unknown) => Promise<void>;

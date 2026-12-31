@@ -22,6 +22,9 @@
 .intro p { margin: 14px 0 21px; max-width: 42ch; color: #edf6ea; line-height: 1.55; }
 .primary { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 10px 15px; border-radius: 11px; color: #143e30; background: #dff0cb; font-weight: 750; }
 .primary:hover { background: #f0f9e7; }
+.actions { display:flex; align-items:center; flex-wrap:wrap; gap:4px 18px; }
+.demo { display:inline-flex; align-items:center; gap:6px; color:white; min-height:46px; font-weight:650; text-decoration:underline; text-underline-offset:5px; }
+.demo:hover { color:#dff0cb; }
 .preview { display: grid; min-width: 0; grid-template-rows: minmax(150px, 1fr) auto; overflow: hidden; align-self: stretch; border-radius: 20px; background: #fff; color: #153f31; box-shadow: 0 16px 35px #071c2480; }
 .photo { position: relative; display: block; overflow: hidden; min-height: 130px; background: #49713e; }
 .photo img { object-fit: cover; object-position: 50% 52%; }

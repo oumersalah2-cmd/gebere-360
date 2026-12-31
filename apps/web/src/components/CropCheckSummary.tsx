@@ -1,4 +1,5 @@
 import { useApp } from "@/context/AppContext";
+import { maizeLookalikes } from "@/lib/diagnosis-text";
 import type { DiagnosisResult } from "@gebere/shared";
 
 export default function CropCheckSummary({ result }: { result: DiagnosisResult }) {
@@ -8,7 +9,13 @@ export default function CropCheckSummary({ result }: { result: DiagnosisResult }
   const photo = result.method === "image";
   const urgent = photo && ["Critical", "High"].includes(result.severity);
   const name = result.diseaseName.toLowerCase();
+  const lookalikes = photo && !healthy && maizeLookalikes(result.crop, result.diseaseName, language);
   const sign = healthy ? null
+    : lookalikes ? tr(
+      "These two diseases can look alike in a photo. Show both sides of the leaf to a local farm adviser before buying or spraying anything.",
+      "Dhukkuboonni lamaan kun suuraa irratti wal fakkaachuu danda’u. Qoricha bituu ykn biifuu dura gama baalaa lamaan ogeessa qonnaa naannoo keetti agarsiisi.",
+      "ሁለቱ በሽታዎች በፎቶ ሊመሳሰሉ ይችላሉ። መድኃኒት ከመግዛትዎ ወይም ከመርጨትዎ በፊት የቅጠሉን ሁለቱንም ጎኖች ለአካባቢዎ የእርሻ ባለሙያ ያሳዩ።",
+    )
     : result.crop.toLowerCase() === "maize" && name.includes("rust") ? tr("Look for raised orange or brown spots on both sides of a leaf.", "Fuula baalaa lamaan irratti tuqaalee ol ka’an, burtukaana ykn bunni fakkaatan ilaali.", "በቅጠሉ ሁለት ገጽ ላይ ትንሽ ከፍ ያሉ ብርቱካናማ ወይም ቡናማ ነጠብጣቦችን ይፈልጉ።")
     : name.includes("leaf spot") && /gr[ae]y/.test(name) ? tr("Look for long gray or brown patches with straight edges between the leaf veins.", "Gidduu sararoota baalaa irratti tuqaalee dheeraa daalacha ykn bunni fakkaatan ilaali.", "በቅጠሉ ሥሮች መካከል ቀጥ ያለ ጠርዝ ያላቸው ረጅም ግራጫ ወይም ቡናማ ምልክቶችን ይፈልጉ።")
     : tr("Check nearby plants for the same marks, yellow leaves or wilting.", "Biqiltoota dhihoo irratti mallattoo walfakkaatu, baala keelloo ykn goguu ilaali.", "በአጠገብ ያሉ ተክሎች ተመሳሳይ ምልክት፣ የቢጫ ቅጠል ወይም መጠውለግ እንዳለባቸው ይመልከቱ።");

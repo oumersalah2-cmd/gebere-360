@@ -2,7 +2,7 @@
 import CropCheckSummary from "@/components/CropCheckSummary";
 import { FieldBanner } from "@/components/FieldBanner";
 import styles from "./vision.module.css";
-import { diagnosisText } from "@/lib/diagnosis-text";
+import { diagnosisText, maizeLookalikes } from "@/lib/diagnosis-text";
 import { cameraFailure, captureFrame, prepareMaizeFrame, requestCamera, stopCamera, supportsNativeCamera, watchCameraStartup } from "@/lib/camera";
 import { plainJpeg } from "@/lib/photo";
 import { useCopy } from "@/lib/use-copy";
@@ -83,6 +83,8 @@ function DiagnosisPage() {
   const copy = useCopy();
   const { language, addNotification } = useApp();
   const localize = (value: string) => diagnosisText(copy(value), language);
+  const possibleCause = (crop: string | undefined, name: string) =>
+    maizeLookalikes(crop, name, language) ?? localize(name);
   // Cascading Location (All Ethiopia)
   const [regions, setRegions] = useState<EthiopiaRegionSummary[]>(ETHIOPIA_REGIONS_CATALOGUE);
   const [selectedRegion, setSelectedRegion] = useState("");
@@ -725,7 +727,7 @@ function DiagnosisPage() {
               <p className="text-sm font-semibold text-[#306044]">{copy(diagnosisResult.crop)} · {copy(diagnosisResult.method === "image" ? "Photo analysis" : "Symptom reference")}{selectedRegion ? " · " + [copy(selectedZone), copy(selectedRegion)].filter(Boolean).join(", ") : ""}</p>
               <h3 className="text-xl font-bold text-[#143e31]">
                 {diagnosisResult.status === "healthy" ? copy(photoMode ? "No visible disease signs" : "No signs reported") :
-                  <>{copy("Possible cause")} · {localize(diagnosisResult.diseaseName)}</>}
+                  <>{copy("Possible cause")} · {possibleCause(diagnosisResult.crop, diagnosisResult.diseaseName)}</>}
               </h3>
 
               <CropCheckSummary result={diagnosisResult} />
@@ -735,6 +737,8 @@ function DiagnosisPage() {
                   {tr("Details for a farm adviser", "Odeeffannoo ogeessa qonnaaf", "ለእርሻ ባለሙያ ዝርዝር መረጃ")}
                 </summary>
                   <p className="text-xs text-gray-500 italic">
+                    {maizeLookalikes(diagnosisResult.crop, diagnosisResult.diseaseName, language) &&
+                      <span className="block not-italic">{tr("First estimate", "Tilmaama jalqabaa", "የመጀመሪያ ግምት")} · {localize(diagnosisResult.diseaseName)}</span>}
                     {diagnosisResult.scientificName === "N/A" ? "—" : diagnosisResult.scientificName}
                     {diagnosisResult.sourceAuthority === "PlantVillage MobileNetV2" && (
                       <span className="block not-italic">{copy("Maize screening model")} · MobileNetV2</span>
@@ -790,7 +794,7 @@ function DiagnosisPage() {
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="text-xs font-bold text-gray-900">
-                    {item.status === "healthy" ? copy("No signs reported") : copy("Possible cause") + " · " + localize(item.diseaseName || item.diseaseIdentified || "Diagnostic Scan")}
+                    {item.status === "healthy" ? copy("No signs reported") : copy("Possible cause") + " · " + possibleCause(item.crop, item.diseaseName || item.diseaseIdentified || "Diagnostic Scan")}
                   </div>
                   <div className="text-[10px] text-gray-500">
                     {copy(item.crop)} • {copy(item.region || "Ethiopia")}

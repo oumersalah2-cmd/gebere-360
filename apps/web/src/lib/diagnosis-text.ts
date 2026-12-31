@@ -23,3 +23,15 @@ export function diagnosisText(value: string, language: Language) {
   }
   return value;
 }
+
+// Compression can switch the top maize prediction between these look-alikes.
+// Keep the model's original name for the adviser, including in stored history.
+export function maizeLookalikes(crop: string | undefined, name: string, language: Language) {
+  if (!/^(maize|corn)$/i.test(crop?.trim() ?? "") ||
+      !/\b(?:gr[ae]y leaf spot|northern (?:corn |maize )?leaf blight)\b/i.test(name)) return null;
+  return {
+    en: "Gray leaf spot or northern corn leaf blight",
+    om: "Tuqaa daalacha baalaa ykn gubaa baala boqqolloo kaabaa",
+    am: "ግራጫ የቅጠል ነጠብጣብ ወይም የሰሜን በቆሎ ቅጠል ቃጠሎ",
+  }[language];
+}

@@ -1,18 +1,20 @@
 # Gebere 360 | Project review
 
-23 December 2026 · Application baseline [b02d80c](https://github.com/oumersalah2-cmd/gebere-360/commit/b02d80c)
+[Start with the public sample plot](https://gebere360.pro.et/demo) · [Presenter guide and current checks](KAMA_DEMO.md)
+
+23 December 2026 · Historical signed-in baseline [b02d80c](https://github.com/oumersalah2-cmd/gebere-360/commit/b02d80c)
 
 **Ready for a demonstration using fictional records.** The workflow connects a field measurement to reviewed input quantities, a cooperative receipt and a harvest. Field effectiveness, affordability and adoption remain research questions.
 
-## Walk through the product
+## Earlier signed-in walkthrough
 
 Use the existing demo account for saved plots. The EABC dashboard requires staff access. Leave the demo records unchanged during review.
 
-1. [Farmer dashboard](https://gebere-360.vercel.app/dashboard) and [Land Calculator](https://gebere-360.vercel.app/land-calculator) — open the one-hectare mapped Teff plot named `KAMA QA 21DEC TEST`. The comparison plot remains separate.
-2. [Soil Guide](https://gebere-360.vercel.app/soil) — select the same plot. The simulated Jimma boundary selects a real 250 m map cell. Its estimated topsoil pH is 6.06. The fictional test reads 5.10, a difference of −0.96. The recorded test fee is 90 ETB. See the [map source and method](../apps/web/public/ethiosis/SOURCE.txt).
-3. [Input Planning](https://gebere-360.vercel.app/planning) — open Advice and receipt. The fictional review specifies 50 kg of fertilizer at 40 ETB/kg and 20 kg of lime at 5 ETB/kg. The receipt matches the 2,100 ETB total. These quantities must never be applied to a real field.
+1. [Farmer dashboard](https://gebere360.pro.et/dashboard) and [Land Calculator](https://gebere360.pro.et/land-calculator) — open the one-hectare mapped Teff plot named `KAMA QA 21DEC TEST`. The comparison plot remains separate.
+2. [Soil Guide](https://gebere360.pro.et/soil) — select the same plot. The simulated Jimma boundary selects a real 250 m map cell. Its estimated topsoil pH is 6.06. The fictional test reads 5.10, a difference of −0.96. The recorded test fee is 90 ETB. See the [map source and method](../apps/web/public/ethiosis/SOURCE.txt).
+3. [Input Planning](https://gebere360.pro.et/planning) — open Advice and receipt. The fictional review specifies 50 kg of fertilizer at 40 ETB/kg and 20 kg of lime at 5 ETB/kg. The receipt matches the 2,100 ETB total. These quantities must never be applied to a real field.
 4. Open EABC dashboard on the same page. Check the three measures below. Switch between English, Afaan Oromoo and Amharic to review the labels.
-5. [Vision AI](https://gebere-360.vercel.app/gebere-vision-ai) — select Maize and choose a labeled crop photo. A result is preliminary. Uncertain cases can enter private review with consent. See [review safeguards](VISION_VERIFICATION.md).
+5. [Vision AI](https://gebere360.pro.et/gebere-vision-ai) — select Maize and choose a labeled crop photo. A result is preliminary. Uncertain cases can enter private review with consent. See [review safeguards](VISION_VERIFICATION.md).
 
 ## Read the figures correctly
 

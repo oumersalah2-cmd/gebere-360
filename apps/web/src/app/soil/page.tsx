@@ -493,8 +493,8 @@ function Worksheet({ signedIn }: { signedIn: boolean }) {
                   "Hammi ogeessaan mirkanaa’e hin jiru. Qorannoo maasii karoora waqtii keessatti galchi.",
                   "የተረጋገጠ መጠን የለም። የማሳ ምርመራውን በወቅታዊ ዕቅድ ያስገቡ።",
                 )}{" "}
-                <Link href="/planning">
-                  {t("Seasonal planning", "Karoora waqtii", "ወቅታዊ ዕቅድ")} →
+                <Link href={`/planning?plot=${encodeURIComponent(selectedId)}#soil-tests`}>
+                  {t("Request or track a soil test", "Qorannoo biyyee gaafadhu ykn hordofi", "የአፈር ምርመራ ይጠይቁ ወይም ይከታተሉ")} →
                 </Link>
               </p>
             )}

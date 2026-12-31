@@ -84,7 +84,7 @@ export default function AppLayout({ children }: AppLayoutProps) {
     return () => desktop.removeEventListener("change", reset);
   }, []);
 
-  if (pathname === "/") return children;
+  if (pathname === "/" || pathname === "/demo") return children;
 
   if (isAuthRoute) {
     return <main className="auth-shell min-h-screen bg-[#1B4332]">{children}</main>;
