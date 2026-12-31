@@ -117,3 +117,10 @@ export function prepareMaizeFrame(canvas: HTMLCanvasElement) {
   ctx.restore();
   return true;
 }
+
+// Some embedded browsers never resolve the permission prompt. Restart the
+// deadline when a stream arrives so a slow user still gets a full preview wait.
+export function watchCameraStartup(hasStream: boolean, onTimeout: () => void) {
+  const timer = setTimeout(onTimeout, hasStream ? 15_000 : 20_000);
+  return () => clearTimeout(timer);
+}

@@ -3,7 +3,7 @@ import CropCheckSummary from "@/components/CropCheckSummary";
 import { FieldBanner } from "@/components/FieldBanner";
 import styles from "./vision.module.css";
 import { diagnosisText } from "@/lib/diagnosis-text";
-import { cameraFailure, captureFrame, prepareMaizeFrame, requestCamera, stopCamera, supportsNativeCamera } from "@/lib/camera";
+import { cameraFailure, captureFrame, prepareMaizeFrame, requestCamera, stopCamera, supportsNativeCamera, watchCameraStartup } from "@/lib/camera";
 import { plainJpeg } from "@/lib/photo";
 import { useCopy } from "@/lib/use-copy";
 import { useState, useEffect, useRef } from "react";
@@ -107,6 +107,12 @@ function DiagnosisPage() {
 
   // State & Results
   const [analyzing, setAnalyzing] = useState(false);
+  const [slowCheck, setSlowCheck] = useState(false);
+  useEffect(() => {
+    if (!analyzing) return;
+    const timer = window.setTimeout(() => setSlowCheck(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, [analyzing]);
 
   const [diagnosisResult, setDiagnosisResult] = useState<DiagnosisResult | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -158,6 +164,7 @@ function DiagnosisPage() {
   // Client-Side Image Resizer & Optimizer (Converts any camera/upload photo to lightweight JPEG Data URL)
   const imageRequest = useRef(0);
   const camera = useRef<MediaStream | null>(null);
+  const photoPicker = useRef<HTMLInputElement>(null);
   const nativeCamera = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
@@ -190,15 +197,13 @@ function DiagnosisPage() {
   }, [cameraOpen]);
 
   useEffect(() => {
-    // A permission prompt can take longer than the stream startup timeout.
-    if (!cameraOpen || !hasStream || cameraReady) return;
+    if (!cameraOpen || cameraReady) return;
     const request = imageRequest.current;
-    const timeout = window.setTimeout(() => {
+    return watchCameraStartup(hasStream, () => {
       if (request !== imageRequest.current) return;
       closeCamera();
-      setUploadError("Camera unavailable. Connect a camera or choose a photo.");
-    }, 15000);
-    return () => window.clearTimeout(timeout);
+      setUploadError(hasStream ? "Camera unavailable. Connect a camera or choose a photo." : "permission-timeout");
+    });
   }, [cameraOpen, hasStream, cameraReady]);
 
   const acceptPhoto = (dataUrl: string, name: string) => {
@@ -212,7 +217,16 @@ function DiagnosisPage() {
     setUploadError(null);
   };
 
-  const preparePhoto = () => { if (!getAuthToken()) prepareGuestDiagnosis(); };
+  const preparePhoto = () => { void prepareGuestDiagnosis(); };
+  const choosePhoto = (
+    <button type="button" onClick={() => {
+      if (cameraOpen) closeCamera();
+      preparePhoto();
+      photoPicker.current?.click();
+    }}>
+      <Upload size={17}/>{tr("Choose photo","Suuraa filadhu","ፎቶ ይምረጡ")}
+    </button>
+  );
 
   const openCamera = async () => {
     preparePhoto();
@@ -407,6 +421,7 @@ function DiagnosisPage() {
 
     submitting.current = true;
     const request = diagnosisRequest.current.start();
+    setSlowCheck(false);
     setAnalyzing(true);
     setErrorMessage(null);
     setDiagnosisResult(null);
@@ -500,6 +515,8 @@ function DiagnosisPage() {
 
             {!selectedCrop && <p className="rounded-xl bg-amber-50 p-3 text-amber-950" role="status">{copy("Choose a crop first.")}</p>}
             {photoMode ? <>
+              <input hidden ref={photoPicker} type="file" accept="image/jpeg,image/png,image/webp"
+                onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) processImageFile(file); }}/>
               {isCustomPhoto ? <div className="photo-preview">
                 <NextImage unoptimized width={960} height={600} src={uploadedImagePreview} alt={copy("Selected crop for analysis")}/>
                 <div><span>{copy(photoName)}</span>
@@ -517,9 +534,9 @@ function DiagnosisPage() {
                     onPlaying={() => setCameraReady(true)} />
                   <p role="status">{!hasStream ? tr("Allow camera access if prompted.", "Yoo gaafatamte kaameraaf hayyama kenni.", "ሲጠየቁ ካሜራውን ይፍቀዱ።") : copy(cameraReady ? "Center the affected leaf in the frame." : "Opening camera…")}</p>
                   <div>
-                    <button type="button" disabled={!cameraReady} onClick={takePhoto}>
+                    {cameraReady ? <button type="button" onClick={takePhoto}>
                       <Camera size={17}/>{copy("Capture photo")}
-                    </button>
+                    </button> : choosePhoto}
                     <button type="button" onClick={closeCamera}>{copy("Cancel")}</button>
                   </div>
                 </div>
@@ -530,11 +547,7 @@ function DiagnosisPage() {
                 <strong>{tr("Add a crop photo","Suuraa midhaanii dabali","የሰብል ፎቶ ያክሉ")}</strong>
                 <p>{tr("Show one leaf clearly in daylight.","Ifa guyyaatiin baala tokko dhiheessii kaasi.","በቀን ብርሃን አንድ ቅጠል በቅርብ ያንሱ።")}</p>
                 <div>
-                  <label>
-                    <Upload size={17}/>{tr("Choose photo","Suuraa filadhu","ፎቶ ይምረጡ")}
-                    <input className="sr-only" onClick={preparePhoto} type="file" accept="image/jpeg,image/png,image/webp"
-                      onChange={e => { const file = e.target.files?.[0]; e.target.value = ""; if (file) processImageFile(file); }}/>
-                  </label>
+                  {choosePhoto}
                   <input hidden ref={nativeCamera} type="file" accept="image/*" capture="environment"
                     onChange={e => {
                       const file = e.target.files?.[0];
@@ -546,7 +559,14 @@ function DiagnosisPage() {
                   </button>
                 </div>
               </div>}
-              {uploadError === "permission" ? (
+              {uploadError === "permission-timeout" ? (
+                <aside role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 leading-relaxed text-amber-950">
+                  <strong>{tr("The camera didn’t open.", "Kaameraan hin banamne.", "ካሜራው አልተከፈተም።")}</strong>
+                  <p>{tr("Tap Choose photo to use a saved picture. To take a new one, open this page in Chrome or Safari and allow camera access.",
+                    "Suuraa bilbila kee keessa jiru fayyadamuuf Suuraa filadhu tuqi. Suuraa haaraa kaasuuf fuula kana Chrome ykn Safari keessatti baniitii kaameraaf hayyama kenni.",
+                    "የተቀመጠ ፎቶ ለመጠቀም ፎቶ ይምረጡን ይጫኑ። አዲስ ፎቶ ለማንሳት ይህን ገጽ በChrome ወይም Safari ይክፈቱና ካሜራውን ይፍቀዱ።")}</p>
+                </aside>
+              ) : uploadError === "permission" ? (
                 <aside role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm leading-relaxed text-amber-950">
                   <strong>{tr("Camera access is blocked", "Kaameraan akka hin banamne dhorkameera", "የካሜራ ፈቃድ ታግዷል")}</strong>
                   <p>{tr(
@@ -688,6 +708,11 @@ function DiagnosisPage() {
                 </>
               )}
             </button>}
+            {analyzing && slowCheck && <p role="status" className="rounded-xl bg-[#f4f9ef] p-3 text-base text-[#193f2e]">
+              {tr("Still checking. Keep this page open. You only need to send once.",
+                "Amma iyyuu sakatta’aa jirra. Fuula kana hin cufin. Yeroo tokko erguun ga’a.",
+                "አሁንም እየተመረመረ ነው። ይህን ገጽ አይዝጉ። አንድ ጊዜ መላክ በቂ ነው።")}
+            </p>}
           </fieldset>
         </div>
 

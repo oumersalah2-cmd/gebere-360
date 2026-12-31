@@ -200,7 +200,7 @@ export async function apiRequest<T>(endpoint: string, options: RequestInit = {},
 }
 
 export const regionsUrl = API_BASE_URL + '/locations/regions';
-export const prepareGuestDiagnosis = guestReadiness(() => fetch(API_BASE_URL + "/health", {cache: "no-store", credentials: "omit", signal: requestDeadline(15_000)}));
+export const prepareGuestDiagnosis = guestReadiness(() => fetch(API_BASE_URL + "/health", {cache: "no-store", credentials: "omit", signal: requestDeadline(25_000)}));
 
 export const apiClient = {
   // 1. Health
@@ -457,7 +457,7 @@ export const apiClient = {
   // 11. All-Ethiopia Locations (Dynamic)
   getRegions: sharedRegions(async (): Promise<EthiopiaRegionSummary[]> => {
     // Match the HTML preload. This endpoint is public and needs no token.
-    const response = await fetch(regionsUrl, {signal:requestDeadline(15000)});
+    const response = await fetch(regionsUrl, {signal:requestDeadline(25_000)});
     if (!response.ok) return [];
     const res: ApiEnvelope<EthiopiaRegionSummary[]> = await response.json();
     if (res.success && res.data) return res.data;

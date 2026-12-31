@@ -105,3 +105,26 @@ it('aligns vertical texture on a folded maize leaf without cropping or rotating 
     assert.deepEqual(ops,expected?['save',[256,0],Math.PI/2,[0,0],'restore']:[]);
   }
 });
+
+it('ends unanswered permission requests and cancels stale preview timers', async t => {
+  const { watchCameraStartup } = await import('../lib/camera.ts');
+  t.mock.timers.enable({apis:['setTimeout']});
+  let calls = 0;
+  const wait = hasStream => watchCameraStartup(hasStream, () => calls++);
+  wait(false);
+  t.mock.timers.tick(19_999);
+  assert.equal(calls, 0);
+  t.mock.timers.tick(1);
+  assert.equal(calls, 1);
+  const approved = wait(false);
+  t.mock.timers.tick(16_000);
+  approved();
+  const ready = wait(true);
+  t.mock.timers.tick(14_999);
+  ready();
+  t.mock.timers.tick(20_000);
+  assert.equal(calls, 1);
+  wait(true);
+  t.mock.timers.tick(15_000);
+  assert.equal(calls, 2);
+});
