@@ -1,8 +1,29 @@
 # Gebere 360 farmer safety and quality review
 
-31 December 2026 · Local production build based on b3fcaae · Live checks were read-only
+31 December 2026 · [Live site](https://gebere360.pro.et/) · [Web release](https://github.com/oumersalah2-cmd/gebere-360/commit/596483edc9dc8c806b9c8c158cbed0637c263ac7) · [API release](https://github.com/oumersalah2-cmd/gebere-360/commit/b427cf119f2e1d13ca98dd71f685fb811f9209ec) · [Backend build and database checks](https://github.com/oumersalah2-cmd/gebere-360/actions/runs/52948187228)
 
-**Decision**  The reviewed build is suitable for a supervised demonstration with clearly labelled test records. Field accuracy, message delivery and readiness for unsupervised agricultural decisions remain unverified. The live checks in this report were performed before deployment. No real customer was created, charged or used to produce these results.
+**KAMA demo decision**  The core workflow passed with clearly labelled synthetic data. Use a supervised demonstration, a password account and saved maize photos. Open the website before presenting because the server can take time to wake. Do not describe the test figures as pilot outcomes, field accuracy, verified agronomic advice or evidence of a partnership.
+
+## What the live release demonstrated
+
+The signed-in checks used the production service at gebere360.pro.et with two temporary farmers and one temporary administrator. The live browser checks covered the photo picker, camera fallback, language selection and account options. The full farmer and administrator sequence used the live API. A separate local browser run covered mobile screens and interrupted connections.
+
+| Check | Observed result |
+| --- | --- |
+| Access | All 19 page addresses returned the site. Eleven private data requests rejected signed-out access. All three test accounts registered and signed in. One farmer could not open another farmer’s plot or perform staff reviews. Logout invalidated the tested sessions. |
+| Farm and soil map | Two one-hectare North Wollo plots and one Humera boundary saved and reloaded. Live map tiles returned estimates at both sample locations. Three additional map readings matched reference pixels. Tile readings do not establish soil conditions on a farm. |
+| Soil test affordability | The sample advanced from request through collection, transit, lab receipt, analysis, reporting and verification. The unverified result stayed hidden. Testing, collection and transport totalled 130 birr. An 80 birr subsidy left 50 birr due. The three-day turnaround was a test estimate. |
+| Fertilizer advice and cooperative purchase | A changed pH value in the submitted form could not replace the verified sample. A staff review reached the farmer. The test order failed without stock, then succeeded with a simulated 400 birr receipt. Stock fell from 20 to 10 kg and a repeat fulfilment was rejected. |
+| EABC measurements | One recorded affordability response and one itemized receipt matching the advice were added to their respective measures. The yield comparison showed the two entered values of 1,200 and 1,000 kg/ha in the same district, season and crop. These inputs were chosen to test the arithmetic. |
+| Finance | A negative expense was rejected. A test harvest worth 1,000 birr and a 152.75 birr expense produced an estimated 847.25 birr profit. The other farmer could not see those expenses. |
+| Private review | With separate consent, photo 6 reached the temporary administrator. The farmer received a request for a clearer photo. The stored photo was removed, a second decision was rejected, and the other farmer could not see the review. |
+| Cleanup | After logout, cleanup was restricted to the three test IDs with matching test emails and names, the test lab, and the unique test stock. Two checks found zero matching records across 14 tables. All three sign-ins failed after deletion. No real order, payment, external message or delivery occurred. |
+
+### Fixes found during deployment
+
+- Incomplete account forms returned a server error because the API and shared form library used different copies of the validation library. Both are now recognized. Invalid registration, login and recovery requests returned a validation error on the live site. Interrupted JSON uploads get a safe error without echoing submitted data.
+- An embedded browser could leave a camera prompt waiting indefinitely. A saved photo is now available immediately. After 20 seconds without a permission response, the page returned to the picker and explained how to open a camera-enabled browser. A late stream was closed in the local test.
+- A readiness request now allows 25 seconds for startup. The interface asks the farmer to keep the page open after five seconds. A delayed upload was sent once in the browser test. Hosting scale settings were unchanged.
 
 ## Findings in priority order
 
@@ -10,19 +31,19 @@
 2. **Privacy and failed submissions.** Guest checks no longer create routine history. External photo processing receives a re-encoded image and crop name without original file metadata, location, account details or notes. Staff review requires a separate opt-in. A private receipt is masked and the shorter case number cannot retrieve a decision. Public seller results exclude account IDs, licence numbers, email addresses, notes and precise stock counts. The business phone and approximate location are public by design.
 3. **Reliability and honest status.** The client bounds waiting time, checks service readiness, retries only a failed readiness check before photo upload and avoids replaying an uncertain photo submission. Screens distinguish a failed load from an empty list. Unverified dealer claims and false inquiry success messages were removed. The catalogue now offers direct calls when a telephone number is usable. An unavailable field visit or order inquiry must not be treated as a booking.
 4. **Access and mobile use.** Private records stay hidden during sign-in checks and outages. A farmer cannot access administrator review. Larger controls, optional location, a deliberate crop choice, clearer error messages and a mobile expense filter reduce input mistakes. Changing the harvest unit clears the unit price. Missing or negative amounts do not produce a valid profit estimate.
-5. **Language.** Standardized 25 inconsistent English-to-Oromo mappings across the extracted text. The automated checks cover 927 catalogue entries, literal display calls, symptom examples and expense categories. The [offline review list](afaan-oromoo-review.html) contains 1,300 unique English–Oromo pairs including inline text. Its 156 flagged pairs are a first review pass. It includes some stored but unused text. It excludes some dynamically assembled strings, outside bot replies and user-written notes. This is a technical and editorial review. Native-speaker approval is outstanding.
+5. **Language.** Standardized 25 inconsistent English-to-Oromo mappings across the extracted text. The automated checks cover 927 catalogue entries, literal display calls, symptom examples and expense categories. The [offline review list](afaan-oromoo-review.html) contains 1,303 unique English–Oromo pairs including inline text. Its 159 flagged pairs are a first review pass. It includes some stored but unused text. It excludes some dynamically assembled strings, outside bot replies and user-written notes. This is a technical and editorial review. Native-speaker approval is outstanding.
 
 ## What passed
 
 | Evidence | Scope | Result |
 | --- | --- | --- |
-| API tests | Access, farms, crops, finance, activity, market inquiries, photo screening, review ownership, lab tracking, order validation, simulated providers and messaging adapters | 108 passed |
+| API tests | Access, farms, crops, finance, activity, market inquiries, photo screening, review ownership, lab tracking, order validation, simulated providers and messaging adapters | 110 passed |
 | Shared tests | Area and unit conversions, expenses, financial calculations and other shared rules | 26 passed |
-| Web tests | Navigation, photo handling, state isolation, connection handling, translations, metrics and case numbers | 48 passed |
+| Web tests | Navigation, photo handling, state isolation, connection handling, translations, metrics and case numbers | 49 passed |
 | PostgreSQL integration | Account sessions and recovery with simulated providers, private review and an agricultural pilot using separate test accounts | 3 passed |
 | Build quality | Production web build, API build, type checking, lint and whitespace validation | Passed |
 
-**185 automated tests passed.** Browser checks are separate. No count here measures farmer uptake, diagnosis accuracy in Ethiopia or agronomic impact.
+**188 automated tests passed.** Browser checks are separate. No count here measures farmer uptake, diagnosis accuracy in Ethiopia or agronomic impact.
 
 ### Browser and workflow checks
 
@@ -34,7 +55,9 @@
 
 ### Photo evidence
 
-Each of 16 pre-existing PlantVillage development images was submitted once through the picker and once through a simulated camera stream. Both paths agreed with 15 reference labels and deferred the same remaining image, number 6. Each submission made one diagnosis request. The two paths reuse the same leaves. This is a regression check on a known set. Physical camera behavior, other field conditions and independent accuracy remain unknown.
+The live browser picker processed all 16 PlantVillage development images. Fifteen results agreed with the reference labels. Number 6 produced a request for better evidence in Afaan Oromoo. The English common rust and Amharic gray leaf spot examples both described a possible cause and advised local confirmation. A blurred leaf and a non-crop graphic received no diagnosis.
+
+A separate local browser run submitted each image once through each input path. The same 32 prepared requests were also checked against the live API. The picker and simulated camera each agreed with 15 labels and deferred number 6. Median live response time with the service already awake was about 0.8 seconds for these requests. Sending the 16 original files directly without browser preparation produced 14 matching labels and two deferrals, numbers 1 and 6. Image preparation can change the outcome. Repeated submissions of the same leaves are not independent field evidence. No physical camera stream was available in the embedded browser.
 
 | Demo image | Reference label | Picker | Simulated camera |
 | --- | --- | --- | --- |
@@ -59,11 +82,11 @@ A review-required response leaves the farmer in control. Only the separate conse
 
 ## What still fails or needs verification
 
-- **Live service.** The [homepage](https://gebere360.pro.et/) and [Vision AI](https://gebere360.pro.et/gebere-vision-ai) opened. Signed-out requests for farms, financial summaries, lab records and the review queue returned 401. An initial service outage and intermittent connection timeouts were observed. Later health and status checks succeeded. The exact cause and first-request reliability are unresolved.
-- **Accounts.** The live service reports recovery disabled. A working sender and a real inbox delivery, expiry and reuse test are still required. The site returns a public Google client ID. Complete a real Google sign-in and account-linking check before claiming it works in production. No live admin account or production data was changed.
-- **Telegram and WhatsApp.** The separate Telegram implementation examined has its own assessment path. No working WhatsApp delivery path was verified. The old public bot status can report active without delivery evidence. The new build reports unverified. Private adapters were tested with simulated calls, including separate credentials and consent. Real webhooks, opt-in, media download, private delivery and review follow-up have not been demonstrated.
+- **Live service.** One health check took about 19 seconds after idle. A sleeping server or weak connection can still delay a first check. A short response time cannot be promised. The marketplace and crop protection services returned empty lists during the check. A real seller transaction remains unverified.
+- **Accounts.** Password reset email is disabled. The live screen disclosed the outage. Configure a verified sender and test inbox delivery, expiry and reuse. The Google button loaded. A complete sign-in and account-linking round trip with a real Google account is still outstanding.
+- **Telegram and WhatsApp.** Production reported both channels as unverified and refused unauthenticated adapter requests. Private adapters passed simulated checks. The separate Telegram implementation has its own assessment path. Real incoming photos, consent, private replies and review follow-up have not been verified across either messaging service.
 - **Operations.** Photo and note expiry is enforced on review activity. A scheduled purge is needed for a firm wall-clock deletion guarantee during inactivity. Confirm backup retention, access logging, reviewer qualifications, language coverage, response times and who is on duty. The short case number is a display aid. Never request a farmer’s full private receipt in a group chat.
-- **Coverage gaps.** External image-provider responses, email and identity were simulated during automated checks. Listing calls, real purchases, SMS, GPS, national soil-map coverage, real connectivity on farms, physical camera permission prompts and every secondary UI path remain unverified end to end. Safety checks may reject usable pictures, miss unfamiliar symptoms or mistake non-crop textures for leaves.
+- **Coverage gaps.** External image-provider responses, email and identity were simulated during automated checks. Listing calls, real purchases, SMS, GPS, nationwide soil-map completeness, real connectivity on farms, physical camera permission prompts and every secondary UI path remain unverified end to end. Safety checks may reject usable pictures, miss unfamiliar symptoms or mistake non-crop textures for leaves.
 
 ## Required human review
 
